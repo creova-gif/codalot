@@ -193,3 +193,70 @@ export function playVictory(): void {
     });
   } catch {}
 }
+
+const NOTE_FREQS: Record<string, number> = {
+  C4: 261.63,
+  D4: 293.66,
+  E4: 329.63,
+  F4: 349.23,
+  G4: 392.00,
+  A4: 440.00,
+  B4: 493.88,
+  C5: 523.25,
+};
+
+/**
+ * Play sound effect by name (used by Blockly ms_play_sound block)
+ */
+export function playNamedSound(name: string): void {
+  switch (name) {
+    case "snap":
+      playSnap();
+      break;
+    case "pop":
+      playPop();
+      break;
+    case "coin":
+    case "star":
+      playCoin();
+      break;
+    case "boing":
+      playBoing();
+      break;
+    case "chime":
+    case "victory":
+      playVictory();
+      break;
+    default:
+      playPop();
+  }
+}
+
+/**
+ * Play custom musical note (used by Blockly ms_play_tone block)
+ */
+export function playTone(note: string, duration = 0.25): void {
+  if (isSoundMuted()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const freq = NOTE_FREQS[note.toUpperCase()] || 440;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  } catch {}
+}
+

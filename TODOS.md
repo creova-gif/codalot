@@ -9,9 +9,9 @@ Items deferred from `/plan-ceo-review` (Garry Tan Founder Mode) on October 20, 2
   - Bind Blockly blocks (`move`, `turn`, `jump`, `say`) to 3D character animations and camera orbital controls.
   - Keep deferred until Phase 1 (Student Rooms + Persistence) and Phase 2 (Audio + Sharing) are completely stable.
 
-- [ ] **Printable Milestone Certificates with QR Codes**:
+- [x] **Printable Milestone Certificates with QR Codes**:
   - Generate kid-friendly printable SVG/PDF certificates when milestone quests are completed.
   - Embed dynamic QR codes linking to the public read-only `/share/:token` URL so family members can scan and play.
 
-- [ ] **Custom Audio Synthesizer Blocks**:
+- [x] **Custom Audio Synthesizer Blocks**:
   - Allow kids to compose custom chimes and 8-bit melodies with note/tempo blocks using the Web Audio API.

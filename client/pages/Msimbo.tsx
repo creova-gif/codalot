@@ -23,7 +23,7 @@ import {
   subscribeRoom,
 } from "@/lib/roomSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
-import { playVictory, playBoing, playPop, playSnap } from "@/lib/soundFx";
+import { playVictory, playBoing, playPop, playSnap, playNamedSound, playTone } from "@/lib/soundFx";
 import "./Msimbo.css";
 
 type RunState = "ready" | "ok" | "bad";
@@ -76,6 +76,53 @@ function registerBlocks() {
     },
   };
   javascriptGenerator.forBlock.ms_move = (block) => `move(${JSON.stringify(block.getFieldValue("DIR"))}, ${javascriptGenerator.valueToCode(block, "N", 0) || "1"});\n`;
+
+  Blockly.Blocks.ms_play_sound = {
+    init() {
+      this.appendDummyInput()
+        .appendField("play sound / piga sauti")
+        .appendField(
+          new Blockly.FieldDropdown([
+            ["pop / kiputo", "pop"],
+            ["snap / bonyeza", "snap"],
+            ["star / nyota", "star"],
+            ["chime / ushindi", "chime"],
+            ["boing / ruka", "boing"],
+          ]),
+          "SOUND"
+        );
+      this.setPreviousStatement(true);
+      this.setNextStatement(true);
+      this.setColour("#E06D53");
+    },
+  };
+  javascriptGenerator.forBlock.ms_play_sound = (block) =>
+    `playSound(${JSON.stringify(block.getFieldValue("SOUND"))});\n`;
+
+  Blockly.Blocks.ms_play_tone = {
+    init() {
+      this.appendDummyInput()
+        .appendField("play note / piga noti")
+        .appendField(
+          new Blockly.FieldDropdown([
+            ["C4 (Do)", "C4"],
+            ["D4 (Re)", "D4"],
+            ["E4 (Mi)", "E4"],
+            ["F4 (Fa)", "F4"],
+            ["G4 (Sol)", "G4"],
+            ["A4 (La)", "A4"],
+            ["B4 (Si)", "B4"],
+            ["C5 (Do)", "C5"],
+          ]),
+          "NOTE"
+        );
+      this.setPreviousStatement(true);
+      this.setNextStatement(true);
+      this.setColour("#9368B7");
+    },
+  };
+  javascriptGenerator.forBlock.ms_play_tone = (block) =>
+    `playTone(${JSON.stringify(block.getFieldValue("NOTE"))});\n`;
 }
 
 export default function Msimbo() {
@@ -119,6 +166,7 @@ export default function Msimbo() {
         <category name="Say" colour="#C4A35A"><block type="ms_say"><value name="TEXT"><shadow type="text"><field name="TEXT">Habari Arusha!</field></shadow></value></block></category>
         <category name="Move" colour="#4E8FA8"><block type="ms_move"><field name="DIR">right</field><value name="N"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block></category>
         <category name="Loops" colour="#3D4A38"><block type="controls_repeat_ext"><value name="TIMES"><shadow type="math_number"><field name="NUM">3</field></shadow></value></block></category>
+        <category name="Sound" colour="#E06D53"><block type="ms_play_sound"></block><block type="ms_play_tone"></block></category>
         <category name="Logic" colour="#1A2744"><block type="controls_if"></block><block type="logic_boolean"></block></category>
       </xml>
     `);
@@ -252,12 +300,20 @@ export default function Msimbo() {
         top: Math.max(8, Math.min(120, current.top + (direction === "down" ? step : direction === "up" ? -step : 0))),
       }));
     };
+    const playSound = (name: unknown) => {
+      executionLog.push(`SOUND:${String(name)}`);
+      playNamedSound(String(name));
+    };
+    const playToneFn = (note: unknown) => {
+      executionLog.push(`TONE:${String(note)}`);
+      playTone(String(note));
+    };
 
     try {
       const rawCode = javascriptGenerator.workspaceToCode(workspace);
       // Injected loop guard prevents browser hangs on infinite loops
       const guardedCode = injectLoopGuard(rawCode, 5000);
-      new Function("say", "move", guardedCode)(say, move);
+      new Function("say", "move", "playSound", "playTone", guardedCode)(say, move, playSound, playToneFn);
 
       const passed = checkMission(mission.check, executionLog, usedIf);
       setRunState(passed ? "ok" : "bad");

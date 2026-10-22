@@ -8,6 +8,8 @@ import {
   playBoing,
   playVictory,
   playCoin,
+  playNamedSound,
+  playTone,
 } from "../lib/soundFx";
 
 describe("Web Audio Sound FX (client/lib/soundFx.ts)", () => {
@@ -46,5 +48,9 @@ describe("Web Audio Sound FX (client/lib/soundFx.ts)", () => {
     expect(() => playBoing()).not.toThrow();
     expect(() => playVictory()).not.toThrow();
     expect(() => playCoin()).not.toThrow();
+    expect(() => playNamedSound("pop")).not.toThrow();
+    expect(() => playNamedSound("chime")).not.toThrow();
+    expect(() => playTone("C4")).not.toThrow();
+    expect(() => playTone("G4", 0.5)).not.toThrow();
   });
 });

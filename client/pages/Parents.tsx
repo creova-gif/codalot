@@ -35,6 +35,7 @@ import {
   logoutRoom,
 } from "@/lib/roomSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
+import { MilestoneCertificateModal } from "@/components/MilestoneCertificateModal";
 import {
   isSoundMuted,
   playBoing,
@@ -77,6 +78,7 @@ export default function Parents() {
   const [feedData, setFeedData] = useState<ParentFeedResponse | null>(null);
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
+  const [isCertModalOpen, setIsCertModalOpen] = useState(false);
 
   // UI Tabs & Controls State
   const [activeTab, setActiveTab] = useState<"overview" | "activity" | "creations" | "settings">("overview");
@@ -176,41 +178,7 @@ export default function Parents() {
   };
 
   const handleDownloadReport = () => {
-    playVictory();
-    const roomName = feedData?.roomSlug || activeRoom?.roomSlug || "LittleMinds Learner";
-    const avatar = feedData?.kidAvatar || activeRoom?.avatar || "Tiger";
-    const missions = feedData?.totalMissionsCompleted ?? activeRoom?.completedMissions.length ?? 0;
-    const stars = feedData?.totalStars ?? activeRoom?.stars ?? 0;
-    const concepts = feedData?.conceptsMastered || ["Sequencing"];
-
-    const text = [
-      "===========================================================",
-      "               LITTLEMINDS MILESTONE CERTIFICATE           ",
-      "===========================================================",
-      "",
-      `Learner Room:  ${roomName}`,
-      `Kid Avatar:    ${avatar}`,
-      `Missions Done: ${missions}`,
-      `Stars Earned:  ${stars} ⭐`,
-      `Date Issued:   ${new Date().toLocaleDateString()}`,
-      "",
-      "CONCEPTS MASTERED:",
-      ...concepts.map((c) => `  ✓ ${c}`),
-      "",
-      "DINNER TALKING POINT:",
-      `  "${feedData?.dinnerTalkingPoint || "Ask your kid what their favorite project was today!"}"`,
-      "",
-      "Zero personal data was collected. Verified by LittleMinds.",
-      "===========================================================",
-    ].join("\n");
-
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `littleminds-${roomName}-milestone.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    setIsCertModalOpen(true);
   };
 
   // Find kid avatar icon emoji if known
@@ -738,6 +706,18 @@ export default function Parents() {
         isOpen={isPasscodeModalOpen}
         onClose={() => setIsPasscodeModalOpen(false)}
         onSuccess={handleRoomSuccess}
+      />
+
+      {/* Milestone Certificate Modal with QR Code */}
+      <MilestoneCertificateModal
+        isOpen={isCertModalOpen}
+        onClose={() => setIsCertModalOpen(false)}
+        roomSlug={feedData?.roomSlug || activeRoom?.roomSlug || "curious-explorer"}
+        avatar={feedData?.kidAvatar || activeRoom?.avatar || "tiger"}
+        missionsCompleted={totalMissions}
+        stars={totalStars}
+        concepts={concepts}
+        shareUrl={creations.find((c) => c.shareUrl)?.shareUrl}
       />
     </div>
   );
