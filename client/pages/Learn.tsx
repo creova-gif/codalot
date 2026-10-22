@@ -14,6 +14,7 @@ import {
   Flame,
   GraduationCap,
   Info,
+  KeyRound,
   LockKeyhole,
   Play,
   ShieldCheck,
@@ -26,8 +27,12 @@ import {
   Video,
   Zap,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { getActiveRoom, subscribeRoom, ActiveRoomState } from "@/lib/roomSession";
+import { PASSCODE_ICONS } from "@shared/lib/icons";
+import { PasscodeModal } from "@/components/PasscodeModal";
+import { playPop, playSnap, playCoin, playVictory, playBoing } from "@/lib/soundFx";
 
 type PathwayId = "quest" | "games" | "web" | "python" | "logic" | "creative";
 type HubTab = "lessons" | "homework" | "quiz" | "leaderboard";
@@ -167,6 +172,15 @@ export default function Learn() {
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizFinished, setQuizFinished] = useState(false);
   const [proctorPreview, setProctorPreview] = useState(false);
+  const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(() => getActiveRoom());
+  const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
+
+  useEffect(() => {
+    return subscribeRoom((room) => setActiveRoom(room));
+  }, []);
+
+  const kidIconObj = PASSCODE_ICONS.find((i) => i.id === activeRoom?.avatar);
+  const avatarEmoji = kidIconObj ? kidIconObj.emoji : "🐯";
 
   const currentLessons = lessonPlans[activePathway];
   const activeLesson = currentLessons[activeLessonIndex] ?? currentLessons[0];
@@ -224,23 +238,28 @@ export default function Learn() {
   };
 
   const runCode = () => {
+    playPop();
     if (activeLesson.id === "hello") {
       const match = activeCode.match(/\b(?:friend|friendName)\s*=\s*["']([^"']+)["']/);
       setRunResult(`Nice job! Nova says: “Hi, ${match?.[1] || "friend"}!”`);
       awardXp(`run:${activeLesson.id}`, 10);
+      playVictory();
       return;
     }
     setRunResult(`It works! Your ${activeLesson.title.toLowerCase()} is coming to life.`);
     awardXp(`run:${activeLesson.id}`, 10);
+    playVictory();
   };
 
   const finishLesson = () => {
     if (!runResult) return;
+    playCoin();
     setCompletedLessons((current) => current.includes(activeLesson.id) ? current : [...current, activeLesson.id]);
     awardXp(`lesson:${activeLesson.id}`, 40);
   };
 
   const toggleHomeworkTask = (index: number) => {
+    playSnap();
     setHomeworkChecks((current) => {
       const currentChecks = current[activeHomework.id] ?? [];
       const nextChecks = currentChecks.includes(index) ? currentChecks.filter((item) => item !== index) : [...currentChecks, index];
@@ -249,20 +268,24 @@ export default function Learn() {
   };
 
   const submitHomework = () => {
+    playVictory();
     setCompletedHomework((current) => current.includes(activeHomework.id) ? current : [...current, activeHomework.id]);
     awardXp(`make:${activeHomework.id}`, 30);
   };
 
   const chooseQuizAnswer = (answerIndex: number) => {
     if (quizFinished) return;
+    playPop();
     setQuizAnswers((current) => ({ ...current, [quizIndex]: answerIndex }));
   };
 
   const advanceQuiz = () => {
     if (quizIndex === quizQuestions.length - 1) {
       setQuizFinished(true);
+      playVictory();
       awardXp("quiz:complete", 60);
     } else {
+      playSnap();
       setQuizIndex((current) => current + 1);
     }
   };
@@ -287,9 +310,33 @@ export default function Learn() {
           <div>
             <Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-sm font-extrabold text-forest/60 transition-colors hover:text-forest"><ArrowLeft className="size-4" /> Back to LittleMinds</Link>
             <p className="text-sm font-black uppercase tracking-[0.14em] text-berry">Your idea trail</p>
-            <h1 className="mt-1 text-3xl font-black tracking-[-0.055em] text-forest sm:text-4xl">Hello, Riley!</h1>
+            <h1 className="mt-1 text-3xl font-black tracking-[-0.055em] text-forest sm:text-4xl">
+              Hello, {activeRoom ? activeRoom.roomSlug : "Riley"}!
+            </h1>
           </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-forest/8 bg-cream px-4 py-3 shadow-card"><span className="grid size-9 place-items-center rounded-xl bg-coral/15 text-coral"><Flame className="size-5 fill-current" /></span><div><p className="text-xs font-bold text-forest/55">Making rhythm</p><p className="text-sm font-black text-forest">4 days creating</p></div></div>
+          <div className="flex flex-wrap items-center gap-3">
+            {activeRoom ? (
+              <div className="flex items-center gap-2.5 rounded-2xl border border-forest/10 bg-cream px-4 py-2.5 shadow-card">
+                <span className="text-2xl">{avatarEmoji}</span>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-forest/45">Kid Room</p>
+                  <p className="font-mono text-xs font-black text-forest">{activeRoom.roomSlug}</p>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsPasscodeModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-2xl bg-forest px-4 py-3 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] transition-transform hover:-translate-y-0.5"
+              >
+                <KeyRound className="size-4 text-butter" /> Unlock Secret Room
+              </button>
+            )}
+            <div className="flex items-center gap-3 rounded-2xl border border-forest/8 bg-cream px-4 py-2.5 shadow-card">
+              <span className="grid size-9 place-items-center rounded-xl bg-coral/15 text-coral"><Flame className="size-5 fill-current" /></span>
+              <div><p className="text-xs font-bold text-forest/55">Making rhythm</p><p className="text-sm font-black text-forest">4 days creating</p></div>
+            </div>
+          </div>
         </div>
 
         <div className="mb-6 rounded-[26px] bg-forest p-5 text-cream shadow-card sm:p-6">
@@ -348,6 +395,12 @@ export default function Learn() {
           <section className="overflow-hidden rounded-[28px] border border-forest/8 bg-cream shadow-card"><div className="border-b border-forest/8 p-5 sm:p-7"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start"><div><span className="rounded-full bg-lilac px-3 py-1 text-xs font-black uppercase tracking-[0.08em] text-berry">Idea Quest · Quick check</span><h2 className="mt-3 text-2xl font-black tracking-[-0.05em] text-forest">Show what you discovered</h2><p className="mt-2 text-sm font-semibold text-forest/55">No trick questions. Just a chance to celebrate what stuck.</p></div><div className="flex items-center gap-2 text-sm font-black text-forest/55"><Zap className="size-4 fill-butter text-butter" /> {completedQuizAnswers}/{quizQuestions.length} answered</div></div></div><div className="p-5 sm:p-7">{quizFinished ? <div className="rounded-[24px] bg-mint/35 p-6 text-center sm:p-10"><span className="mx-auto grid size-14 place-items-center rounded-2xl bg-butter text-forest"><Trophy className="size-7" /></span><p className="mt-5 text-xs font-black uppercase tracking-[0.13em] text-mint-dark">Quick check complete</p><h3 className="mt-2 text-3xl font-black tracking-[-0.06em] text-forest">{quizScore}/{quizQuestions.length} great answers!</h3><p className="mx-auto mt-3 max-w-md text-sm font-semibold leading-6 text-forest/65">Every answer is a clue for what to practice next. You can try again whenever you want.</p><button type="button" onClick={resetQuiz} className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-forest px-5 text-sm font-black text-cream transition-transform hover:-translate-y-0.5"><Zap className="size-4" /> Try again</button></div> : <><div className="mb-6 flex items-center justify-between"><span className="text-xs font-black uppercase tracking-[0.13em] text-berry">Question {quizIndex + 1} of {quizQuestions.length}</span><div className="flex gap-1">{quizQuestions.map((_, index) => <span key={index} className={`h-2 w-9 rounded-full ${index <= quizIndex ? "bg-berry" : "bg-forest/10"}`} />)}</div></div><h3 className="max-w-2xl text-2xl font-black leading-tight tracking-[-0.045em] text-forest">{currentQuestion.question}</h3><div className="mt-6 space-y-3">{currentQuestion.options.map((option, index) => { const selected = quizAnswers[quizIndex] === index; return <button key={option} type="button" aria-pressed={selected} onClick={() => chooseQuizAnswer(index)} className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-all ${selected ? "border-berry bg-lilac shadow-[0_3px_0_#B751A9]" : "border-forest/8 bg-[#FBFAF3] hover:border-forest/20 hover:bg-forest/4"}`}><span className={`grid size-8 shrink-0 place-items-center rounded-xl text-sm font-black ${selected ? "bg-berry text-white" : "bg-forest/7 text-forest/45"}`}>{String.fromCharCode(65 + index)}</span><span className="text-sm font-black text-forest/75">{option}</span>{selected && <Check className="ml-auto size-4 text-berry" strokeWidth={3} />}</button>; })}</div><div className="mt-7 flex justify-end"><button type="button" disabled={quizAnswers[quizIndex] === undefined} onClick={advanceQuiz} className="inline-flex h-11 items-center gap-2 rounded-xl bg-forest px-5 text-sm font-black text-cream transition-all hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-35">{quizIndex === quizQuestions.length - 1 ? "Check my answers" : "Next question"} <ArrowRight className="size-4" /></button></div></>}</div></section>
           <aside className="flex flex-col rounded-[26px] border border-forest/8 bg-cream p-5 shadow-card"><div className="flex items-start justify-between gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-forest text-mint"><ShieldCheck className="size-5" /></span><span className="rounded-full bg-butter/70 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-forest">Preview</span></div><h3 className="mt-5 text-xl font-black tracking-[-0.05em] text-forest">AI proctoring preview</h3><p className="mt-2 text-sm font-semibold leading-6 text-forest/60">A privacy-first study guard for quiz time. This demo does not use a camera, microphone, face scan, or recording.</p><div className="mt-5 rounded-2xl bg-mint/30 p-4"><div className="flex items-center gap-2.5"><span className={`grid size-8 place-items-center rounded-xl ${proctorPreview ? "bg-mint-dark text-white" : "bg-forest/8 text-forest/45"}`}>{proctorPreview ? <Eye className="size-4" /> : <Video className="size-4" />}</span><div><p className="text-sm font-black text-forest">{proctorPreview ? "Privacy check on" : "Practice mode"}</p><p className="text-xs font-bold text-forest/55">{proctorPreview ? "Only this quiz screen is in focus." : "No monitoring is running."}</p></div></div></div><button type="button" onClick={() => setProctorPreview((current) => !current)} className={`mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-black transition-colors ${proctorPreview ? "bg-mint text-mint-dark" : "bg-forest text-cream hover:bg-forest-light"}`}>{proctorPreview ? <><Check className="size-4" /> Turn off preview</> : <><ShieldCheck className="size-4" /> See privacy check</>}</button><div className="mt-auto border-t border-forest/8 pt-5"><p className="flex items-start gap-2 text-xs font-bold leading-5 text-forest/45"><Info className="mt-0.5 size-3.5 shrink-0" /> Real proctoring would need clear parent permission, a separate privacy review, and a secure server design before launch.</p></div></aside>
         </section>}
+
+        <PasscodeModal
+          isOpen={isPasscodeModalOpen}
+          onClose={() => setIsPasscodeModalOpen(false)}
+          onSuccess={(room) => setActiveRoom(room)}
+        />
       </div>
     </div>
   );

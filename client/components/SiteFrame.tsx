@@ -1,9 +1,12 @@
 import { ArrowUpRight, Lightbulb, Menu, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { ActiveRoomState, getActiveRoom, subscribeRoom } from "@/lib/roomSession";
+import { PASSCODE_ICONS } from "@shared/lib/icons";
 
 const navigation = [
   { label: "Explore", to: "/learn" },
+  { label: "Msimbo Studio", to: "/msimbo" },
   { label: "App checkup", to: "/audit" },
   { label: "For parents", to: "/parents" },
   { label: "Our story", to: "/about" },
@@ -78,9 +81,17 @@ function usePageMetadata() {
 
 function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(() => getActiveRoom());
   const location = useLocation();
 
+  useEffect(() => {
+    return subscribeRoom((room) => setActiveRoom(room));
+  }, []);
+
   const isCurrent = (to: string) => location.pathname === to;
+
+  const kidIconObj = PASSCODE_ICONS.find((i) => i.id === activeRoom?.avatar);
+  const avatarEmoji = kidIconObj ? kidIconObj.emoji : "🐯";
 
   return (
     <header className="sticky top-0 z-50 border-b border-forest/5 bg-cream/85 backdrop-blur-xl">
@@ -110,14 +121,24 @@ function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+          {activeRoom && (
+            <Link
+              to="/msimbo"
+              className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-black text-forest hover:bg-forest/5 shadow-sm"
+              title="Open Kid Studio"
+            >
+              <span>{avatarEmoji}</span>
+              <span className="max-w-[110px] truncate font-mono">{activeRoom.roomSlug}</span>
+            </Link>
+          )}
           <Link to="/parents" className="text-sm font-extrabold text-forest/75 transition-colors hover:text-forest">
-            Parent account
+            Parent corner
           </Link>
           <Link
-            to="/onboarding"
+            to="/msimbo"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream shadow-[0_4px_0_#0c241e] transition-all hover:-translate-y-0.5 hover:bg-forest-light hover:shadow-[0_6px_0_#0c241e]"
           >
-            Start exploring <ArrowUpRight className="size-4" strokeWidth={2.8} />
+            Open Studio <ArrowUpRight className="size-4" strokeWidth={2.8} />
           </Link>
         </div>
 
@@ -148,12 +169,25 @@ function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            {activeRoom && (
+              <Link
+                to="/msimbo"
+                onClick={() => setIsOpen(false)}
+                className="mt-2 flex items-center gap-2 rounded-2xl border border-forest/15 bg-white p-3 text-sm font-black text-forest"
+              >
+                <span className="text-xl">{avatarEmoji}</span>
+                <div className="text-left">
+                  <span className="block text-[10px] text-forest/50 font-normal">Active Kid Room</span>
+                  <span className="font-mono">{activeRoom.roomSlug}</span>
+                </div>
+              </Link>
+            )}
             <Link
-              to="/onboarding"
+              to="/msimbo"
               onClick={() => setIsOpen(false)}
               className="mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream"
             >
-              Start exploring <ArrowUpRight className="size-4" />
+              Open Studio <ArrowUpRight className="size-4" />
             </Link>
           </nav>
         </div>

@@ -65,8 +65,8 @@ export default function Index() {
               A playful place for curious kids to explore, create, solve challenges, and turn their biggest ideas into something amazing.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link to="/onboarding" className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-forest px-7 text-base font-black text-cream shadow-[0_5px_0_#0c241e] transition-all hover:-translate-y-0.5 hover:bg-forest-light hover:shadow-[0_7px_0_#0c241e]">
-                Start exploring <ArrowRight className="size-5" />
+              <Link to="/msimbo" className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-forest px-7 text-base font-black text-cream shadow-[0_5px_0_#0c241e] transition-all hover:-translate-y-0.5 hover:bg-forest-light hover:shadow-[0_7px_0_#0c241e]">
+                Launch Msimbo Studio <ArrowRight className="size-5" />
               </Link>
               <Link to="/about" className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-forest/12 bg-cream/70 px-6 text-base font-black text-forest transition-colors hover:bg-forest/6">
                 <span className="grid size-7 place-items-center rounded-full bg-coral text-white"><Play className="ml-0.5 size-3.5 fill-current" /></span>
@@ -94,7 +94,19 @@ export default function Index() {
                   <p className="text-white/50">plant(seed)</p>
                   <p className="mt-2 text-mint">🌻 Hello, sunshine!</p>
                 </div>
-                <div className="mt-5 flex items-center justify-between"><div className="flex -space-x-2"><span className="grid size-8 place-items-center rounded-full border-2 border-[#FFFBEF] bg-coral text-xs font-black text-white">J</span><span className="grid size-8 place-items-center rounded-full border-2 border-[#FFFBEF] bg-berry text-xs font-black text-white">A</span><span className="grid size-8 place-items-center rounded-full border-2 border-[#FFFBEF] bg-butter text-xs font-black text-forest">S</span></div><span className="rounded-full bg-mint px-3 py-1.5 text-xs font-black text-mint-dark">3 ideas in progress</span></div>
+                <div className="mt-5 flex items-center justify-between">
+                  <div className="flex -space-x-2">
+                    <span className="grid size-8 place-items-center rounded-full border-2 border-[#FFFBEF] bg-coral text-xs font-black text-white">J</span>
+                    <span className="grid size-8 place-items-center rounded-full border-2 border-[#FFFBEF] bg-berry text-xs font-black text-white">A</span>
+                    <span className="grid size-8 place-items-center rounded-full border-2 border-[#FFFBEF] bg-butter text-xs font-black text-forest">S</span>
+                  </div>
+                  <Link
+                    to="/msimbo"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-mint px-3.5 py-1.5 text-xs font-black text-mint-dark transition-transform hover:-translate-y-0.5"
+                  >
+                    Play in Msimbo <ArrowRight className="size-3.5" />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
