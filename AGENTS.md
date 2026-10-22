@@ -162,3 +162,58 @@ const data: MyRouteResponse = await response.json();
 - Production-ready with multiple deployment options
 - Comprehensive UI component library included
 - Type-safe API communication via shared interfaces
+
+## Skill routing
+
+When the user's request matches an available skill, invoke it via the Skill tool. When in doubt, invoke the skill.
+
+Key routing rules:
+- Product ideas/brainstorming → invoke `/office-hours`
+- Strategy/scope/ambition → invoke `/plan-ceo-review`
+- Architecture/design lock → invoke `/plan-eng-review`
+- Design system/plan review → invoke `/design-consultation` or `/plan-design-review`
+- Full review pipeline → invoke `/autoplan`
+- Bugs/errors/investigation → invoke `/investigate`
+- QA/testing site behavior → invoke `/qa` or `/qa-only`
+- Code review/diff check → invoke `/review`
+- Visual polish audit → invoke `/design-review`
+- Security audits (OWASP / threat modeling) → invoke `/guard` or `/cso`
+- Ship/deploy/PR → invoke `/ship` or `/land-and-deploy`
+- Save progress → invoke `/context-save`
+- Resume context → invoke `/context-restore`
+
+## Browser QA & Testing with gstack
+
+gstack provides a high-performance persistent headless Chromium browser binary for dogfooding, end-to-end verification, and visual regression testing:
+
+- **Browse Binary Path**: `~/.gemini/antigravity/scratch/gstack/browse/dist/browse`
+- **Environment**: Local dev server starts at `http://localhost:8080` (`pnpm dev`)
+
+### Common gstack QA Commands
+
+```bash
+# Set alias for browse binary
+B="$HOME/.gemini/antigravity/scratch/gstack/browse/dist/browse"
+
+# Navigate to the local app
+$B goto http://localhost:8080
+
+# Inspect interactive elements with @e labels
+$B snapshot -i
+
+# Interact with elements
+$B click @e1
+$B fill @e2 "test input"
+
+# Unified diff of DOM changes after interactions
+$B snapshot -D
+
+# Check for console and network errors
+$B console --errors
+$B network
+
+# Capture screenshots & responsive checks
+$B screenshot /tmp/app-desktop.png
+$B responsive /tmp/app-responsive
+```
+

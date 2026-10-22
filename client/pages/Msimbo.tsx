@@ -1,10 +1,29 @@
 import * as Blockly from "blockly";
 import "blockly/blocks";
 import { javascriptGenerator } from "blockly/javascript";
-import { ArrowLeft, Bot, CheckCircle2, Lightbulb, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  CheckCircle2,
+  KeyRound,
+  Lightbulb,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  Volume2,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { msimboMissions, msimboUi, type MsimboCheck, type MsimboLanguage } from "@/lib/msimboMissions";
+import { injectLoopGuard } from "@/lib/loopGuard";
+import {
+  ActiveRoomState,
+  getActiveRoom,
+  logoutRoom,
+  subscribeRoom,
+} from "@/lib/roomSession";
+import { PasscodeModal } from "@/components/PasscodeModal";
+import { playVictory, playBoing, playPop, playSnap } from "@/lib/soundFx";
 import "./Msimbo.css";
 
 type RunState = "ready" | "ok" | "bad";
@@ -73,11 +92,22 @@ export default function Msimbo() {
   const [spritePosition, setSpritePosition] = useState<SpritePosition>({ left: 20, top: 70 });
   const [completedMissions, setCompletedMissions] = useState<number[]>([]);
 
+  // Room Session State
+  const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(getActiveRoom());
+  const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
+  const [shareSuccessUrl, setShareSuccessUrl] = useState<string | null>(null);
+
   const mission = msimboMissions[missionIndex];
   const copy = mission[language];
   const ui = msimboUi[language];
   const progressLabel = `${mission.id} / ${msimboMissions.length}`;
   const completionLabel = useMemo(() => `${completedMissions.length}/${msimboMissions.length} missions`, [completedMissions.length]);
+
+  useEffect(() => {
+    return subscribeRoom((room) => {
+      setActiveRoom(room);
+    });
+  }, []);
 
   useEffect(() => {
     registerBlocks();
@@ -133,6 +163,7 @@ export default function Msimbo() {
   };
 
   const showHint = () => {
+    playSnap();
     if (aiOff) {
       setLogText(ui.aiOff);
       setRunState("bad");
@@ -140,6 +171,64 @@ export default function Msimbo() {
     }
     setLogText(`${language === "sw" ? "Kidokezo: " : "Hint: "}${copy.hint}`);
     setRunState("ready");
+  };
+
+  const speakStory = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(copy.story);
+      utterance.lang = language === "sw" ? "sw-KE" : "en-US";
+      utterance.rate = 0.9; // Friendly gentle pace for kids
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const handleShare = async () => {
+    playPop();
+    const workspace = workspaceRef.current;
+    if (!workspace || !activeRoom) {
+      setIsPasscodeModalOpen(true);
+      return;
+    }
+
+    try {
+      const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
+      const projectId = `msimbo-${mission.id}`;
+
+      // 1. Save project first
+      await fetch(`/api/projects/${projectId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${activeRoom.token}`,
+        },
+        body: JSON.stringify({
+          project: {
+            id: projectId,
+            title: `Mission ${mission.id}: ${copy.title}`,
+            workspaceXml: xml,
+            revision: 0,
+            updatedAt: new Date().toISOString(),
+          },
+        }),
+      });
+
+      // 2. Generate share token
+      const shareRes = await fetch(`/api/projects/${projectId}/share`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${activeRoom.token}` },
+      });
+
+      const shareData = await shareRes.json();
+      if (shareData.shareUrl) {
+        const fullUrl = `${window.location.origin}${shareData.shareUrl}`;
+        navigator.clipboard?.writeText(fullUrl);
+        setShareSuccessUrl(fullUrl);
+        setTimeout(() => setShareSuccessUrl(null), 5000);
+      }
+    } catch {
+      setLogText("Could not create share link right now.");
+    }
   };
 
   const runBlocks = () => {
@@ -165,17 +254,49 @@ export default function Msimbo() {
     };
 
     try {
-      const code = javascriptGenerator.workspaceToCode(workspace);
-      new Function("say", "move", code)(say, move);
+      const rawCode = javascriptGenerator.workspaceToCode(workspace);
+      // Injected loop guard prevents browser hangs on infinite loops
+      const guardedCode = injectLoopGuard(rawCode, 5000);
+      new Function("say", "move", guardedCode)(say, move);
+
       const passed = checkMission(mission.check, executionLog, usedIf);
       setRunState(passed ? "ok" : "bad");
       setLogText(passed ? `${ui.ok}${copy.goal}` : ui.almost);
       if (passed) {
+        playVictory();
         setCompletedMissions((current) => current.includes(mission.id) ? current : [...current, mission.id]);
+      } else {
+        playBoing();
       }
-    } catch {
+
+      // Auto-save project if room is active
+      if (activeRoom) {
+        const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
+        fetch(`/api/projects/msimbo-${mission.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${activeRoom.token}`,
+          },
+          body: JSON.stringify({
+            project: {
+              id: `msimbo-${mission.id}`,
+              title: `Mission ${mission.id}: ${copy.title}`,
+              workspaceXml: xml,
+              revision: 0,
+              updatedAt: new Date().toISOString(),
+            },
+          }),
+        }).catch(() => {});
+      }
+    } catch (err: any) {
+      playBoing();
       setRunState("bad");
-      setLogText(ui.broke);
+      if (err?.message === "LOOP_TIMEOUT") {
+        setLogText("Whoops! Nova got caught in an endless loop! Check your repeat blocks.");
+      } else {
+        setLogText(ui.broke);
+      }
     }
   };
 
@@ -185,6 +306,31 @@ export default function Msimbo() {
         <div className="msimbo-brand"><span>Msimbo</span> <b>Arusha</b></div>
         <div className="msimbo-controls">
           <Link to="/learn" className="msimbo-back"><ArrowLeft size={15} /> LittleMinds</Link>
+
+          {/* Active Room Badge or Enter Room Button */}
+          {activeRoom ? (
+            <div className="flex items-center gap-2 rounded-full border border-forest/15 bg-white/70 px-3 py-1 text-xs font-black text-forest">
+              <span className="text-sm">🐯</span>
+              <span className="truncate max-w-[120px]">{activeRoom.roomSlug}</span>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="ml-1 inline-flex items-center gap-1 rounded-full bg-butter/60 px-2 py-0.5 text-[11px] font-black text-forest hover:bg-butter"
+                title="Share Read-Only Link"
+              >
+                <Share2 size={12} /> Share
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsPasscodeModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-forest/20 bg-cream px-3 py-1 text-xs font-black text-forest hover:bg-forest/5"
+            >
+              <KeyRound size={13} className="text-coral" /> Secret Room
+            </button>
+          )}
+
           <select value={language} disabled={englishOnly} onChange={(event) => handleLanguageChange(event.target.value as MsimboLanguage)} aria-label="Language">
             <option value="en">English</option>
             <option value="sw">Kiswahili</option>
@@ -198,6 +344,13 @@ export default function Msimbo() {
           <button type="button" className="msimbo-button go" onClick={runBlocks}>{ui.run}</button>
         </div>
       </header>
+
+      {/* Share Toast Banner */}
+      {shareSuccessUrl && (
+        <div className="bg-mint/40 border-b border-mint-dark/20 px-4 py-2 text-center text-xs font-black text-forest">
+          ✨ Share link copied! Friends and family can play at: <span className="underline">{shareSuccessUrl}</span>
+        </div>
+      )}
 
       <div className="msimbo-mission-bar">
         <span className="msimbo-pill">{progressLabel}</span>
@@ -215,12 +368,34 @@ export default function Msimbo() {
             <div className="msimbo-sprite" style={{ left: spritePosition.left, top: spritePosition.top }}>{mission.emoji}</div>
             {bubbleVisible && <div className="msimbo-bubble">{bubble}</div>}
           </div>
-          <div className="msimbo-story-card"><div className="msimbo-story-icon"><Bot size={17} /></div><p>{copy.story}</p></div>
+          <div className="msimbo-story-card">
+            <div className="msimbo-story-icon"><Bot size={17} /></div>
+            <p className="flex-1">{copy.story}</p>
+            <button
+              type="button"
+              onClick={speakStory}
+              className="rounded-full bg-forest/5 p-1.5 text-forest/70 hover:bg-forest/10 hover:text-forest"
+              title="Read story aloud"
+              aria-label="Read story aloud"
+            >
+              <Volume2 size={16} />
+            </button>
+          </div>
           <div className={`msimbo-log ${runState}`} aria-live="polite">{logText}</div>
-          <div className="msimbo-safety"><ShieldCheck size={16} /><span>Local preview: blocks run in this page only. No account or child data is sent anywhere.</span></div>
+          <div className="msimbo-safety"><ShieldCheck size={16} /><span>Safe Zero-PII Room: All projects belong to your 3-icon passcode.</span></div>
           <div className="msimbo-help"><Lightbulb size={16} /><span>Build a little, run it, then change one thing and try again.</span></div>
         </aside>
       </div>
+
+      {/* Passcode Modal for 3-Icon Passcode Room Access */}
+      <PasscodeModal
+        isOpen={isPasscodeModalOpen}
+        onClose={() => setIsPasscodeModalOpen(false)}
+        onSuccess={(room) => {
+          setActiveRoom(room);
+          setLogText(`Welcome to your secret room! Saved as ${room.roomSlug}`);
+        }}
+      />
     </section>
   );
 }

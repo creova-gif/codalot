@@ -1,0 +1,379 @@
+import crypto from "crypto";
+import { RequestHandler } from "express";
+import {
+  ParentFeedResponse,
+  ProjectPayload,
+  ProjectSaveRequest,
+  ProjectSaveResponse,
+  RoomAuthRequest,
+  RoomAuthResponse,
+  SharedProjectView,
+  ShareProjectResponse,
+} from "@shared/api";
+import { getStorage } from "../storage";
+import { RoomRecord } from "../storage/adapter";
+
+const HASH_SALT = process.env.ROOM_HASH_SALT || "littleminds-coppa-salt-2026";
+
+// In-memory sliding window IP rate limiter (max 5 failed attempts per min)
+const failedAttemptsByIp = new Map<string, number[]>();
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const attempts = (failedAttemptsByIp.get(ip) || []).filter(
+    (t) => now - t < windowMs
+  );
+  if (attempts.length >= 5) {
+    return false;
+  }
+  return true;
+}
+
+function recordFailedAttempt(ip: string): void {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const attempts = (failedAttemptsByIp.get(ip) || []).filter(
+    (t) => now - t < windowMs
+  );
+  attempts.push(now);
+  failedAttemptsByIp.set(ip, attempts);
+}
+
+export function computePasscodeHash(passcode: [string, string, string]): string {
+  const raw = passcode.map((s) => s.toLowerCase().trim()).join(":");
+  return crypto
+    .createHash("sha256")
+    .update(`${raw}:${HASH_SALT}`)
+    .digest("hex");
+}
+
+function extractRoomToken(req: any): string | null {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return authHeader.substring(7);
+  }
+  const customHeader = req.headers["x-room-token"];
+  if (typeof customHeader === "string") {
+    return customHeader;
+  }
+  if (typeof req.query?.token === "string") {
+    return req.query.token;
+  }
+  return null;
+}
+
+/**
+ * POST /api/room/auth
+ */
+export const handleRoomAuth: RequestHandler = async (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  if (!checkRateLimit(ip)) {
+    res.status(429).json({
+      error: "Rate limit exceeded. Nova is catching her breath! Try again in a minute.",
+    });
+    return;
+  }
+
+  const body: RoomAuthRequest = req.body;
+  if (
+    !body ||
+    !Array.isArray(body.passcode) ||
+    body.passcode.length !== 3 ||
+    body.passcode.some((item) => typeof item !== "string" || !item.trim())
+  ) {
+    res.status(400).json({ error: "Invalid passcode format. Exactly 3 icons required." });
+    return;
+  }
+
+  const hash = computePasscodeHash(body.passcode);
+  const storage = getStorage();
+  const existing = await storage.findRoomByHash(hash);
+
+  if (body.mode === "login") {
+    if (!existing) {
+      recordFailedAttempt(ip);
+      res.status(404).json({
+        error: "That code is sleeping! Check your icons or tap 'Create New Room'.",
+      });
+      return;
+    }
+
+    const response: RoomAuthResponse = {
+      token: existing.id,
+      roomSlug: existing.slug,
+      avatar: existing.avatar,
+      stars: existing.stars,
+      completedMissions: existing.completedMissions,
+      isNewRoom: false,
+    };
+    res.json(response);
+    return;
+  }
+
+  // mode === "create"
+  if (existing) {
+    // If room already exists with this passcode, log into it seamlessly
+    const response: RoomAuthResponse = {
+      token: existing.id,
+      roomSlug: existing.slug,
+      avatar: existing.avatar,
+      stars: existing.stars,
+      completedMissions: existing.completedMissions,
+      isNewRoom: false,
+    };
+    res.json(response);
+    return;
+  }
+
+  // Create new room
+  const primaryIcon = body.passcode[0].toLowerCase();
+  const randomSuffix = Math.floor(10 + Math.random() * 90);
+  const slug = `curious-${primaryIcon}-${randomSuffix}`;
+  const avatar = body.selectedAvatar || body.passcode[0] || "tiger";
+
+  const newRoom: RoomRecord = {
+    id: hash,
+    passcode: body.passcode,
+    slug,
+    avatar,
+    stars: 0,
+    completedMissions: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  await storage.createRoom(newRoom);
+
+  const response: RoomAuthResponse = {
+    token: newRoom.id,
+    roomSlug: newRoom.slug,
+    avatar: newRoom.avatar,
+    stars: newRoom.stars,
+    completedMissions: newRoom.completedMissions,
+    isNewRoom: true,
+  };
+  res.status(201).json(response);
+};
+
+/**
+ * GET /api/projects/:id
+ */
+export const handleGetProject: RequestHandler = async (req, res) => {
+  const token = extractRoomToken(req);
+  if (!token) {
+    res.status(401).json({ error: "Room token required." });
+    return;
+  }
+
+  const projectId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const storage = getStorage();
+  const room = await storage.findRoomByHash(token);
+  if (!room) {
+    res.status(401).json({ error: "Invalid room session." });
+    return;
+  }
+
+  const project = await storage.getProject(token, projectId);
+  if (!project) {
+    // Return empty starter payload
+    const starter: ProjectPayload = {
+      id: projectId,
+      title: "My Creative Idea",
+      workspaceXml: "",
+      revision: 0,
+      updatedAt: new Date().toISOString(),
+    };
+    res.json(starter);
+    return;
+  }
+
+  const payload: ProjectPayload = {
+    id: project.id,
+    title: project.title,
+    workspaceXml: project.workspaceXml,
+    revision: project.revision,
+    updatedAt: project.updatedAt,
+  };
+  res.json(payload);
+};
+
+/**
+ * PUT /api/projects/:id
+ */
+export const handleSaveProject: RequestHandler = async (req, res) => {
+  const token = extractRoomToken(req);
+  if (!token) {
+    res.status(401).json({ error: "Room token required." });
+    return;
+  }
+
+  const projectId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const body: ProjectSaveRequest = req.body;
+  if (!body || !body.project) {
+    res.status(400).json({ error: "Missing project payload." });
+    return;
+  }
+
+  const storage = getStorage();
+  const room = await storage.findRoomByHash(token);
+  if (!room) {
+    res.status(401).json({ error: "Invalid room session." });
+    return;
+  }
+
+  const saveResult = await storage.saveProject(
+    {
+      id: projectId,
+      roomId: token,
+      title: body.project.title || "My Creative Project",
+      workspaceXml: body.project.workspaceXml || "",
+      revision: body.project.revision,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    body.project.revision
+  );
+
+  if (saveResult.conflict && saveResult.currentProject) {
+    const conflictResponse: ProjectSaveResponse = {
+      success: false,
+      revision: saveResult.revision,
+      conflict: true,
+      serverProject: {
+        id: saveResult.currentProject.id,
+        title: saveResult.currentProject.title,
+        workspaceXml: saveResult.currentProject.workspaceXml,
+        revision: saveResult.currentProject.revision,
+        updatedAt: saveResult.currentProject.updatedAt,
+      },
+    };
+    res.status(409).json(conflictResponse);
+    return;
+  }
+
+  const response: ProjectSaveResponse = {
+    success: true,
+    revision: saveResult.revision,
+  };
+  res.json(response);
+};
+
+/**
+ * POST /api/projects/:id/share
+ */
+export const handleShareProject: RequestHandler = async (req, res) => {
+  const token = extractRoomToken(req);
+  if (!token) {
+    res.status(401).json({ error: "Room token required." });
+    return;
+  }
+
+  const projectId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const storage = getStorage();
+  const room = await storage.findRoomByHash(token);
+  if (!room) {
+    res.status(401).json({ error: "Invalid room session." });
+    return;
+  }
+
+  const project = await storage.getProject(token, projectId);
+  if (!project) {
+    res.status(404).json({ error: "Project must be saved before sharing." });
+    return;
+  }
+
+  const shareToken = await storage.createShareToken(token, projectId);
+  const response: ShareProjectResponse = {
+    shareToken,
+    shareUrl: `/share/${shareToken}`,
+    title: project.title,
+  };
+  res.json(response);
+};
+
+/**
+ * GET /api/share/:token
+ */
+export const handleGetSharedProject: RequestHandler = async (req, res) => {
+  const shareToken = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
+  const storage = getStorage();
+  const found = await storage.getProjectByShareToken(shareToken);
+
+  if (!found) {
+    res.status(404).json({ error: "Shared project not found or expired link." });
+    return;
+  }
+
+  const response: SharedProjectView = {
+    title: found.project.title,
+    kidAvatar: found.room.avatar,
+    workspaceXml: found.project.workspaceXml,
+    readonly: true,
+    updatedAt: found.project.updatedAt,
+  };
+  res.json(response);
+};
+
+/**
+ * GET /api/parent/feed
+ */
+export const handleGetParentFeed: RequestHandler = async (req, res) => {
+  const token = extractRoomToken(req);
+  if (!token) {
+    res.status(401).json({ error: "Room token required." });
+    return;
+  }
+
+  const storage = getStorage();
+  const room = await storage.findRoomByHash(token);
+  if (!room) {
+    res.status(401).json({ error: "Invalid room session." });
+    return;
+  }
+
+  const missionsCount = room.completedMissions.length;
+  const concepts: string[] = ["Sequencing"];
+  if (missionsCount >= 2) concepts.push("Loops");
+  if (missionsCount >= 4) concepts.push("Variables & State");
+  if (missionsCount >= 6) concepts.push("Conditions & Logic");
+
+  const projects = await storage.listProjects(token);
+  const shares = await storage.getSharesForRoom(token);
+
+  let recentCreations: ParentFeedResponse["recentCreations"] = projects.map((p) => {
+    const shareToken = shares[p.id];
+    return {
+      id: p.id,
+      title: p.title,
+      date: new Date(p.updatedAt).toLocaleDateString(),
+      shareToken,
+      shareUrl: shareToken ? `/share/${shareToken}` : undefined,
+    };
+  });
+
+  if (recentCreations.length === 0) {
+    recentCreations = [
+      {
+        id: "starter-sandbox",
+        title: "Hello Garden Adventure",
+        date: new Date().toLocaleDateString(),
+      },
+    ];
+  }
+
+  const response: ParentFeedResponse = {
+    kidAvatar: room.avatar,
+    roomSlug: room.slug,
+    totalMissionsCompleted: missionsCount,
+    totalStars: room.stars || missionsCount * 5,
+    conceptsMastered: concepts,
+    recentCreations,
+    dinnerTalkingPoint:
+      missionsCount > 0
+        ? `Ask your kid how they helped ${room.avatar || "Nova"} dance and solve today's code challenge!`
+        : `Ask your kid which 3 secret icons they picked for their creative room!`,
+  };
+
+  res.json(response);
+};

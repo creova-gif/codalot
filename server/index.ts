@@ -1,7 +1,22 @@
-import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
+import {
+  handleGetParentFeed,
+  handleGetProject,
+  handleGetSharedProject,
+  handleRoomAuth,
+  handleSaveProject,
+  handleShareProject,
+} from "./routes/room";
+
+// Load dotenv conditionally if available
+try {
+  // @ts-ignore
+  import("dotenv/config");
+} catch {
+  // Native env handling in Bun/Vite
+}
 
 export function createServer() {
   const app = express();
@@ -9,15 +24,22 @@ export function createServer() {
   // Middleware
   app.use(cors());
   app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
 
-  // Example API routes
+  // Standard API routes
   app.get("/api/ping", (_req, res) => {
     const ping = process.env.PING_MESSAGE ?? "ping";
     res.json({ message: ping });
   });
 
   app.get("/api/demo", handleDemo);
+
+  // LittleMinds Room & Project APIs
+  app.post("/api/room/auth", handleRoomAuth);
+  app.get("/api/projects/:id", handleGetProject);
+  app.put("/api/projects/:id", handleSaveProject);
+  app.post("/api/projects/:id/share", handleShareProject);
+  app.get("/api/share/:token", handleGetSharedProject);
+  app.get("/api/parent/feed", handleGetParentFeed);
 
   return app;
 }

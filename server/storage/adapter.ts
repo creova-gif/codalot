@@ -1,0 +1,52 @@
+/**
+ * Storage adapter interface for LittleMinds Room and Project persistence.
+ * Pluggable for local file/memory dev vs serverless cloud backends.
+ */
+
+export interface RoomRecord {
+  id: string; // SHA-256 hash of the 3-icon passcode
+  passcode: [string, string, string];
+  slug: string; // e.g. "curious-tiger-42"
+  avatar: string;
+  stars: number;
+  completedMissions: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectRecord {
+  id: string;
+  roomId: string;
+  title: string;
+  workspaceXml: string;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShareRecord {
+  token: string;
+  roomId: string;
+  projectId: string;
+  createdAt: string;
+}
+
+export interface ProjectSaveResult {
+  success: boolean;
+  revision: number;
+  conflict?: boolean;
+  currentProject?: ProjectRecord;
+}
+
+export interface StorageAdapter {
+  findRoomByHash(hash: string): Promise<RoomRecord | null>;
+  findRoomBySlug(slug: string): Promise<RoomRecord | null>;
+  createRoom(room: RoomRecord): Promise<void>;
+  updateRoom(room: RoomRecord): Promise<void>;
+  getProject(roomId: string, projectId: string): Promise<ProjectRecord | null>;
+  saveProject(project: ProjectRecord, expectedRevision?: number): Promise<ProjectSaveResult>;
+  createShareToken(roomId: string, projectId: string): Promise<string>;
+  getProjectByShareToken(token: string): Promise<{ project: ProjectRecord; room: RoomRecord } | null>;
+  listProjects(roomId: string): Promise<ProjectRecord[]>;
+  getSharesForRoom(roomId: string): Promise<Record<string, string>>;
+}

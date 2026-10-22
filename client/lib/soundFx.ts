@@ -1,0 +1,195 @@
+/**
+ * LittleMinds Tactile Web Audio Synthesizer
+ * 
+ * Zero external audio files or network requests.
+ * Uses Web Audio API to synthesize responsive, playful sound effects for kids.
+ */
+
+let audioCtx: AudioContext | null = null;
+const STORAGE_KEY = "littleminds_sound_muted";
+let memoryMuted = false;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (!audioCtx) {
+    const AudioContextClass =
+      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+export function isSoundMuted(): boolean {
+  if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
+    try {
+      const val = localStorage.getItem(STORAGE_KEY);
+      if (val !== null) return val === "true";
+    } catch {}
+  }
+  return memoryMuted;
+}
+
+export function setSoundMuted(muted: boolean): void {
+  memoryMuted = muted;
+  if (typeof localStorage !== "undefined" && typeof localStorage.setItem === "function") {
+    try {
+      localStorage.setItem(STORAGE_KEY, muted ? "true" : "false");
+    } catch {}
+  }
+}
+
+export function toggleSoundMuted(): boolean {
+  const next = !isSoundMuted();
+  setSoundMuted(next);
+  return next;
+}
+
+/**
+ * Snappy block snap / button click sound
+ */
+export function playSnap(): void {
+  if (isSoundMuted()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(700, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.04);
+
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.045);
+  } catch {
+    // Audio synthesis failure should never crash the UI
+  }
+}
+
+/**
+ * Bubble pop for icon selection
+ */
+export function playPop(): void {
+  if (isSoundMuted()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(440, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.06);
+
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.065);
+  } catch {}
+}
+
+/**
+ * Star collect / coin chime
+ */
+export function playCoin(): void {
+  if (isSoundMuted()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(987.77, now); // B5
+    osc.frequency.setValueAtTime(1318.51, now + 0.07); // E6
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.3);
+  } catch {}
+}
+
+/**
+ * Playful cartoon spring boing on loop errors or wrong gate answers
+ */
+export function playBoing(): void {
+  if (isSoundMuted()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.27);
+  } catch {}
+}
+
+/**
+ * Uplifting 4-note victory chime (C5, E5, G5, C6) when code runs or mission passes
+ */
+export function playVictory(): void {
+  if (isSoundMuted()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    const startTime = ctx.currentTime;
+
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const noteStart = startTime + idx * 0.07;
+      const duration = 0.22;
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, noteStart);
+
+      gain.gain.setValueAtTime(0.2, noteStart);
+      gain.gain.exponentialRampToValueAtTime(0.001, noteStart + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(noteStart);
+      osc.stop(noteStart + duration + 0.02);
+    });
+  } catch {}
+}

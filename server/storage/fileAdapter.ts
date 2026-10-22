@@ -1,0 +1,186 @@
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+import {
+  ProjectRecord,
+  ProjectSaveResult,
+  RoomRecord,
+  ShareRecord,
+  StorageAdapter,
+} from "./adapter";
+
+interface StorageData {
+  rooms: Record<string, RoomRecord>; // key: hash
+  projects: Record<string, ProjectRecord>; // key: `${roomId}:${projectId}`
+  shares: Record<string, ShareRecord>; // key: token
+}
+
+export class FileStorageAdapter implements StorageAdapter {
+  private dataFilePath: string;
+  private data: StorageData = {
+    rooms: {},
+    projects: {},
+    shares: {},
+  };
+  private isLoaded = false;
+
+  constructor(filePath?: string) {
+    this.dataFilePath =
+      filePath ||
+      path.resolve(process.cwd(), ".data", "littleminds-storage.json");
+    this.load();
+  }
+
+  private load(): void {
+    if (this.isLoaded) return;
+    try {
+      if (fs.existsSync(this.dataFilePath)) {
+        const raw = fs.readFileSync(this.dataFilePath, "utf8");
+        this.data = JSON.parse(raw);
+      }
+    } catch {
+      // In-memory fallback if file read is not permitted or fails
+    }
+    this.isLoaded = true;
+  }
+
+  private save(): void {
+    try {
+      const dir = path.dirname(this.dataFilePath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      fs.writeFileSync(this.dataFilePath, JSON.stringify(this.data, null, 2), "utf8");
+    } catch {
+      // Graceful degradation: in-memory state remains active
+    }
+  }
+
+  async findRoomByHash(hash: string): Promise<RoomRecord | null> {
+    this.load();
+    return this.data.rooms[hash] || null;
+  }
+
+  async findRoomBySlug(slug: string): Promise<RoomRecord | null> {
+    this.load();
+    const found = Object.values(this.data.rooms).find((r) => r.slug === slug);
+    return found || null;
+  }
+
+  async createRoom(room: RoomRecord): Promise<void> {
+    this.load();
+    this.data.rooms[room.id] = { ...room };
+    this.save();
+  }
+
+  async updateRoom(room: RoomRecord): Promise<void> {
+    this.load();
+    if (this.data.rooms[room.id]) {
+      this.data.rooms[room.id] = { ...room, updatedAt: new Date().toISOString() };
+      this.save();
+    }
+  }
+
+  async getProject(roomId: string, projectId: string): Promise<ProjectRecord | null> {
+    this.load();
+    const key = `${roomId}:${projectId}`;
+    return this.data.projects[key] || null;
+  }
+
+  async saveProject(
+    project: ProjectRecord,
+    expectedRevision?: number
+  ): Promise<ProjectSaveResult> {
+    this.load();
+    const key = `${project.roomId}:${project.id}`;
+    const existing = this.data.projects[key];
+
+    // Optimistic concurrency check
+    if (existing) {
+      if (
+        expectedRevision !== undefined &&
+        expectedRevision > 0 &&
+        existing.revision > expectedRevision
+      ) {
+        return {
+          success: false,
+          conflict: true,
+          revision: existing.revision,
+          currentProject: existing,
+        };
+      }
+      const newRev = existing.revision + 1;
+      const updated: ProjectRecord = {
+        ...project,
+        revision: newRev,
+        updatedAt: new Date().toISOString(),
+      };
+      this.data.projects[key] = updated;
+      this.save();
+      return { success: true, revision: newRev, currentProject: updated };
+    }
+
+    // New project record
+    const created: ProjectRecord = {
+      ...project,
+      revision: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.data.projects[key] = created;
+    this.save();
+    return { success: true, revision: 1, currentProject: created };
+  }
+
+  async createShareToken(roomId: string, projectId: string): Promise<string> {
+    this.load();
+    // Deterministic or random token
+    const token = crypto.randomBytes(6).toString("hex");
+    this.data.shares[token] = {
+      token,
+      roomId,
+      projectId,
+      createdAt: new Date().toISOString(),
+    };
+    this.save();
+    return token;
+  }
+
+  async getProjectByShareToken(
+    token: string
+  ): Promise<{ project: ProjectRecord; room: RoomRecord } | null> {
+    this.load();
+    const share = this.data.shares[token];
+    if (!share) return null;
+
+    const project = await this.getProject(share.roomId, share.projectId);
+    const room = this.data.rooms[share.roomId];
+    if (!project || !room) return null;
+
+    return { project, room };
+  }
+
+  async listProjects(roomId: string): Promise<ProjectRecord[]> {
+    this.load();
+    return Object.values(this.data.projects).filter((p) => p.roomId === roomId);
+  }
+
+  async getSharesForRoom(roomId: string): Promise<Record<string, string>> {
+    this.load();
+    const map: Record<string, string> = {};
+    for (const share of Object.values(this.data.shares)) {
+      if (share.roomId === roomId) {
+        map[share.projectId] = share.token;
+      }
+    }
+    return map;
+  }
+
+  /**
+   * Helper for tests to reset state
+   */
+  clear(): void {
+    this.data = { rooms: {}, projects: {}, shares: {} };
+    this.save();
+  }
+}

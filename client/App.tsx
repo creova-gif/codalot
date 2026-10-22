@@ -14,6 +14,7 @@ import Index from "./pages/Index";
 import Learn from "./pages/Learn";
 import Onboarding from "./pages/Onboarding";
 import Parents from "./pages/Parents";
+import Share from "./pages/Share";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +34,7 @@ const App = () => (
           <Route path="/msimbo" element={<Suspense fallback={<div className="grid min-h-[50vh] place-items-center bg-cream px-6 text-center text-sm font-black text-forest">Loading the Msimbo world…</div>}><Msimbo /></Suspense>} />
           <Route path="/audit" element={<Audit />} />
             <Route path="/parents" element={<Parents />} />
+            <Route path="/share/:token" element={<Share />} />
             <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Route>
