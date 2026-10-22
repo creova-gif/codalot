@@ -23,6 +23,7 @@ import {
   subscribeRoom,
 } from "@/lib/roomSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
+import { VoxelWorld } from "@/components/VoxelWorld";
 import { playVictory, playBoing, playPop, playSnap, playNamedSound, playTone } from "@/lib/soundFx";
 import "./Msimbo.css";
 
@@ -143,6 +144,7 @@ export default function Msimbo() {
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(getActiveRoom());
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
   const [shareSuccessUrl, setShareSuccessUrl] = useState<string | null>(null);
+  const [stageMode, setStageMode] = useState<"2d" | "3d">("2d");
 
   const mission = msimboMissions[missionIndex];
   const copy = mission[language];
@@ -419,11 +421,53 @@ export default function Msimbo() {
       <div className="msimbo-layout">
         <div ref={blocklyRef} className="msimbo-blockly" aria-label="Blockly coding workspace" />
         <aside className="msimbo-aside">
-          <div className="msimbo-stage" aria-label="Mission stage">
-            <div className="msimbo-stage-sky" />
-            <div className="msimbo-sprite" style={{ left: spritePosition.left, top: spritePosition.top }}>{mission.emoji}</div>
-            {bubbleVisible && <div className="msimbo-bubble">{bubble}</div>}
+          {/* Stage 2D / 3D Mode Switcher */}
+          <div className="flex items-center justify-between pb-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-forest/50">Stage View</span>
+            <div className="inline-flex rounded-xl bg-forest/8 p-0.5 text-xs font-black">
+              <button
+                type="button"
+                onClick={() => {
+                  playSnap();
+                  setStageMode("2d");
+                }}
+                className={`rounded-lg px-2.5 py-1 transition-colors ${
+                  stageMode === "2d" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                }`}
+              >
+                🖼️ 2D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setStageMode("3d");
+                }}
+                className={`rounded-lg px-2.5 py-1 transition-colors ${
+                  stageMode === "3d" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                }`}
+              >
+                🧊 3D Voxel
+              </button>
+            </div>
           </div>
+
+          {stageMode === "2d" ? (
+            <div className="msimbo-stage" aria-label="Mission stage">
+              <div className="msimbo-stage-sky" />
+              <div className="msimbo-sprite" style={{ left: spritePosition.left, top: spritePosition.top }}>
+                {mission.emoji}
+              </div>
+              {bubbleVisible && <div className="msimbo-bubble">{bubble}</div>}
+            </div>
+          ) : (
+            <VoxelWorld
+              spritePosition={spritePosition}
+              bubble={bubble}
+              bubbleVisible={bubbleVisible}
+              emoji={mission.emoji}
+            />
+          )}
           <div className="msimbo-story-card">
             <div className="msimbo-story-icon"><Bot size={17} /></div>
             <p className="flex-1">{copy.story}</p>

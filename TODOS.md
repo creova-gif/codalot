@@ -4,10 +4,10 @@ Items deferred from `/plan-ceo-review` (Garry Tan Founder Mode) on October 20, 2
 
 ## Phase 3: Deferred Scope & Expansions
 
-- [ ] **3D Voxel World Mode (@react-three/fiber)**:
+- [x] **3D Voxel World Mode (@react-three/fiber)**:
   - Toggle between 2D sprite canvas and 3D voxel world.
   - Bind Blockly blocks (`move`, `turn`, `jump`, `say`) to 3D character animations and camera orbital controls.
-  - Keep deferred until Phase 1 (Student Rooms + Persistence) and Phase 2 (Audio + Sharing) are completely stable.
+  - Integrated via `@react-three/fiber` and `@react-three/drei` with real-time character lerping and 3D HTML speech bubbles.
 
 - [x] **Printable Milestone Certificates with QR Codes**:
   - Generate kid-friendly printable SVG/PDF certificates when milestone quests are completed.
