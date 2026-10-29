@@ -1,7 +1,19 @@
-import React, { useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import React, { useEffect, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Html } from "@react-three/drei";
 import * as THREE from "three";
+import {
+  Compass,
+  Glasses,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  ShieldAlert,
+  Sparkles,
+  Sun,
+  Sunset,
+} from "lucide-react";
+import { playCoin, playPop, playSnap, playVictory } from "@/lib/soundFx";
 
 interface VoxelWorldProps {
   spritePosition: { left: number; top: number };
@@ -18,11 +30,13 @@ function VoxelCharacter({
   bubble,
   bubbleVisible,
   emoji,
+  isRestTime,
 }: {
   position: [number, number, number];
   bubble: string;
   bubbleVisible: boolean;
   emoji?: string;
+  isRestTime?: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const targetPos = useRef(new THREE.Vector3(...position));
@@ -46,8 +60,8 @@ function VoxelCharacter({
       0.15
     );
 
-    // Cute idle breathing / hopping bounce
-    const bounce = Math.abs(Math.sin(t * 4)) * 0.15;
+    // Cute idle breathing / hopping bounce (calmer if rest time)
+    const bounce = isRestTime ? Math.abs(Math.sin(t * 1.5)) * 0.05 : Math.abs(Math.sin(t * 4)) * 0.15;
     groupRef.current.position.y = bounce;
 
     // Slight gentle tilt when hopping
@@ -123,13 +137,14 @@ function VoxelCharacter({
       </mesh>
 
       {/* Floating 3D Speech Bubble */}
-      {bubbleVisible && bubble && (
+      {(bubbleVisible && bubble) || isRestTime ? (
         <Html position={[0, 1.7, 0]} center distanceFactor={8}>
           <div className="pointer-events-none select-none rounded-2xl border-2 border-forest bg-white px-3.5 py-1.5 text-xs font-black text-forest shadow-lg whitespace-nowrap animate-bounce">
-            <span className="mr-1">{emoji || "💬"}</span> {bubble}
+            <span className="mr-1">{isRestTime ? "🌙" : emoji || "💬"}</span>{" "}
+            {isRestTime ? "Great coding! Time to rest your eyes 🌟" : bubble}
           </div>
         </Html>
-      )}
+      ) : null}
     </group>
   );
 }
@@ -196,6 +211,32 @@ function VoxelGrid() {
   return <group>{tiles}</group>;
 }
 
+/**
+ * Gyroscope "Magic Window" Camera Controller
+ */
+function GyroCameraController({
+  enabled,
+  orientationRef,
+}: {
+  enabled: boolean;
+  orientationRef: React.MutableRefObject<{ beta: number; gamma: number }>;
+}) {
+  const { camera } = useThree();
+
+  useFrame(() => {
+    if (!enabled) return;
+    // Beta = pitch (-180..180), Gamma = roll (-90..90)
+    const targetX = 3.5 + (orientationRef.current.gamma / 45) * 2;
+    const targetY = 4.5 + ((orientationRef.current.beta - 45) / 45) * 2;
+
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, 0.08);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, Math.max(1.8, targetY), 0.08);
+    camera.lookAt(0, 0.6, 0);
+  });
+
+  return null;
+}
+
 export function VoxelWorld({
   spritePosition,
   bubble,
@@ -203,58 +244,276 @@ export function VoxelWorld({
   emoji,
 }: VoxelWorldProps) {
   // Map 2D pixel coordinates (left: 8..250, top: 8..120) to 3D world coords
-  // Center is roughly left: 120, top: 70
-  const x3d = ((spritePosition.left - 120) / 32);
-  const z3d = ((spritePosition.top - 70) / 32);
+  const x3d = (spritePosition.left - 120) / 32;
+  const z3d = (spritePosition.top - 70) / 32;
+
+  // Spatial Modes State
+  const [gyroEnabled, setGyroEnabled] = useState(false);
+  const [stereoMode, setStereoMode] = useState(false);
+  const [lightingMode, setLightingMode] = useState<"day" | "sunset">("day");
+  const [vrTimerSeconds, setVrTimerSeconds] = useState(0);
+  const [isRestNoticeVisible, setIsRestNoticeVisible] = useState(false);
+  const [webXrAvailable, setWebXrAvailable] = useState(false);
+
+  const orientationRef = useRef<{ beta: number; gamma: number }>({ beta: 45, gamma: 0 });
+  const orbitRef = useRef<any>(null);
+
+  // Check WebXR Device API availability
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && "xr" in navigator && (navigator as any).xr) {
+      (navigator as any).xr
+        .isSessionSupported("immersive-vr")
+        .then((supported: boolean) => setWebXrAvailable(supported))
+        .catch(() => setWebXrAvailable(false));
+    }
+  }, []);
+
+  // VR Session Timer (15-minute eye comfort guidance)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setVrTimerSeconds((s) => {
+        const next = s + 1;
+        // At 15 minutes (900 seconds), trigger gentle eye rest notification and golden sunset mode
+        if (next === 900) {
+          playCoin();
+          setLightingMode("sunset");
+          setIsRestNoticeVisible(true);
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // Handle Gyro Toggle with Permission Request
+  const handleToggleGyro = async () => {
+    playPop();
+    if (!gyroEnabled) {
+      if (
+        typeof DeviceOrientationEvent !== "undefined" &&
+        typeof (DeviceOrientationEvent as any).requestPermission === "function"
+      ) {
+        try {
+          const res = await (DeviceOrientationEvent as any).requestPermission();
+          if (res !== "granted") return;
+        } catch {
+          // fallback
+        }
+      }
+
+      const onDeviceMove = (e: DeviceOrientationEvent) => {
+        if (e.beta !== null && e.gamma !== null) {
+          orientationRef.current = { beta: e.beta, gamma: e.gamma };
+        }
+      };
+
+      window.addEventListener("deviceorientation", onDeviceMove);
+      setGyroEnabled(true);
+    } else {
+      setGyroEnabled(false);
+    }
+  };
+
+  const handleToggleStereo = () => {
+    playPop();
+    setStereoMode((cur) => !cur);
+  };
+
+  const handleResetCamera = () => {
+    playSnap();
+    if (orbitRef.current) {
+      orbitRef.current.reset();
+    }
+    setGyroEnabled(false);
+  };
+
+  const toggleLighting = () => {
+    playSnap();
+    setLightingMode((cur) => (cur === "day" ? "sunset" : "day"));
+  };
+
+  const isSunset = lightingMode === "sunset";
+  const timerMinutes = Math.floor(vrTimerSeconds / 60);
 
   return (
-    <div className="relative size-full min-h-[220px] rounded-2xl overflow-hidden bg-gradient-to-b from-[#A4D7F4] via-[#D3EDFD] to-[#E9F6FE]">
-      {/* 3D Canvas */}
-      <Canvas
-        shadows
-        camera={{ position: [3.5, 4.5, 5], fov: 42 }}
-        className="size-full"
-      >
-        <ambientLight intensity={0.85} />
-        <directionalLight
-          position={[6, 9, 5]}
-          intensity={1.2}
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-        />
-        <directionalLight position={[-4, 3, -3]} intensity={0.4} color="#FFF1D0" />
+    <div className="relative size-full min-h-[220px] rounded-2xl overflow-hidden bg-gradient-to-b from-[#A4D7F4] via-[#D3EDFD] to-[#E9F6FE] transition-colors duration-1000">
+      {/* Top Floating Spatial HUD Bar */}
+      <div className="absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-auto">
+        <div className="flex items-center gap-1 bg-forest/80 backdrop-blur-md p-1 rounded-xl text-white text-[11px] font-black shadow-md">
+          <button
+            type="button"
+            onClick={handleToggleGyro}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg transition-colors ${
+              gyroEnabled ? "bg-mint text-forest" : "text-white/80 hover:text-white"
+            }`}
+            title="Tilt tablet or phone to look around"
+          >
+            <Compass size={12} className={gyroEnabled ? "animate-spin" : ""} />
+            <span>{gyroEnabled ? "Magic Window ON" : "Gyro"}</span>
+          </button>
 
-        {/* Checkerboard Voxel Ground */}
-        <VoxelGrid />
+          <button
+            type="button"
+            onClick={handleToggleStereo}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg transition-colors ${
+              stereoMode ? "bg-coral text-white" : "text-white/80 hover:text-white"
+            }`}
+            title="Stereo 3D for Cardboard Viewers & VR Headsets"
+          >
+            <Glasses size={12} />
+            <span>{stereoMode ? "3D Stereo ON" : "Cardboard VR"}</span>
+          </button>
 
-        {/* Decorative Plants */}
-        <VoxelPlant position={[-2.7, 0, -2.7]} />
-        <VoxelPlant position={[2.7, 0, -2.5]} />
-        <VoxelPlant position={[-2.5, 0, 2.2]} />
-        <VoxelPlant position={[2.5, 0, 2.4]} />
+          <button
+            type="button"
+            onClick={toggleLighting}
+            className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10"
+            title="Toggle Day / Sunset Lighting"
+          >
+            {isSunset ? <Sunset size={13} className="text-butter" /> : <Sun size={13} />}
+          </button>
 
-        {/* Animated Voxel Character */}
-        <VoxelCharacter
-          position={[x3d, 0, z3d]}
-          bubble={bubble}
-          bubbleVisible={bubbleVisible}
-          emoji={emoji}
-        />
+          <button
+            type="button"
+            onClick={handleResetCamera}
+            className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10"
+            title="Reset Camera View"
+          >
+            <RotateCcw size={12} />
+          </button>
+        </div>
 
-        {/* Orbit Camera Controls */}
-        <OrbitControls
-          makeDefault
-          enablePan={false}
-          maxPolarAngle={Math.PI / 2.15}
-          minDistance={3.5}
-          maxDistance={9}
-        />
-      </Canvas>
+        {/* 15-Minute Safety Bell Badge */}
+        <div
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[10px] font-black backdrop-blur-md shadow-md ${
+            timerMinutes >= 15
+              ? "bg-coral text-white animate-pulse"
+              : "bg-forest/75 text-cream/80"
+          }`}
+          title="Kid eye-comfort recommendation: 15 min rest timer"
+        >
+          <Sparkles size={11} className="text-butter" />
+          <span>Session: {timerMinutes}m / 15m</span>
+        </div>
+      </div>
+
+      {/* Rest Notice Banner */}
+      {isRestNoticeVisible && (
+        <div className="absolute top-12 left-3 right-3 z-20 flex items-center justify-between rounded-xl bg-berry text-white px-3 py-1.5 text-xs font-black shadow-lg">
+          <div className="flex items-center gap-2">
+            <ShieldAlert size={15} className="text-butter" />
+            <span>15-Minute Comfort Break: Rest your eyes or draw ideas on paper!</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsRestNoticeVisible(false)}
+            className="rounded-lg bg-white/20 px-2 py-0.5 text-[10px] hover:bg-white/30"
+          >
+            Got it
+          </button>
+        </div>
+      )}
+
+      {/* 3D Canvas / Stereo Split View */}
+      <div className={`size-full ${stereoMode ? "grid grid-cols-2 gap-1 bg-black p-0.5" : ""}`}>
+        {/* Primary View */}
+        <div className="relative size-full min-h-[200px]">
+          <Canvas
+            shadows
+            camera={{ position: [3.5, 4.5, 5], fov: stereoMode ? 52 : 42 }}
+            className="size-full"
+          >
+            <ambientLight intensity={isSunset ? 0.45 : 0.85} color={isSunset ? "#FFD2A0" : "#FFFFFF"} />
+            <directionalLight
+              position={[6, 9, 5]}
+              intensity={isSunset ? 0.9 : 1.2}
+              color={isSunset ? "#FFA350" : "#FFFFFF"}
+              castShadow
+              shadow-mapSize-width={1024}
+              shadow-mapSize-height={1024}
+            />
+            <directionalLight
+              position={[-4, 3, -3]}
+              intensity={isSunset ? 0.6 : 0.4}
+              color={isSunset ? "#FF8060" : "#FFF1D0"}
+            />
+
+            {/* Checkerboard Voxel Ground */}
+            <VoxelGrid />
+
+            {/* Decorative Plants */}
+            <VoxelPlant position={[-2.7, 0, -2.7]} />
+            <VoxelPlant position={[2.7, 0, -2.5]} />
+            <VoxelPlant position={[-2.5, 0, 2.2]} />
+            <VoxelPlant position={[2.5, 0, 2.4]} />
+
+            {/* Animated Voxel Character */}
+            <VoxelCharacter
+              position={[x3d, 0, z3d]}
+              bubble={bubble}
+              bubbleVisible={bubbleVisible}
+              emoji={emoji}
+              isRestTime={timerMinutes >= 15}
+            />
+
+            {/* Gyro Camera Controller */}
+            <GyroCameraController enabled={gyroEnabled} orientationRef={orientationRef} />
+
+            {/* Orbit Camera Controls (disabled when Gyro active) */}
+            {!gyroEnabled && (
+              <OrbitControls
+                ref={orbitRef}
+                makeDefault
+                enablePan={false}
+                maxPolarAngle={Math.PI / 2.15}
+                minDistance={3.2}
+                maxDistance={9.5}
+              />
+            )}
+          </Canvas>
+        </div>
+
+        {/* Second Eye View for Stereo Cardboard VR Mode */}
+        {stereoMode && (
+          <div className="relative size-full min-h-[200px] border-l border-white/20">
+            <Canvas
+              shadows
+              camera={{ position: [3.7, 4.5, 5], fov: 52 }}
+              className="size-full"
+            >
+              <ambientLight intensity={isSunset ? 0.45 : 0.85} color={isSunset ? "#FFD2A0" : "#FFFFFF"} />
+              <directionalLight
+                position={[6, 9, 5]}
+                intensity={isSunset ? 0.9 : 1.2}
+                color={isSunset ? "#FFA350" : "#FFFFFF"}
+                castShadow
+              />
+              <VoxelGrid />
+              <VoxelPlant position={[-2.7, 0, -2.7]} />
+              <VoxelPlant position={[2.7, 0, -2.5]} />
+              <VoxelPlant position={[-2.5, 0, 2.2]} />
+              <VoxelPlant position={[2.5, 0, 2.4]} />
+              <VoxelCharacter
+                position={[x3d, 0, z3d]}
+                bubble={bubble}
+                bubbleVisible={bubbleVisible}
+                emoji={emoji}
+                isRestTime={timerMinutes >= 15}
+              />
+              <GyroCameraController enabled={gyroEnabled} orientationRef={orientationRef} />
+            </Canvas>
+          </div>
+        )}
+      </div>
 
       {/* Orbit Tip Pill */}
-      <div className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-forest/40 px-2.5 py-0.5 text-[10px] font-black text-white backdrop-blur-sm">
-        Drag to rotate 3D view · Scroll to zoom
+      <div className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-forest/50 px-2.5 py-0.5 text-[10px] font-black text-white backdrop-blur-sm">
+        {stereoMode
+          ? "🕶️ Cardboard Stereo VR Active · Insert into viewer"
+          : gyroEnabled
+          ? "📱 Tilt device to look around with Magic Window"
+          : "Drag to rotate 3D view · Scroll to zoom"}
       </div>
     </div>
   );
