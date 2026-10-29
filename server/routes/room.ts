@@ -362,6 +362,33 @@ export const handleGetParentFeed: RequestHandler = async (req, res) => {
     ];
   }
 
+  const mealtimeCards = [
+    {
+      id: "dinner-loop",
+      category: "dinner" as const,
+      title: "The Pancake Loop 🥞",
+      prompt: `Ask your kid: "If you had to write a repeat loop for breakfast or tying your shoes, which exact steps repeat?"`,
+      realWorldParallel: "Loops teach algorithmic efficiency—repeating actions without rewriting instructions every single time.",
+      concept: "Loops & Sequencing",
+    },
+    {
+      id: "bedtime-debug",
+      category: "bedtime" as const,
+      title: "Nova's Bedtime Clue 🌙",
+      prompt: `Ask your kid: "When Nova didn't move the way you expected, how did you find the clue to fix it?"`,
+      realWorldParallel: "Debugging builds emotional resilience. An error isn't a failure—it's just a friendly clue.",
+      concept: "Systematic Debugging",
+    },
+    {
+      id: "car-conditional",
+      category: "car-ride" as const,
+      title: "Traffic Light Logic 🚦",
+      prompt: `Ask your kid: "If traffic lights were made of code, what 'if/else' rule would decide when cars can cross?"`,
+      realWorldParallel: "Conditionals help software (and drivers!) make safe choices when the environment changes.",
+      concept: "Conditionals & Decisions",
+    },
+  ];
+
   const response: ParentFeedResponse = {
     kidAvatar: room.avatar,
     roomSlug: room.slug,
@@ -373,6 +400,7 @@ export const handleGetParentFeed: RequestHandler = async (req, res) => {
       missionsCount > 0
         ? `Ask your kid how they helped ${room.avatar || "Nova"} dance and solve today's code challenge!`
         : `Ask your kid which 3 secret icons they picked for their creative room!`,
+    mealtimeCards,
   };
 
   res.json(response);

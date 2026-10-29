@@ -82,6 +82,8 @@ export default function Parents() {
 
   // UI Tabs & Controls State
   const [activeTab, setActiveTab] = useState<"overview" | "activity" | "creations" | "settings">("overview");
+  const [selectedMealCategory, setSelectedMealCategory] = useState<"dinner" | "bedtime" | "car-ride">("dinner");
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(!isSoundMuted());
   const [swahiliAudio, setSwahiliAudio] = useState(true);
   const [digestEmail, setDigestEmail] = useState(true);
@@ -344,32 +346,132 @@ export default function Parents() {
           </div>
         </div>
 
-        {/* Dinner Talking Point Hero Card */}
+        {/* Interactive Mealtime Code Talk Cards */}
         <div className="mt-6 rounded-3xl border-2 border-berry/20 bg-[#FFF7EE] p-5 shadow-card sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-4">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-berry text-cream shadow-sm">
-                <Trophy className="size-6 text-butter" />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-berry/15 pb-4">
+            <div className="flex items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-xl bg-berry text-white">
+                <Trophy className="size-5 text-butter" />
               </span>
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.12em] text-berry">Tonight's Dinner Talking Point</p>
-                <h3 className="mt-1 text-base font-black text-forest sm:text-lg">
-                  "{feedData?.dinnerTalkingPoint || "Ask your kid which 3 secret icons they picked for their creative room and what Nova learned to do!"}"
-                </h3>
-                <p className="mt-1 text-xs font-semibold text-forest/60">
-                  Great conversations spark deeper learning than checking grades or scores.
-                </p>
+                <p className="text-xs font-black uppercase tracking-[0.12em] text-berry">Family Code Talk</p>
+                <h3 className="text-sm font-black text-forest">Daily Mealtime & Bedtime Sparks</h3>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleDownloadReport}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] transition-transform hover:-translate-y-0.5"
-            >
-              <Download className="size-4 text-mint" /> Download Milestone
-            </button>
+            {/* Category Selectors */}
+            <div className="inline-flex rounded-xl bg-forest/8 p-1 text-xs font-black">
+              <button
+                type="button"
+                onClick={() => {
+                  playSnap();
+                  setSelectedMealCategory("dinner");
+                }}
+                className={`rounded-lg px-3 py-1.5 transition-colors ${
+                  selectedMealCategory === "dinner" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                }`}
+              >
+                🥞 Dinner Talk
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSnap();
+                  setSelectedMealCategory("bedtime");
+                }}
+                className={`rounded-lg px-3 py-1.5 transition-colors ${
+                  selectedMealCategory === "bedtime" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                }`}
+              >
+                🌙 Bedtime Clue
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playSnap();
+                  setSelectedMealCategory("car-ride");
+                }}
+                className={`rounded-lg px-3 py-1.5 transition-colors ${
+                  selectedMealCategory === "car-ride" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                }`}
+              >
+                🚦 Car Ride Wonder
+              </button>
+            </div>
           </div>
+
+          {/* Active Card Content */}
+          {(() => {
+            const fallbackCards: Record<string, { title: string; prompt: string; realWorldParallel: string; concept: string }> = {
+              dinner: {
+                title: "The Pancake Loop 🥞",
+                prompt: `Ask your kid: "If you had to write a repeat loop for making pancakes or brushing teeth, which steps repeat?"`,
+                realWorldParallel: "Loops teach algorithmic efficiency—repeating actions without rewriting instructions every single time.",
+                concept: "Loops & Sequencing",
+              },
+              bedtime: {
+                title: "Nova's Bedtime Clue 🌙",
+                prompt: `Ask your kid: "When Nova didn't move the way you expected, how did you find the clue to fix it?"`,
+                realWorldParallel: "Debugging builds emotional resilience. An error isn't a failure—it's just a friendly clue.",
+                concept: "Systematic Debugging",
+              },
+              "car-ride": {
+                title: "Traffic Light Logic 🚦",
+                prompt: `Ask your kid: "If traffic lights were made of code, what 'if/else' rule would decide when cars can cross?"`,
+                realWorldParallel: "Conditionals help software (and drivers!) make safe choices when the environment changes.",
+                concept: "Conditionals & Decisions",
+              },
+            };
+
+            const card =
+              feedData?.mealtimeCards?.find((c) => c.category === selectedMealCategory) ||
+              fallbackCards[selectedMealCategory] ||
+              fallbackCards.dinner;
+
+            const handleCopyPrompt = () => {
+              playPop();
+              navigator.clipboard?.writeText(card.prompt);
+              setCopiedPrompt(true);
+              setTimeout(() => setCopiedPrompt(false), 2500);
+            };
+
+            return (
+              <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="max-w-2xl">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-butter/60 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-forest">
+                      {card.concept}
+                    </span>
+                    <span className="text-xs font-bold text-forest/40">No technical background needed</span>
+                  </div>
+                  <h4 className="mt-2 text-lg font-black text-forest">
+                    "{card.prompt}"
+                  </h4>
+                  <p className="mt-2 text-xs font-semibold leading-relaxed text-forest/70">
+                    💡 <strong className="text-forest">Real-World Parallel:</strong> {card.realWorldParallel}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyPrompt}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-forest/15 bg-white px-3.5 text-xs font-black text-forest transition-transform hover:-translate-y-0.5"
+                  >
+                    {copiedPrompt ? <Check className="size-4 text-mint-dark" /> : <Copy className="size-4 text-forest/50" />}
+                    {copiedPrompt ? "Copied Prompt!" : "Copy Question"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadReport}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] transition-transform hover:-translate-y-0.5"
+                  >
+                    <Download className="size-4 text-mint" /> Download Milestone
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Milestone Stats Grid */}

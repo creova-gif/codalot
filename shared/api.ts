@@ -71,6 +71,15 @@ export interface SharedProjectView {
 // 4. Parent Feed & Milestone Bridge
 // ==========================================
 
+export interface MealtimeCard {
+  id: string;
+  category: "dinner" | "bedtime" | "car-ride";
+  title: string;
+  prompt: string;
+  realWorldParallel: string;
+  concept: string;
+}
+
 export interface ParentFeedResponse {
   kidAvatar: string;
   roomSlug?: string;
@@ -85,4 +94,5 @@ export interface ParentFeedResponse {
     shareToken?: string;
   }>;
   dinnerTalkingPoint: string; // e.g. "Ask Leo how Nova danced to the sunflower song today!"
+  mealtimeCards?: MealtimeCard[];
 }

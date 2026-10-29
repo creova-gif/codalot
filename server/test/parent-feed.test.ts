@@ -71,6 +71,13 @@ describe("Parent Feed API (/api/parent/feed)", () => {
     expect(feedResult.body.roomSlug).toContain("curious-tiger");
     expect(feedResult.body.conceptsMastered).toContain("Sequencing");
     expect(feedResult.body.dinnerTalkingPoint).toBeDefined();
+    expect(feedResult.body.mealtimeCards).toBeDefined();
+    expect(feedResult.body.mealtimeCards.length).toBe(3);
+    expect(feedResult.body.mealtimeCards.map((c: any) => c.category)).toEqual([
+      "dinner",
+      "bedtime",
+      "car-ride",
+    ]);
     expect(feedResult.body.recentCreations.length).toBeGreaterThan(0);
     expect(feedResult.body.recentCreations[0].title).toBe("Safari Dance Party");
   });

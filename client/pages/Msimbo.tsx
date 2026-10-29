@@ -1,10 +1,14 @@
 import * as Blockly from "blockly";
 import "blockly/blocks";
 import { javascriptGenerator } from "blockly/javascript";
+import { pythonGenerator } from "blockly/python";
 import {
   ArrowLeft,
   Bot,
+  Check,
   CheckCircle2,
+  Code2,
+  Copy,
   KeyRound,
   Lightbulb,
   Share2,
@@ -124,6 +128,26 @@ function registerBlocks() {
   };
   javascriptGenerator.forBlock.ms_play_tone = (block) =>
     `playTone(${JSON.stringify(block.getFieldValue("NOTE"))});\n`;
+
+  // Python Generators for Msimbo Blocks (Dual-Code Live Engine)
+  pythonGenerator.forBlock.ms_when_run = () => "# --- Main Mission Program ---\n";
+  pythonGenerator.forBlock.ms_say = (block) => {
+    const text = pythonGenerator.valueToCode(block, "TEXT", 0) || "''";
+    return `nova.say(${text})\n`;
+  };
+  pythonGenerator.forBlock.ms_move = (block) => {
+    const dir = JSON.stringify(block.getFieldValue("DIR"));
+    const steps = pythonGenerator.valueToCode(block, "N", 0) || "1";
+    return `nova.move(direction=${dir}, steps=${steps})\n`;
+  };
+  pythonGenerator.forBlock.ms_play_sound = (block) => {
+    const sound = JSON.stringify(block.getFieldValue("SOUND"));
+    return `sound.play(${sound})\n`;
+  };
+  pythonGenerator.forBlock.ms_play_tone = (block) => {
+    const note = JSON.stringify(block.getFieldValue("NOTE"));
+    return `synth.play_tone(note=${note})\n`;
+  };
 }
 
 export default function Msimbo() {
@@ -144,7 +168,13 @@ export default function Msimbo() {
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(getActiveRoom());
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
   const [shareSuccessUrl, setShareSuccessUrl] = useState<string | null>(null);
-  const [stageMode, setStageMode] = useState<"2d" | "3d">("2d");
+  const [stageMode, setStageMode] = useState<"2d" | "3d" | "code">("2d");
+
+  // Dual-Code Live Inspector State
+  const [dualCodeLang, setDualCodeLang] = useState<"python" | "javascript">("python");
+  const [livePythonCode, setLivePythonCode] = useState<string>("# Drag blocks to see Python code!");
+  const [liveJsCode, setLiveJsCode] = useState<string>("// Drag blocks to see JavaScript code!");
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const mission = msimboMissions[missionIndex];
   const copy = mission[language];
@@ -187,11 +217,35 @@ export default function Msimbo() {
     start.render();
     start.moveBy(40, 40);
 
+    const updateCodeFromWorkspace = (ws: Blockly.WorkspaceSvg) => {
+      try {
+        const py = pythonGenerator.workspaceToCode(ws);
+        setLivePythonCode(py.trim() || "# Workspace is empty. Snap blocks onto 'when run'!");
+        const js = javascriptGenerator.workspaceToCode(ws);
+        setLiveJsCode(js.trim() || "// Workspace is empty. Snap blocks onto 'when run'!");
+      } catch {
+        // safe fallback
+      }
+    };
+
+    workspace.addChangeListener(() => {
+      updateCodeFromWorkspace(workspace);
+    });
+    updateCodeFromWorkspace(workspace);
+
     return () => {
       workspace.dispose();
       workspaceRef.current = null;
     };
   }, []);
+
+  const handleCopyCode = () => {
+    playPop();
+    const code = dualCodeLang === "python" ? livePythonCode : liveJsCode;
+    navigator.clipboard?.writeText(code);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 2000);
+  };
 
   useEffect(() => {
     setRunState("ready");
@@ -421,7 +475,7 @@ export default function Msimbo() {
       <div className="msimbo-layout">
         <div ref={blocklyRef} className="msimbo-blockly" aria-label="Blockly coding workspace" />
         <aside className="msimbo-aside">
-          {/* Stage 2D / 3D Mode Switcher */}
+          {/* Stage 2D / 3D / Dual-Code Mode Switcher */}
           <div className="flex items-center justify-between pb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-forest/50">Stage View</span>
             <div className="inline-flex rounded-xl bg-forest/8 p-0.5 text-xs font-black">
@@ -431,7 +485,7 @@ export default function Msimbo() {
                   playSnap();
                   setStageMode("2d");
                 }}
-                className={`rounded-lg px-2.5 py-1 transition-colors ${
+                className={`rounded-lg px-2 py-1 transition-colors ${
                   stageMode === "2d" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
                 }`}
               >
@@ -443,11 +497,23 @@ export default function Msimbo() {
                   playPop();
                   setStageMode("3d");
                 }}
-                className={`rounded-lg px-2.5 py-1 transition-colors ${
+                className={`rounded-lg px-2 py-1 transition-colors ${
                   stageMode === "3d" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
                 }`}
               >
                 🧊 3D Voxel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setStageMode("code");
+                }}
+                className={`rounded-lg px-2 py-1 transition-colors ${
+                  stageMode === "code" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                }`}
+              >
+                💻 Dual Code
               </button>
             </div>
           </div>
@@ -460,13 +526,59 @@ export default function Msimbo() {
               </div>
               {bubbleVisible && <div className="msimbo-bubble">{bubble}</div>}
             </div>
-          ) : (
+          ) : stageMode === "3d" ? (
             <VoxelWorld
               spritePosition={spritePosition}
               bubble={bubble}
               bubbleVisible={bubbleVisible}
               emoji={mission.emoji}
             />
+          ) : (
+            <div className="flex flex-col h-[200px] mb-3 rounded-2xl bg-[#081713] border-2 border-forest/40 p-3 text-cream font-mono text-xs overflow-hidden shadow-inner">
+              <div className="flex items-center justify-between pb-2 border-b border-white/10">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSnap();
+                      setDualCodeLang("python");
+                    }}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase transition-colors ${
+                      dualCodeLang === "python" ? "bg-mint text-forest" : "text-white/60 hover:text-white"
+                    }`}
+                  >
+                    🐍 Python
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSnap();
+                      setDualCodeLang("javascript");
+                    }}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase transition-colors ${
+                      dualCodeLang === "javascript" ? "bg-butter text-forest" : "text-white/60 hover:text-white"
+                    }`}
+                  >
+                    ⚡ JavaScript
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className="inline-flex items-center gap-1 text-[10px] font-bold text-white/70 hover:text-white bg-white/10 px-2 py-0.5 rounded transition-transform hover:-translate-y-0.5"
+                >
+                  {copiedCode ? <Check size={11} className="text-mint" /> : <Copy size={11} />}
+                  {copiedCode ? "Copied" : "Copy"}
+                </button>
+              </div>
+              <pre className="flex-1 overflow-auto p-2 text-[11px] leading-5 text-emerald-300 selection:bg-berry selection:text-white font-mono whitespace-pre-wrap">
+                {dualCodeLang === "python" ? livePythonCode : liveJsCode}
+              </pre>
+              <div className="border-t border-white/10 pt-1.5 text-[10px] text-white/50 flex items-center justify-between">
+                <span>{dualCodeLang === "python" ? "Indentation matters in Python" : "Functions & syntax update live"}</span>
+                <span className="text-butter font-bold">✨ Live Synced</span>
+              </div>
+            </div>
           )}
           <div className="msimbo-story-card">
             <div className="msimbo-story-icon"><Bot size={17} /></div>
