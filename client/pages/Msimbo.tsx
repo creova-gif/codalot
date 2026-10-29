@@ -9,11 +9,13 @@ import {
   CheckCircle2,
   Code2,
   Copy,
+  HeartHandshake,
   KeyRound,
   Lightbulb,
   Share2,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Volume2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -175,6 +177,49 @@ export default function Msimbo() {
   const [livePythonCode, setLivePythonCode] = useState<string>("# Drag blocks to see Python code!");
   const [liveJsCode, setLiveJsCode] = useState<string>("// Drag blocks to see JavaScript code!");
   const [copiedCode, setCopiedCode] = useState(false);
+
+  // Co-Pilot Mode State ("Level Architect & Lead Coder")
+  const [isCoPilotActive, setIsCoPilotActive] = useState(false);
+  const [coPilotTool, setCoPilotTool] = useState<"star" | "obstacle" | "flag">("star");
+  const [coPilotItems, setCoPilotItems] = useState<Array<{
+    id: string;
+    x: number;
+    y: number;
+    type: "star" | "obstacle" | "flag";
+    collected?: boolean;
+  }>>([
+    { id: "init-star-1", x: 2, y: 1, type: "star" },
+    { id: "init-star-2", x: 4, y: 1, type: "star" },
+    { id: "init-flag", x: 5, y: 2, type: "flag" },
+  ]);
+
+  const handleTileClick = (x: number, y: number) => {
+    playPop();
+    setCoPilotItems((current) => {
+      const existing = current.find((item) => item.x === x && item.y === y);
+      if (existing) {
+        return current.filter((item) => !(item.x === x && item.y === y));
+      }
+      return [...current, { id: `cp-${Date.now()}-${x}-${y}`, x, y, type: coPilotTool }];
+    });
+  };
+
+  const handleClearCoPilot = () => {
+    playSnap();
+    setCoPilotItems([]);
+  };
+
+  const handlePresetMaze = () => {
+    playSnap();
+    setCoPilotItems([
+      { id: "m-star-1", x: 1, y: 1, type: "star" },
+      { id: "m-obs-1", x: 2, y: 1, type: "obstacle" },
+      { id: "m-star-2", x: 2, y: 2, type: "star" },
+      { id: "m-obs-2", x: 3, y: 2, type: "obstacle" },
+      { id: "m-star-3", x: 4, y: 2, type: "star" },
+      { id: "m-flag", x: 5, y: 2, type: "flag" },
+    ]);
+  };
 
   const mission = msimboMissions[missionIndex];
   const copy = mission[language];
@@ -342,19 +387,50 @@ export default function Msimbo() {
     resetStage();
     const executionLog: string[] = [];
     const usedIf = workspace.getAllBlocks(false).some((block) => block.type === "controls_if");
+
+    // Co-Pilot state tracking
+    let currentCoPilotItems = coPilotItems.map((i) => ({ ...i, collected: false }));
+    setCoPilotItems(currentCoPilotItems);
+    let currentPos = { left: 20, top: 70 };
+
     const say = (text: unknown) => {
       const message = String(text);
       executionLog.push(`SAY:${message}`);
       setBubble(message);
       setBubbleVisible(true);
     };
+
     const move = (direction: string, amount: unknown) => {
       const step = 28 * (Number(amount) || 1);
       executionLog.push(`MOVE:${direction}`);
-      setSpritePosition((current) => ({
-        left: Math.max(8, Math.min(250, current.left + (direction === "right" ? step : direction === "left" ? -step : 0))),
-        top: Math.max(8, Math.min(120, current.top + (direction === "down" ? step : direction === "up" ? -step : 0))),
-      }));
+      const nextLeft = Math.max(8, Math.min(250, currentPos.left + (direction === "right" ? step : direction === "left" ? -step : 0)));
+      const nextTop = Math.max(8, Math.min(120, currentPos.top + (direction === "down" ? step : direction === "up" ? -step : 0)));
+      currentPos = { left: nextLeft, top: nextTop };
+      setSpritePosition(currentPos);
+
+      if (isCoPilotActive) {
+        // 1. Check obstacle collision
+        const hitObstacle = currentCoPilotItems.some(
+          (i) => i.type === "obstacle" && Math.abs(nextLeft - (20 + i.x * 40)) < 26 && Math.abs(nextTop - (20 + i.y * 30)) < 22
+        );
+        if (hitObstacle) {
+          throw new Error("OBSTACLE_COLLISION");
+        }
+
+        // 2. Check star collection
+        let starCollected = false;
+        currentCoPilotItems = currentCoPilotItems.map((i) => {
+          if (i.type === "star" && !i.collected && Math.abs(nextLeft - (20 + i.x * 40)) < 30 && Math.abs(nextTop - (20 + i.y * 30)) < 25) {
+            starCollected = true;
+            return { ...i, collected: true };
+          }
+          return i;
+        });
+        if (starCollected) {
+          playNamedSound("star");
+          setCoPilotItems([...currentCoPilotItems]);
+        }
+      }
     };
     const playSound = (name: unknown) => {
       executionLog.push(`SOUND:${String(name)}`);
@@ -371,14 +447,35 @@ export default function Msimbo() {
       const guardedCode = injectLoopGuard(rawCode, 5000);
       new Function("say", "move", "playSound", "playTone", guardedCode)(say, move, playSound, playToneFn);
 
-      const passed = checkMission(mission.check, executionLog, usedIf);
-      setRunState(passed ? "ok" : "bad");
-      setLogText(passed ? `${ui.ok}${copy.goal}` : ui.almost);
-      if (passed) {
-        playVictory();
-        setCompletedMissions((current) => current.includes(mission.id) ? current : [...current, mission.id]);
+      if (isCoPilotActive) {
+        const totalStars = currentCoPilotItems.filter((i) => i.type === "star");
+        const allStarsCollected = totalStars.length === 0 || totalStars.every((i) => i.collected);
+        const flag = currentCoPilotItems.find((i) => i.type === "flag");
+        const reachedFlag = flag ? Math.abs(currentPos.left - (20 + flag.x * 40)) < 35 && Math.abs(currentPos.top - (20 + flag.y * 30)) < 30 : true;
+
+        if (allStarsCollected && reachedFlag) {
+          setRunState("ok");
+          setLogText("🎉 Family Challenge Complete! All stars collected and reached the goal!");
+          playVictory();
+        } else if (!allStarsCollected) {
+          setRunState("bad");
+          setLogText(`Almost! Picked up ${currentCoPilotItems.filter((i) => i.type === "star" && i.collected).length} of ${totalStars.length} stars. Code more moves!`);
+          playBoing();
+        } else {
+          setRunState("bad");
+          setLogText("Great job collecting stars! Now navigate Nova all the way to the finish flag 🏁!");
+          playBoing();
+        }
       } else {
-        playBoing();
+        const passed = checkMission(mission.check, executionLog, usedIf);
+        setRunState(passed ? "ok" : "bad");
+        setLogText(passed ? `${ui.ok}${copy.goal}` : ui.almost);
+        if (passed) {
+          playVictory();
+          setCompletedMissions((current) => current.includes(mission.id) ? current : [...current, mission.id]);
+        } else {
+          playBoing();
+        }
       }
 
       // Auto-save project if room is active
@@ -404,7 +501,9 @@ export default function Msimbo() {
     } catch (err: any) {
       playBoing();
       setRunState("bad");
-      if (err?.message === "LOOP_TIMEOUT") {
+      if (err?.message === "OBSTACLE_COLLISION") {
+        setLogText("🚧 Ouch! Nova bumped into an obstacle! Adjust your steps to go around.");
+      } else if (err?.message === "LOOP_TIMEOUT") {
         setLogText("Whoops! Nova got caught in an endless loop! Check your repeat blocks.");
       } else {
         setLogText(ui.broke);
@@ -466,15 +565,105 @@ export default function Msimbo() {
 
       <div className="msimbo-mission-bar">
         <span className="msimbo-pill">{progressLabel}</span>
-        <div><p className="msimbo-kicker">Njia ya Msimbo · Arusha</p><h1>{copy.title}</h1></div>
-        <span className="msimbo-pill">{copy.goal}</span>
-        <span className="msimbo-pill concept">{mission.concept}</span>
+        <div>
+          <p className="msimbo-kicker">Njia ya Msimbo · Arusha</p>
+          <h1>{isCoPilotActive ? "Family Co-Pilot Challenge" : copy.title}</h1>
+        </div>
+        <span className="msimbo-pill">{isCoPilotActive ? "Collect Stars & Reach Goal" : copy.goal}</span>
+        <button
+          type="button"
+          onClick={() => {
+            playSnap();
+            setIsCoPilotActive((c) => !c);
+          }}
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all ${
+            isCoPilotActive
+              ? "bg-berry text-white shadow-sm ring-2 ring-white/40"
+              : "border border-forest/15 bg-white text-forest hover:bg-forest/5"
+          }`}
+          title="Toggle Family Co-Pilot Architect Mode"
+        >
+          <HeartHandshake size={13} className={isCoPilotActive ? "text-butter" : "text-berry"} />
+          <span>{isCoPilotActive ? "Co-Pilot: ON" : "Co-Pilot Mode"}</span>
+        </button>
         <span className="msimbo-progress"><CheckCircle2 size={15} /> {completionLabel}</span>
       </div>
 
       <div className="msimbo-layout">
         <div ref={blocklyRef} className="msimbo-blockly" aria-label="Blockly coding workspace" />
         <aside className="msimbo-aside">
+          {/* Co-Pilot Level Architect Tool Bench */}
+          {isCoPilotActive && (
+            <div className="mb-3 rounded-2xl bg-berry/15 border-2 border-berry/30 p-2.5 text-forest">
+              <div className="flex items-center justify-between pb-2 border-b border-berry/20">
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-berry">Level Architect</span>
+                  <p className="text-[11px] font-bold text-forest/70">Parent places items · Kid writes code</p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handlePresetMaze}
+                    className="text-[10px] font-bold bg-white text-forest px-2 py-0.5 rounded shadow-sm hover:bg-forest/5"
+                  >
+                    🎲 Preset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearCoPilot}
+                    className="text-[10px] font-bold bg-white text-coral px-2 py-0.5 rounded shadow-sm hover:bg-forest/5"
+                  >
+                    <Trash2 size={10} className="inline mr-0.5" /> Clear
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-2 flex items-center justify-between">
+                <div className="inline-flex rounded-xl bg-white p-0.5 text-xs font-black shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSnap();
+                      setCoPilotTool("star");
+                    }}
+                    className={`px-2 py-0.5 rounded-lg transition-colors ${
+                      coPilotTool === "star" ? "bg-butter text-forest" : "text-forest/60 hover:text-forest"
+                    }`}
+                  >
+                    ⭐ Star
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSnap();
+                      setCoPilotTool("obstacle");
+                    }}
+                    className={`px-2 py-0.5 rounded-lg transition-colors ${
+                      coPilotTool === "obstacle" ? "bg-coral text-white" : "text-forest/60 hover:text-forest"
+                    }`}
+                  >
+                    🚧 Hurdle
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSnap();
+                      setCoPilotTool("flag");
+                    }}
+                    className={`px-2 py-0.5 rounded-lg transition-colors ${
+                      coPilotTool === "flag" ? "bg-mint-dark text-white" : "text-forest/60 hover:text-forest"
+                    }`}
+                  >
+                    🏁 Goal
+                  </button>
+                </div>
+                <span className="text-[10px] font-bold text-berry">
+                  {coPilotItems.filter((i) => i.type === "star" && !i.collected).length} ⭐ left
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Stage 2D / 3D / Dual-Code Mode Switcher */}
           <div className="flex items-center justify-between pb-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-forest/50">Stage View</span>
@@ -519,8 +708,42 @@ export default function Msimbo() {
           </div>
 
           {stageMode === "2d" ? (
-            <div className="msimbo-stage" aria-label="Mission stage">
+            <div className="msimbo-stage relative" aria-label="Mission stage">
               <div className="msimbo-stage-sky" />
+
+              {/* Co-Pilot Interactive Grid Overlay */}
+              {isCoPilotActive && (
+                <div className="absolute inset-0 z-10 grid grid-cols-6 grid-rows-4 p-2 gap-1 pointer-events-auto">
+                  {Array.from({ length: 24 }).map((_, idx) => {
+                    const gx = idx % 6;
+                    const gy = Math.floor(idx / 6);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleTileClick(gx, gy)}
+                        className="rounded border border-dashed border-forest/15 hover:border-berry/40 hover:bg-berry/10 transition-colors"
+                        title={`Click to place or remove ${coPilotTool} at (${gx},${gy})`}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Render Co-Pilot Items on 2D Stage */}
+              {isCoPilotActive &&
+                coPilotItems.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{ left: 16 + item.x * 38, top: 16 + item.y * 28 }}
+                    className={`absolute z-10 text-xl pointer-events-none transition-all duration-300 ${
+                      item.collected ? "scale-0 opacity-0" : "scale-100 opacity-100 animate-bounce"
+                    }`}
+                  >
+                    {item.type === "star" ? "⭐" : item.type === "obstacle" ? "🚧" : "🏁"}
+                  </div>
+                ))}
+
               <div className="msimbo-sprite" style={{ left: spritePosition.left, top: spritePosition.top }}>
                 {mission.emoji}
               </div>
@@ -532,6 +755,7 @@ export default function Msimbo() {
               bubble={bubble}
               bubbleVisible={bubbleVisible}
               emoji={mission.emoji}
+              coPilotItems={isCoPilotActive ? coPilotItems : undefined}
             />
           ) : (
             <div className="flex flex-col h-[200px] mb-3 rounded-2xl bg-[#081713] border-2 border-forest/40 p-3 text-cream font-mono text-xs overflow-hidden shadow-inner">

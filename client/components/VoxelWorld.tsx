@@ -15,11 +15,67 @@ import {
 } from "lucide-react";
 import { playCoin, playPop, playSnap, playVictory } from "@/lib/soundFx";
 
+export interface CoPilotItem {
+  id: string;
+  x: number; // 0..5
+  y: number; // 0..3
+  type: "star" | "obstacle" | "flag";
+  collected?: boolean;
+}
+
 interface VoxelWorldProps {
   spritePosition: { left: number; top: number };
   bubble: string;
   bubbleVisible: boolean;
   emoji?: string;
+  coPilotItems?: CoPilotItem[];
+}
+
+function VoxelStar({ position, collected }: { position: [number, number, number]; collected?: boolean }) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  useFrame((state) => {
+    if (meshRef.current) {
+      meshRef.current.rotation.y = state.clock.getElapsedTime() * 2.5;
+      meshRef.current.position.y = position[1] + 0.35 + Math.sin(state.clock.getElapsedTime() * 3) * 0.08;
+    }
+  });
+  if (collected) return null;
+  return (
+    <mesh ref={meshRef} position={[position[0], position[1] + 0.35, position[2]]} castShadow>
+      <octahedronGeometry args={[0.26, 0]} />
+      <meshStandardMaterial color="#FFD700" roughness={0.2} metalness={0.7} emissive="#FFA500" emissiveIntensity={0.4} />
+    </mesh>
+  );
+}
+
+function VoxelObstacle({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.3, 0]} castShadow>
+        <boxGeometry args={[0.55, 0.6, 0.55]} />
+        <meshStandardMaterial color="#E04038" roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.3, 0]}>
+        <boxGeometry args={[0.58, 0.18, 0.58]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={0.4} />
+      </mesh>
+    </group>
+  );
+}
+
+function VoxelFlag({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <cylinderGeometry args={[0.04, 0.04, 1.0, 8]} />
+        <meshStandardMaterial color="#2B3A4A" />
+      </mesh>
+      <mesh position={[0.2, 0.85, 0]} castShadow>
+        <boxGeometry args={[0.36, 0.22, 0.04]} />
+        <meshStandardMaterial color="#2ECC71" emissive="#27AE60" emissiveIntensity={0.3} />
+      </mesh>
+    </group>
+  );
 }
 
 /**
@@ -242,6 +298,7 @@ export function VoxelWorld({
   bubble,
   bubbleVisible,
   emoji,
+  coPilotItems,
 }: VoxelWorldProps) {
   // Map 2D pixel coordinates (left: 8..250, top: 8..120) to 3D world coords
   const x3d = (spritePosition.left - 120) / 32;
@@ -457,6 +514,22 @@ export function VoxelWorld({
               isRestTime={timerMinutes >= 15}
             />
 
+            {/* Co-Pilot Interactive Level Architect Items */}
+            {coPilotItems?.map((item) => {
+              const ix = ((20 + item.x * 40) - 120) / 32;
+              const iz = ((20 + item.y * 30) - 70) / 32;
+              if (item.type === "star") {
+                return <VoxelStar key={item.id} position={[ix, 0, iz]} collected={item.collected} />;
+              }
+              if (item.type === "obstacle") {
+                return <VoxelObstacle key={item.id} position={[ix, 0, iz]} />;
+              }
+              if (item.type === "flag") {
+                return <VoxelFlag key={item.id} position={[ix, 0, iz]} />;
+              }
+              return null;
+            })}
+
             {/* Gyro Camera Controller */}
             <GyroCameraController enabled={gyroEnabled} orientationRef={orientationRef} />
 
@@ -501,6 +574,20 @@ export function VoxelWorld({
                 emoji={emoji}
                 isRestTime={timerMinutes >= 15}
               />
+              {coPilotItems?.map((item) => {
+                const ix = ((20 + item.x * 40) - 120) / 32;
+                const iz = ((20 + item.y * 30) - 70) / 32;
+                if (item.type === "star") {
+                  return <VoxelStar key={item.id} position={[ix, 0, iz]} collected={item.collected} />;
+                }
+                if (item.type === "obstacle") {
+                  return <VoxelObstacle key={item.id} position={[ix, 0, iz]} />;
+                }
+                if (item.type === "flag") {
+                  return <VoxelFlag key={item.id} position={[ix, 0, iz]} />;
+                }
+                return null;
+              })}
               <GyroCameraController enabled={gyroEnabled} orientationRef={orientationRef} />
             </Canvas>
           </div>
