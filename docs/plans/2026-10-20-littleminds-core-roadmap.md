@@ -218,9 +218,10 @@ export interface ParentFeedResponse {
 - [x] Implement `POST /api/projects/:id/share` and public read-only `/share/:token` route.
 - [x] Implement arithmetic-gated `Parents.tsx` dashboard with real room milestones.
 
-### Phase 3: Deferred Scope (Tracked in TODOS.md)
-- [ ] 3D Voxel World Mode (`@react-three/fiber` toggle).
-- [ ] Printable PDF milestone certificates with project QR codes.
+### Phase 3: Deferred Scope (Completed & Verified)
+- [x] 3D Voxel World Mode (`@react-three/fiber` toggle with animated Nova character, procedural checkerboard terrain, jump physics, and orbital camera controls).
+- [x] Printable PDF milestone certificates with live dynamic QR codes linking to `/share/:token`.
+- [x] Custom Audio Synthesizer Blocks (`ms_play_sound`, `ms_play_tone` notes C4-C5 using pure Web Audio API).
 
 
 ---
