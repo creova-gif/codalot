@@ -1,7 +1,8 @@
-import { ArrowUpRight, Lightbulb, Menu, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Lightbulb, Menu, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { ActiveRoomState, getActiveRoom, subscribeRoom } from "@/lib/roomSession";
+import { isSoundMuted, toggleSoundMuted } from "@/lib/soundFx";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 
 const navigation = [
@@ -82,6 +83,7 @@ function usePageMetadata() {
 function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(() => getActiveRoom());
+  const [soundMuted, setSoundMutedState] = useState(() => isSoundMuted());
   const location = useLocation();
 
   useEffect(() => {
@@ -90,13 +92,18 @@ function SiteHeader() {
 
   const isCurrent = (to: string) => location.pathname === to;
 
+  const handleToggleSound = () => {
+    const next = toggleSoundMuted();
+    setSoundMutedState(next);
+  };
+
   const kidIconObj = PASSCODE_ICONS.find((i) => i.id === activeRoom?.avatar);
   const avatarEmoji = kidIconObj ? kidIconObj.emoji : "🐯";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-forest/5 bg-cream/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-forest/5 bg-cream/85 backdrop-blur-xl" role="banner">
       <div className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between px-5 sm:px-8">
-        <Link to="/" className="group flex items-center gap-2.5" onClick={() => setIsOpen(false)}>
+        <Link to="/" className="group flex items-center gap-2.5 focus-visible:ring-2 focus-visible:ring-berry rounded-xl" onClick={() => setIsOpen(false)}>
           <span className="grid size-10 place-items-center rounded-[14px] bg-forest text-butter shadow-[0_5px_0_#F6B544] transition-transform duration-200 group-hover:-rotate-6">
             <Lightbulb className="size-5" strokeWidth={2.8} />
           </span>
@@ -111,7 +118,7 @@ function SiteHeader() {
               key={item.to}
               to={item.to}
               aria-current={isCurrent(item.to) ? "page" : undefined}
-              className={`rounded-full px-4 py-2 text-sm font-extrabold transition-colors ${
+              className={`rounded-full px-4 py-2 text-sm font-extrabold transition-colors focus-visible:ring-2 focus-visible:ring-berry ${
                 isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/65 hover:bg-forest/5 hover:text-forest"
               }`}
             >
@@ -121,36 +128,61 @@ function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+          {/* Accessible Sound FX Toggle */}
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label={soundMuted ? "Sound effects currently muted. Click to turn on." : "Sound effects active. Click to mute."}
+            title={soundMuted ? "Sound muted (click to unmute)" : "Sound on (click to mute)"}
+            className="grid size-10 place-items-center rounded-full border border-forest/10 bg-cream/90 text-forest/75 transition-all hover:bg-forest/5 hover:text-forest focus-visible:ring-2 focus-visible:ring-berry active:scale-95"
+          >
+            {soundMuted ? (
+              <VolumeX className="size-4 text-coral" aria-hidden="true" />
+            ) : (
+              <Volume2 className="size-4 text-forest" aria-hidden="true" />
+            )}
+          </button>
+
           {activeRoom && (
             <Link
               to="/msimbo"
-              className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-black text-forest hover:bg-forest/5 shadow-sm"
+              className="inline-flex items-center gap-1.5 rounded-full border border-forest/15 bg-white px-3 py-1.5 text-xs font-black text-forest hover:bg-forest/5 shadow-sm focus-visible:ring-2 focus-visible:ring-berry"
               title="Open Kid Studio"
             >
               <span>{avatarEmoji}</span>
               <span className="max-w-[110px] truncate font-mono">{activeRoom.roomSlug}</span>
             </Link>
           )}
-          <Link to="/parents" className="text-sm font-extrabold text-forest/75 transition-colors hover:text-forest">
+          <Link to="/parents" className="text-sm font-extrabold text-forest/75 transition-colors hover:text-forest focus-visible:ring-2 focus-visible:ring-berry rounded-lg px-2 py-1">
             Parent corner
           </Link>
           <Link
             to="/msimbo"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream shadow-[0_4px_0_#0c241e] transition-all hover:-translate-y-0.5 hover:bg-forest-light hover:shadow-[0_6px_0_#0c241e]"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream shadow-[0_4px_0_#0c241e] transition-all hover:-translate-y-0.5 hover:bg-forest-light hover:shadow-[0_6px_0_#0c241e] focus-visible:ring-2 focus-visible:ring-berry"
           >
             Open Studio <ArrowUpRight className="size-4" strokeWidth={2.8} />
           </Link>
         </div>
 
-        <button
-          type="button"
-          className="grid size-11 place-items-center rounded-full text-forest transition-colors hover:bg-forest/7 md:hidden"
-          aria-label={isOpen ? "Close menu" : "Open menu"}
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen((open) => !open)}
-        >
-          {isOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-label={soundMuted ? "Sound muted. Tap to turn on." : "Sound on. Tap to mute."}
+            className="grid size-10 place-items-center rounded-full border border-forest/10 bg-cream/90 text-forest/75"
+          >
+            {soundMuted ? <VolumeX className="size-4 text-coral" /> : <Volume2 className="size-4 text-forest" />}
+          </button>
+          <button
+            type="button"
+            className="grid size-11 place-items-center rounded-full text-forest transition-colors hover:bg-forest/7 focus-visible:ring-2 focus-visible:ring-berry"
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((open) => !open)}
+          >
+            {isOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
 
       {isOpen && (
@@ -236,8 +268,18 @@ export default function SiteFrame() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-cream text-forest">
+      {/* WCAG 2.4.1 Skip Link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-2xl focus:bg-forest focus:px-6 focus:py-3 focus:text-cream focus:font-black focus:shadow-float focus:outline-none focus:ring-4 focus:ring-berry"
+      >
+        Skip to main content
+      </a>
+
       <SiteHeader />
-      <main><Outlet /></main>
+      <main id="main-content" tabIndex={-1} className="outline-none focus:outline-none">
+        <Outlet />
+      </main>
       <SiteFooter />
     </div>
   );
