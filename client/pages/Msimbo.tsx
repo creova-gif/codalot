@@ -12,11 +12,17 @@ import {
   HeartHandshake,
   KeyRound,
   Lightbulb,
+  Maximize2,
+  Minimize2,
+  Play,
+  RotateCcw,
   Share2,
   ShieldCheck,
   Sparkles,
+  Terminal,
   Trash2,
   Volume2,
+  Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -38,6 +44,12 @@ type RunState = "ready" | "ok" | "bad";
 type SpritePosition = {
   left: number;
   top: number;
+};
+
+type TerminalEvent = {
+  time: string;
+  type: "ast" | "move" | "say" | "sound" | "status" | "error";
+  text: string;
 };
 
 function checkMission(spec: MsimboCheck, log: string[], usedIf: boolean) {
@@ -170,7 +182,15 @@ export default function Msimbo() {
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(getActiveRoom());
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
   const [shareSuccessUrl, setShareSuccessUrl] = useState<string | null>(null);
-  const [stageMode, setStageMode] = useState<"2d" | "3d" | "code">("2d");
+  const [stageMode, setStageMode] = useState<"2d" | "3d">("3d");
+
+  // Evil Martians Developer Workbench State
+  const [turboSpeed, setTurboSpeed] = useState<1 | 2 | 4>(1);
+  const [isArcadeMaximized, setIsArcadeMaximized] = useState(false);
+  const [activeDevTab, setActiveDevTab] = useState<"code" | "terminal" | "story">("code");
+  const [terminalLogs, setTerminalLogs] = useState<TerminalEvent[]>([
+    { time: "00:00:00", type: "status", text: "🚀 Msimbo Studio ready. Snap blocks and hit [Space]!" },
+  ]);
 
   // Dual-Code Live Inspector State
   const [dualCodeLang, setDualCodeLang] = useState<"python" | "javascript">("python");
@@ -327,7 +347,7 @@ export default function Msimbo() {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(copy.story);
       utterance.lang = language === "sw" ? "sw-KE" : "en-US";
-      utterance.rate = 0.9; // Friendly gentle pace for kids
+      utterance.rate = 0.9;
       window.speechSynthesis.speak(utterance);
     }
   };
@@ -344,7 +364,6 @@ export default function Msimbo() {
       const xml = Blockly.Xml.domToText(Blockly.Xml.workspaceToDom(workspace));
       const projectId = `msimbo-${mission.id}`;
 
-      // 1. Save project first
       await fetch(`/api/projects/${projectId}`, {
         method: "PUT",
         headers: {
@@ -362,7 +381,6 @@ export default function Msimbo() {
         }),
       });
 
-      // 2. Generate share token
       const shareRes = await fetch(`/api/projects/${projectId}/share`, {
         method: "POST",
         headers: { Authorization: `Bearer ${activeRoom.token}` },
@@ -386,9 +404,17 @@ export default function Msimbo() {
 
     resetStage();
     const executionLog: string[] = [];
+    const nowTime = () => new Date().toLocaleTimeString("en-US", { hour12: false });
+    const newLogs: TerminalEvent[] = [
+      {
+        time: nowTime(),
+        type: "ast",
+        text: `[AST Compiler] Parsing ${workspace.getAllBlocks(false).length} Blockly blocks (${turboSpeed}x Turbo Speed)...`,
+      },
+    ];
+
     const usedIf = workspace.getAllBlocks(false).some((block) => block.type === "controls_if");
 
-    // Co-Pilot state tracking
     let currentCoPilotItems = coPilotItems.map((i) => ({ ...i, collected: false }));
     setCoPilotItems(currentCoPilotItems);
     let currentPos = { left: 20, top: 70 };
@@ -396,6 +422,7 @@ export default function Msimbo() {
     const say = (text: unknown) => {
       const message = String(text);
       executionLog.push(`SAY:${message}`);
+      newLogs.push({ time: nowTime(), type: "say", text: `[SAY] "${message}"` });
       setBubble(message);
       setBubbleVisible(true);
     };
@@ -407,6 +434,11 @@ export default function Msimbo() {
       const nextTop = Math.max(8, Math.min(120, currentPos.top + (direction === "down" ? step : direction === "up" ? -step : 0)));
       currentPos = { left: nextLeft, top: nextTop };
       setSpritePosition(currentPos);
+      newLogs.push({
+        time: nowTime(),
+        type: "move",
+        text: `[MOVE] ${direction} by ${step}px -> (X: ${Math.round(nextLeft / 28)}, Y: ${Math.round(nextTop / 28)})`,
+      });
 
       if (isCoPilotActive) {
         // 1. Check obstacle collision
@@ -429,21 +461,25 @@ export default function Msimbo() {
         if (starCollected) {
           playNamedSound("star");
           setCoPilotItems([...currentCoPilotItems]);
+          newLogs.push({ time: nowTime(), type: "sound", text: `[STAR] Collected ⭐ at grid!` });
         }
       }
     };
+
     const playSound = (name: unknown) => {
       executionLog.push(`SOUND:${String(name)}`);
+      newLogs.push({ time: nowTime(), type: "sound", text: `[AUDIO] Play sound FX "${String(name)}"` });
       playNamedSound(String(name));
     };
+
     const playToneFn = (note: unknown) => {
       executionLog.push(`TONE:${String(note)}`);
+      newLogs.push({ time: nowTime(), type: "sound", text: `[SYNTH] Audio tone note ${String(note)}` });
       playTone(String(note));
     };
 
     try {
       const rawCode = javascriptGenerator.workspaceToCode(workspace);
-      // Injected loop guard prevents browser hangs on infinite loops
       const guardedCode = injectLoopGuard(rawCode, 5000);
       new Function("say", "move", "playSound", "playTone", guardedCode)(say, move, playSound, playToneFn);
 
@@ -456,14 +492,17 @@ export default function Msimbo() {
         if (allStarsCollected && reachedFlag) {
           setRunState("ok");
           setLogText("🎉 Family Challenge Complete! All stars collected and reached the goal!");
+          newLogs.push({ time: nowTime(), type: "status", text: "🏆 Victory! All stars & finish reached." });
           playVictory();
         } else if (!allStarsCollected) {
           setRunState("bad");
           setLogText(`Almost! Picked up ${currentCoPilotItems.filter((i) => i.type === "star" && i.collected).length} of ${totalStars.length} stars. Code more moves!`);
+          newLogs.push({ time: nowTime(), type: "error", text: "⚠️ Mission incomplete: Stars still remaining." });
           playBoing();
         } else {
           setRunState("bad");
           setLogText("Great job collecting stars! Now navigate Nova all the way to the finish flag 🏁!");
+          newLogs.push({ time: nowTime(), type: "error", text: "⚠️ Mission incomplete: Goal flag not reached." });
           playBoing();
         }
       } else {
@@ -471,12 +510,16 @@ export default function Msimbo() {
         setRunState(passed ? "ok" : "bad");
         setLogText(passed ? `${ui.ok}${copy.goal}` : ui.almost);
         if (passed) {
+          newLogs.push({ time: nowTime(), type: "status", text: "✓ Mission passed specifications successfully!" });
           playVictory();
           setCompletedMissions((current) => current.includes(mission.id) ? current : [...current, mission.id]);
         } else {
+          newLogs.push({ time: nowTime(), type: "error", text: "⚠️ Almost! Some mission conditions were not met." });
           playBoing();
         }
       }
+
+      setTerminalLogs((prev) => [...prev.slice(-35), ...newLogs]);
 
       // Auto-save project if room is active
       if (activeRoom) {
@@ -503,73 +546,173 @@ export default function Msimbo() {
       setRunState("bad");
       if (err?.message === "OBSTACLE_COLLISION") {
         setLogText("🚧 Ouch! Nova bumped into an obstacle! Adjust your steps to go around.");
+        newLogs.push({ time: nowTime(), type: "error", text: "🚨 COLLISION! Obstacle encountered at grid." });
       } else if (err?.message === "LOOP_TIMEOUT") {
         setLogText("Whoops! Nova got caught in an endless loop! Check your repeat blocks.");
+        newLogs.push({ time: nowTime(), type: "error", text: "⏱️ LOOP_TIMEOUT: Guard halted infinite loop safely." });
       } else {
         setLogText(ui.broke);
+        newLogs.push({ time: nowTime(), type: "error", text: "❌ Runtime exception in user program." });
       }
+      setTerminalLogs((prev) => [...prev.slice(-35), ...newLogs]);
     }
   };
 
+  // Evil Martians Keyboard-First Power Shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        runBlocks();
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        playSnap();
+        resetStage();
+        setLogText("Stage reset to start position [X: 0, Y: 0].");
+      } else if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        playPop();
+        setTurboSpeed((curr) => (curr === 1 ? 2 : curr === 2 ? 4 : 1));
+      } else if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        playSnap();
+        setIsCoPilotActive((c) => !c);
+      } else if (e.key === "3") {
+        e.preventDefault();
+        playPop();
+        setStageMode((m) => (m === "3d" ? "2d" : "3d"));
+      } else if (e.key === "Escape" && isArcadeMaximized) {
+        e.preventDefault();
+        setIsArcadeMaximized(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isCoPilotActive, turboSpeed, coPilotItems, missionIndex, language, isArcadeMaximized]);
+
   return (
     <section className="msimbo-page">
+      {/* Top Header */}
       <header className="msimbo-header">
-        <div className="msimbo-brand"><span>Msimbo</span> <b>Arusha</b></div>
+        <div className="msimbo-brand">
+          <Sparkles className="size-5 text-mint animate-pulse" />
+          <span>Msimbo</span>
+          <b>Studio</b>
+        </div>
+
         <div className="msimbo-controls">
-          <Link to="/learn" className="msimbo-back"><ArrowLeft size={15} /> LittleMinds</Link>
+          <Link to="/learn" className="msimbo-back" title="Back to Maker Missions">
+            <ArrowLeft size={15} /> Missions
+          </Link>
 
           {/* Active Room Badge or Enter Room Button */}
           {activeRoom ? (
-            <div className="flex items-center gap-2 rounded-full border border-forest/15 bg-white/70 px-3 py-1 text-xs font-black text-forest">
+            <div className="flex items-center gap-2 rounded-full border border-forest/15 bg-white/10 px-3 py-1 text-xs font-black text-cream">
               <span className="text-sm">🐯</span>
-              <span className="truncate max-w-[120px]">{activeRoom.roomSlug}</span>
+              <span className="truncate max-w-[120px] font-mono text-[11px] text-mint">{activeRoom.roomSlug}</span>
               <button
                 type="button"
                 onClick={handleShare}
-                className="ml-1 inline-flex items-center gap-1 rounded-full bg-butter/60 px-2 py-0.5 text-[11px] font-black text-forest hover:bg-butter"
+                className="ml-1 inline-flex items-center gap-1 rounded-full bg-butter px-2 py-0.5 text-[10px] font-black text-forest hover:bg-butter/90 shadow-sm"
                 title="Share Read-Only Link"
               >
-                <Share2 size={12} /> Share
+                <Share2 size={11} /> Share
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => setIsPasscodeModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-forest/20 bg-cream px-3 py-1 text-xs font-black text-forest hover:bg-forest/5"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-black text-cream hover:bg-white/20"
             >
               <KeyRound size={13} className="text-coral" /> Secret Room
             </button>
           )}
 
-          <select value={language} disabled={englishOnly} onChange={(event) => handleLanguageChange(event.target.value as MsimboLanguage)} aria-label="Language">
+          <select
+            value={language}
+            disabled={englishOnly}
+            onChange={(event) => handleLanguageChange(event.target.value as MsimboLanguage)}
+            aria-label="Language"
+          >
             <option value="en">English</option>
             <option value="sw">Kiswahili</option>
           </select>
-          <label className="msimbo-toggle"><input type="checkbox" checked={englishOnly} onChange={(event) => { setEnglishOnly(event.target.checked); if (event.target.checked) setLanguage("en"); }} /> {ui.englishOnly}</label>
-          <label className="msimbo-toggle"><input type="checkbox" checked={aiOff} onChange={(event) => setAiOff(event.target.checked)} /> {ui.aiOffLabel}</label>
-          <select value={missionIndex} onChange={(event) => setMissionIndex(Number(event.target.value))} aria-label="Choose mission">
-            {msimboMissions.map((item, index) => <option key={item.id} value={index}>{item.id}. {item[language].title}</option>)}
+
+          <label className="msimbo-toggle">
+            <input
+              type="checkbox"
+              checked={englishOnly}
+              onChange={(event) => {
+                setEnglishOnly(event.target.checked);
+                if (event.target.checked) setLanguage("en");
+              }}
+            />
+            {ui.englishOnly}
+          </label>
+
+          <label className="msimbo-toggle">
+            <input type="checkbox" checked={aiOff} onChange={(event) => setAiOff(event.target.checked)} />
+            {ui.aiOffLabel}
+          </label>
+
+          <select
+            value={missionIndex}
+            onChange={(event) => setMissionIndex(Number(event.target.value))}
+            aria-label="Choose mission"
+          >
+            {msimboMissions.map((item, index) => (
+              <option key={item.id} value={index}>
+                {item.id}. {item[language].title}
+              </option>
+            ))}
           </select>
-          <button type="button" className="msimbo-button ghost" onClick={showHint} disabled={aiOff}>{aiOff ? ui.aiOffLabel : ui.hint}</button>
-          <button type="button" className="msimbo-button go" onClick={runBlocks}>{ui.run}</button>
+
+          <button
+            type="button"
+            className="msimbo-button ghost"
+            onClick={showHint}
+            disabled={aiOff}
+          >
+            {aiOff ? ui.aiOffLabel : ui.hint}
+          </button>
+
+          {/* Quick Primary Run Button in Header */}
+          <button
+            type="button"
+            className="msimbo-button go font-black"
+            onClick={runBlocks}
+            title="Run Code (Spacebar)"
+          >
+            <Play size={13} className="fill-current" />
+            <span>{ui.run}</span>
+            <span className="kbd-badge">Space</span>
+          </button>
         </div>
       </header>
 
       {/* Share Toast Banner */}
       {shareSuccessUrl && (
-        <div className="bg-mint/40 border-b border-mint-dark/20 px-4 py-2 text-center text-xs font-black text-forest">
+        <div className="bg-mint text-forest border-b border-mint-dark/20 px-4 py-2 text-center text-xs font-black animate-in fade-in">
           ✨ Share link copied! Friends and family can play at: <span className="underline">{shareSuccessUrl}</span>
         </div>
       )}
 
+      {/* Mission Status Bar */}
       <div className="msimbo-mission-bar">
-        <span className="msimbo-pill">{progressLabel}</span>
+        <span className="msimbo-pill font-mono">{progressLabel}</span>
         <div>
           <p className="msimbo-kicker">Njia ya Msimbo · Arusha</p>
           <h1>{isCoPilotActive ? "Family Co-Pilot Challenge" : copy.title}</h1>
         </div>
         <span className="msimbo-pill">{isCoPilotActive ? "Collect Stars & Reach Goal" : copy.goal}</span>
+
+        {/* Co-Pilot Toggle Button */}
         <button
           type="button"
           onClick={() => {
@@ -579,55 +722,63 @@ export default function Msimbo() {
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black transition-all ${
             isCoPilotActive
               ? "bg-berry text-white shadow-sm ring-2 ring-white/40"
-              : "border border-forest/15 bg-white text-forest hover:bg-forest/5"
+              : "border border-white/20 bg-white/10 text-cream hover:bg-white/20"
           }`}
-          title="Toggle Family Co-Pilot Architect Mode"
+          title="Toggle Family Co-Pilot Architect Mode (Key: C)"
         >
           <HeartHandshake size={13} className={isCoPilotActive ? "text-butter" : "text-berry"} />
           <span>{isCoPilotActive ? "Co-Pilot: ON" : "Co-Pilot Mode"}</span>
+          <span className="kbd-badge">C</span>
         </button>
-        <span className="msimbo-progress"><CheckCircle2 size={15} /> {completionLabel}</span>
+
+        <span className="msimbo-progress">
+          <CheckCircle2 size={15} /> {completionLabel}
+        </span>
       </div>
 
+      {/* Master Developer Workbench (Evil Martians Layout) */}
       <div className="msimbo-layout">
+        {/* Left Pane: Blockly Visual Logic Workspace */}
         <div ref={blocklyRef} className="msimbo-blockly" aria-label="Blockly coding workspace" />
+
+        {/* Right Pane: Developer Execution & Runtime Deck */}
         <aside className="msimbo-aside">
-          {/* Co-Pilot Level Architect Tool Bench */}
+          {/* Level Architect Co-Pilot Toolbench (when enabled) */}
           {isCoPilotActive && (
-            <div className="mb-3 rounded-2xl bg-berry/15 border-2 border-berry/30 p-2.5 text-forest">
-              <div className="flex items-center justify-between pb-2 border-b border-berry/20">
+            <div className="rounded-2xl bg-berry/20 border-2 border-berry/40 p-3 text-cream">
+              <div className="flex items-center justify-between pb-2 border-b border-berry/30">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-berry">Level Architect</span>
-                  <p className="text-[11px] font-bold text-forest/70">Parent places items · Kid writes code</p>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-butter">Level Architect</span>
+                  <p className="text-[11px] font-bold text-cream/70">Parent places puzzle items · Kid writes logic</p>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={handlePresetMaze}
-                    className="text-[10px] font-bold bg-white text-forest px-2 py-0.5 rounded shadow-sm hover:bg-forest/5"
+                    className="text-[10px] font-bold bg-white/20 text-cream px-2 py-0.5 rounded shadow-sm hover:bg-white/30"
                   >
                     🎲 Preset
                   </button>
                   <button
                     type="button"
                     onClick={handleClearCoPilot}
-                    className="text-[10px] font-bold bg-white text-coral px-2 py-0.5 rounded shadow-sm hover:bg-forest/5"
+                    className="text-[10px] font-bold bg-coral/80 text-white px-2 py-0.5 rounded shadow-sm hover:bg-coral"
                   >
                     <Trash2 size={10} className="inline mr-0.5" /> Clear
                   </button>
                 </div>
               </div>
 
-              <div className="mt-2 flex items-center justify-between">
-                <div className="inline-flex rounded-xl bg-white p-0.5 text-xs font-black shadow-sm">
+              <div className="mt-2.5 flex items-center justify-between">
+                <div className="inline-flex rounded-xl bg-black/40 p-0.5 text-xs font-black">
                   <button
                     type="button"
                     onClick={() => {
                       playSnap();
                       setCoPilotTool("star");
                     }}
-                    className={`px-2 py-0.5 rounded-lg transition-colors ${
-                      coPilotTool === "star" ? "bg-butter text-forest" : "text-forest/60 hover:text-forest"
+                    className={`px-2.5 py-1 rounded-lg transition-colors ${
+                      coPilotTool === "star" ? "bg-butter text-forest" : "text-white/60 hover:text-white"
                     }`}
                   >
                     ⭐ Star
@@ -638,8 +789,8 @@ export default function Msimbo() {
                       playSnap();
                       setCoPilotTool("obstacle");
                     }}
-                    className={`px-2 py-0.5 rounded-lg transition-colors ${
-                      coPilotTool === "obstacle" ? "bg-coral text-white" : "text-forest/60 hover:text-forest"
+                    className={`px-2.5 py-1 rounded-lg transition-colors ${
+                      coPilotTool === "obstacle" ? "bg-coral text-white" : "text-white/60 hover:text-white"
                     }`}
                   >
                     🚧 Hurdle
@@ -650,63 +801,75 @@ export default function Msimbo() {
                       playSnap();
                       setCoPilotTool("flag");
                     }}
-                    className={`px-2 py-0.5 rounded-lg transition-colors ${
-                      coPilotTool === "flag" ? "bg-mint-dark text-white" : "text-forest/60 hover:text-forest"
+                    className={`px-2.5 py-1 rounded-lg transition-colors ${
+                      coPilotTool === "flag" ? "bg-mint text-forest" : "text-white/60 hover:text-white"
                     }`}
                   >
                     🏁 Goal
                   </button>
                 </div>
-                <span className="text-[10px] font-bold text-berry">
+                <span className="text-xs font-bold text-butter">
                   {coPilotItems.filter((i) => i.type === "star" && !i.collected).length} ⭐ left
                 </span>
               </div>
             </div>
           )}
 
-          {/* Stage 2D / 3D / Dual-Code Mode Switcher */}
-          <div className="flex items-center justify-between pb-2">
-            <span className="text-[11px] font-black uppercase tracking-wider text-forest/50">Stage View</span>
-            <div className="inline-flex rounded-xl bg-forest/8 p-0.5 text-xs font-black">
+          {/* Interactive Stage HUD (Heads-Up Display) */}
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-mint/80">Stage Viewport</span>
+              <span className="font-mono text-[10px] text-cream/50">
+                X: {Math.round(spritePosition.left / 28)} | Y: {Math.round(spritePosition.top / 28)}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex rounded-xl bg-black/40 p-0.5 text-xs font-black border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSnap();
+                    setStageMode("2d");
+                  }}
+                  className={`rounded-lg px-2 py-0.5 text-[11px] transition-colors ${
+                    stageMode === "2d" ? "bg-mint text-forest font-black" : "text-white/60 hover:text-white"
+                  }`}
+                  title="2D Retro Canvas"
+                >
+                  🖼️ 2D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playPop();
+                    setStageMode("3d");
+                  }}
+                  className={`rounded-lg px-2 py-0.5 text-[11px] transition-colors ${
+                    stageMode === "3d" ? "bg-mint text-forest font-black" : "text-white/60 hover:text-white"
+                  }`}
+                  title="3D Voxel World (Key: 3)"
+                >
+                  🧊 3D Voxel <span className="kbd-badge text-[9px] ml-1">3</span>
+                </button>
+              </div>
+
+              {/* Arcade Fullscreen Mode Button */}
               <button
                 type="button"
                 onClick={() => {
-                  playSnap();
-                  setStageMode("2d");
+                  playVictory();
+                  setIsArcadeMaximized(true);
                 }}
-                className={`rounded-lg px-2 py-1 transition-colors ${
-                  stageMode === "2d" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
-                }`}
+                className="grid size-7 place-items-center rounded-lg bg-white/10 text-cream/80 hover:bg-white/20 hover:text-white transition-colors"
+                title="Open Arcade Fullscreen Presentation Mode"
               >
-                🖼️ 2D
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setStageMode("3d");
-                }}
-                className={`rounded-lg px-2 py-1 transition-colors ${
-                  stageMode === "3d" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
-                }`}
-              >
-                🧊 3D Voxel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playPop();
-                  setStageMode("code");
-                }}
-                className={`rounded-lg px-2 py-1 transition-colors ${
-                  stageMode === "code" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
-                }`}
-              >
-                💻 Dual Code
+                <Maximize2 size={13} />
               </button>
             </div>
           </div>
 
+          {/* Runtime Stage (2D Retro Canvas or 3D Voxel Sandbox) */}
           {stageMode === "2d" ? (
             <div className="msimbo-stage relative" aria-label="Mission stage">
               <div className="msimbo-stage-sky" />
@@ -722,7 +885,7 @@ export default function Msimbo() {
                         key={idx}
                         type="button"
                         onClick={() => handleTileClick(gx, gy)}
-                        className="rounded border border-dashed border-forest/15 hover:border-berry/40 hover:bg-berry/10 transition-colors"
+                        className="rounded border border-dashed border-white/20 hover:border-butter/60 hover:bg-butter/10 transition-colors"
                         title={`Click to place or remove ${coPilotTool} at (${gx},${gy})`}
                       />
                     );
@@ -749,79 +912,280 @@ export default function Msimbo() {
               </div>
               {bubbleVisible && <div className="msimbo-bubble">{bubble}</div>}
             </div>
-          ) : stageMode === "3d" ? (
-            <VoxelWorld
-              spritePosition={spritePosition}
-              bubble={bubble}
-              bubbleVisible={bubbleVisible}
-              emoji={mission.emoji}
-              coPilotItems={isCoPilotActive ? coPilotItems : undefined}
-            />
           ) : (
-            <div className="flex flex-col h-[200px] mb-3 rounded-2xl bg-[#081713] border-2 border-forest/40 p-3 text-cream font-mono text-xs overflow-hidden shadow-inner">
-              <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSnap();
-                      setDualCodeLang("python");
-                    }}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase transition-colors ${
-                      dualCodeLang === "python" ? "bg-mint text-forest" : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    🐍 Python
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSnap();
-                      setDualCodeLang("javascript");
-                    }}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase transition-colors ${
-                      dualCodeLang === "javascript" ? "bg-butter text-forest" : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    ⚡ JavaScript
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  className="inline-flex items-center gap-1 text-[10px] font-bold text-white/70 hover:text-white bg-white/10 px-2 py-0.5 rounded transition-transform hover:-translate-y-0.5"
-                >
-                  {copiedCode ? <Check size={11} className="text-mint" /> : <Copy size={11} />}
-                  {copiedCode ? "Copied" : "Copy"}
-                </button>
-              </div>
-              <pre className="flex-1 overflow-auto p-2 text-[11px] leading-5 text-emerald-300 selection:bg-berry selection:text-white font-mono whitespace-pre-wrap">
-                {dualCodeLang === "python" ? livePythonCode : liveJsCode}
-              </pre>
-              <div className="border-t border-white/10 pt-1.5 text-[10px] text-white/50 flex items-center justify-between">
-                <span>{dualCodeLang === "python" ? "Indentation matters in Python" : "Functions & syntax update live"}</span>
-                <span className="text-butter font-bold">✨ Live Synced</span>
-              </div>
+            <div className="h-[200px] overflow-hidden rounded-2xl border-2 border-white/15 bg-black/50 shadow-inner">
+              <VoxelWorld
+                spritePosition={spritePosition}
+                bubble={bubble}
+                bubbleVisible={bubbleVisible}
+                emoji={mission.emoji}
+                coPilotItems={isCoPilotActive ? coPilotItems : undefined}
+              />
             </div>
           )}
-          <div className="msimbo-story-card">
-            <div className="msimbo-story-icon"><Bot size={17} /></div>
-            <p className="flex-1">{copy.story}</p>
+
+          {/* Dev Console Tabs (Evil Martians Multi-Context) */}
+          <div className="rounded-2xl bg-[#07130f] border-2 border-white/10 overflow-hidden shadow-lg flex flex-col h-[220px]">
+            {/* Tab Navigation */}
+            <div className="flex items-center justify-between border-b border-white/10 bg-[#0a1b16] px-3 py-1.5">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSnap();
+                    setActiveDevTab("code");
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors ${
+                    activeDevTab === "code" ? "bg-mint text-forest" : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  <Code2 size={12} /> Dual-Code
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSnap();
+                    setActiveDevTab("terminal");
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors ${
+                    activeDevTab === "terminal" ? "bg-mint text-forest" : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  <Terminal size={12} /> Terminal Log
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSnap();
+                    setActiveDevTab("story");
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-black transition-colors ${
+                    activeDevTab === "story" ? "bg-mint text-forest" : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  <Bot size={12} /> Mission Lore
+                </button>
+              </div>
+
+              {activeDevTab === "code" && (
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex rounded-lg bg-black/40 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setDualCodeLang("python")}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        dualCodeLang === "python" ? "bg-butter text-forest font-black" : "text-white/60 hover:text-white"
+                      }`}
+                    >
+                      Python
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDualCodeLang("javascript")}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        dualCodeLang === "javascript" ? "bg-butter text-forest font-black" : "text-white/60 hover:text-white"
+                      }`}
+                    >
+                      JS
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyCode}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-white/70 hover:text-white bg-white/10 px-2 py-0.5 rounded"
+                  >
+                    {copiedCode ? <Check size={11} className="text-mint" /> : <Copy size={11} />}
+                    {copiedCode ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Tab 1: Live Dual-Code Inspector */}
+            {activeDevTab === "code" && (
+              <div className="flex-1 flex flex-col p-2.5 font-mono text-[11px] overflow-hidden">
+                <pre className="flex-1 overflow-auto text-emerald-300 selection:bg-berry selection:text-white leading-5">
+                  {dualCodeLang === "python" ? livePythonCode : liveJsCode}
+                </pre>
+                <div className="border-t border-white/10 pt-1.5 text-[10px] text-white/50 flex items-center justify-between">
+                  <span>{dualCodeLang === "python" ? "Clean Python indentation synced live" : "Standard JavaScript ES6 output"}</span>
+                  <span className="text-butter font-bold">✨ Real-Time AST</span>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: Hacker Terminal Logs */}
+            {activeDevTab === "terminal" && (
+              <div className="flex-1 p-2.5 font-mono text-[11px] overflow-y-auto space-y-1">
+                {terminalLogs.map((log, i) => (
+                  <div key={i} className="flex items-start gap-2 text-[10px] leading-4">
+                    <span className="text-white/40">{log.time}</span>
+                    <span
+                      className={`font-black ${
+                        log.type === "ast"
+                          ? "text-butter"
+                          : log.type === "move"
+                          ? "text-sky-300"
+                          : log.type === "sound"
+                          ? "text-lilac"
+                          : log.type === "say"
+                          ? "text-emerald-300"
+                          : log.type === "error"
+                          ? "text-coral"
+                          : "text-mint"
+                      }`}
+                    >
+                      {log.text}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Tab 3: Mission Lore & Speech */}
+            {activeDevTab === "story" && (
+              <div className="flex-1 p-3 overflow-y-auto flex flex-col justify-between">
+                <p className="text-sm leading-6 text-cream/90">{copy.story}</p>
+                <div className="flex items-center justify-between border-t border-white/10 pt-2">
+                  <span className="text-[10px] text-white/50">Narrated in {language === "sw" ? "Swahili" : "English"}</span>
+                  <button
+                    type="button"
+                    onClick={speakStory}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-3 py-1 text-xs font-bold text-mint hover:bg-mint/30"
+                  >
+                    <Volume2 size={13} /> Read Aloud
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Power User Dev Action Dock (Immediate Context) */}
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
-              onClick={speakStory}
-              className="rounded-full bg-forest/5 p-1.5 text-forest/70 hover:bg-forest/10 hover:text-forest"
-              title="Read story aloud"
-              aria-label="Read story aloud"
+              onClick={runBlocks}
+              className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 font-black text-forest shadow-[0_4px_0_#065f46] transition-all hover:bg-emerald-400 hover:-translate-y-0.5 active:translate-y-0 active:shadow-none"
+              title="Run Code (Spacebar)"
             >
-              <Volume2 size={16} />
+              <Play size={15} className="fill-current" />
+              <span>RUN PROGRAM</span>
+              <span className="kbd-badge">Space</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playSnap();
+                resetStage();
+                setLogText("Stage reset to start [X: 0, Y: 0].");
+              }}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/10 text-xs font-black text-cream hover:bg-white/20 transition-all hover:-translate-y-0.5"
+              title="Reset Position (Key: R)"
+            >
+              <RotateCcw size={13} />
+              <span>Reset</span>
+              <span className="kbd-badge">R</span>
             </button>
           </div>
-          <div className={`msimbo-log ${runState}`} aria-live="polite">{logText}</div>
-          <div className="msimbo-safety"><ShieldCheck size={16} /><span>Safe Zero-PII Room: All projects belong to your 3-icon passcode.</span></div>
-          <div className="msimbo-help"><Lightbulb size={16} /><span>Build a little, run it, then change one thing and try again.</span></div>
+
+          {/* Speed & Auxiliary Controls */}
+          <div className="flex items-center justify-between px-1 text-xs font-bold text-white/60">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] uppercase tracking-wider text-white/40">Turbo Speed:</span>
+              <div className="inline-flex rounded-lg bg-black/40 p-0.5 border border-white/10">
+                {[1, 2, 4].map((spd) => (
+                  <button
+                    key={spd}
+                    type="button"
+                    onClick={() => {
+                      playPop();
+                      setTurboSpeed(spd as 1 | 2 | 4);
+                    }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-black ${
+                      turboSpeed === spd ? "bg-butter text-forest" : "text-white/60 hover:text-white"
+                    }`}
+                  >
+                    {spd}x
+                  </button>
+                ))}
+              </div>
+              <span className="kbd-badge">T</span>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px]">
+              <span
+                className={`inline-block size-2 rounded-full ${
+                  runState === "ok" ? "bg-mint" : runState === "bad" ? "bg-coral" : "bg-butter"
+                }`}
+              />
+              <span className="capitalize">{runState === "ok" ? "Verified" : runState === "bad" ? "Collision" : "Ready"}</span>
+            </div>
+          </div>
+
+          {/* Status Diagnostic Message */}
+          <div className={`msimbo-log ${runState}`} aria-live="polite">
+            {logText}
+          </div>
+
+          {/* Footer Safety Notice */}
+          <div className="msimbo-safety">
+            <ShieldCheck size={16} />
+            <span>Zero-PII COPPA Sandbox: All creations belong solely to your 3-icon passcode.</span>
+          </div>
         </aside>
       </div>
+
+      {/* Fullscreen Arcade Mode Modal (Theater Presentation) */}
+      {isArcadeMaximized && (
+        <div className="arcade-modal-overlay animate-in fade-in duration-200">
+          <div className="flex items-center justify-between pb-4 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-xl bg-mint text-forest font-black">🕹️</span>
+              <div>
+                <h2 className="text-xl font-black text-cream">Arcade Theater Mode</h2>
+                <p className="text-xs text-mint">Live game execution · Full viewport preview</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={runBlocks}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-emerald-500 px-5 text-sm font-black text-forest hover:bg-emerald-400"
+              >
+                <Play size={14} className="fill-current" /> Run <span className="kbd-badge">Space</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsArcadeMaximized(false)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-4 text-xs font-bold text-cream hover:bg-white/20"
+              >
+                <Minimize2 size={14} /> Exit Arcade <span className="kbd-badge">Esc</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 mt-4 overflow-hidden rounded-3xl border-4 border-forest bg-black/60 relative">
+            {stageMode === "3d" ? (
+              <VoxelWorld
+                spritePosition={spritePosition}
+                bubble={bubble}
+                bubbleVisible={bubbleVisible}
+                emoji={mission.emoji}
+                coPilotItems={isCoPilotActive ? coPilotItems : undefined}
+              />
+            ) : (
+              <div className="w-full h-full relative bg-gradient-to-b from-[#16362e] to-[#0d221c] p-6">
+                <div className="msimbo-sprite text-4xl" style={{ left: spritePosition.left * 2, top: spritePosition.top * 2 }}>
+                  {mission.emoji}
+                </div>
+                {bubbleVisible && <div className="msimbo-bubble text-base">{bubble}</div>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Passcode Modal for 3-Icon Passcode Room Access */}
       <PasscodeModal
