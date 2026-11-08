@@ -48,6 +48,9 @@ import {
 } from "@/lib/roomSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { VoxelWorld } from "@/components/VoxelWorld";
+import { ArScannerModal } from "@/components/ArScannerModal";
+import { StoryQuestModal } from "@/components/StoryQuestModal";
+import { STORY_QUESTS } from "@/lib/storyQuestEngine";
 import {
   playVictory,
   playBoing,
@@ -253,6 +256,22 @@ export default function Msimbo() {
   const [arcadeTimer, setArcadeTimer] = useState<number>(0);
   const [arcadeGameStatus, setArcadeGameStatus] = useState<"playing" | "won" | "gameover">("playing");
   const [characterSkin, setCharacterSkin] = useState<"tiger" | "bajaj" | "giraffe" | "elephant" | "rocket">("tiger");
+
+  // 10x Cathedral: Tangible AR Code Scanner & Story Quests
+  const [isArScannerOpen, setIsArScannerOpen] = useState(false);
+  const [isStoryQuestOpen, setIsStoryQuestOpen] = useState(false);
+
+  const handleImportArBlocks = (xml: string) => {
+    try {
+      const dom = Blockly.utils.xml.textToDom(xml);
+      workspaceRef.current?.clear();
+      Blockly.Xml.domToWorkspace(dom, workspaceRef.current!);
+      setLogText("✨ AR Code Cards successfully scanned and loaded into workspace!");
+      playVictory();
+    } catch {
+      setLogText("⚠️ Could not load AR card blocks.");
+    }
+  };
 
   const totalStarsCount = useMemo(() => coPilotItems.filter((i) => i.type === "star").length, [coPilotItems]);
   const collectedStarsCount = useMemo(() => coPilotItems.filter((i) => i.type === "star" && i.collected).length, [coPilotItems]);
@@ -1080,6 +1099,34 @@ export default function Msimbo() {
           <h1>{isCoPilotActive ? "Family Co-Pilot Challenge" : copy.title}</h1>
         </div>
         <span className="msimbo-pill">{isCoPilotActive ? "Collect Stars & Reach Goal" : copy.goal}</span>
+
+        {/* Story Quest Comic Cutscene Trigger */}
+        <button
+          type="button"
+          onClick={() => {
+            playPop();
+            setIsStoryQuestOpen(true);
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border border-white/20 bg-white/10 text-butter hover:bg-white/20 transition-all shadow-sm"
+          title="Open Bilingual Storybook Cutscene"
+        >
+          <Sparkles size={13} className="text-butter" />
+          <span>Story Quest 📖</span>
+        </button>
+
+        {/* Tangible AR Code Scanner Trigger */}
+        <button
+          type="button"
+          onClick={() => {
+            playPop();
+            setIsArScannerOpen(true);
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border border-white/20 bg-white/10 text-mint hover:bg-white/20 transition-all shadow-sm"
+          title="Scan Physical Tangible Code Cards"
+        >
+          <QrCode size={13} className="text-mint" />
+          <span>AR Cards 📸</span>
+        </button>
 
         {/* Co-Pilot Toggle Button */}
         <button
@@ -2020,6 +2067,25 @@ export default function Msimbo() {
         onSuccess={(room) => {
           setActiveRoom(room);
           setLogText(`Welcome to your secret room! Saved as ${room.roomSlug}`);
+        }}
+      />
+
+      {/* Tangible AR Code Scanner Modal */}
+      <ArScannerModal
+        isOpen={isArScannerOpen}
+        onClose={() => setIsArScannerOpen(false)}
+        onImportBlocks={handleImportArBlocks}
+      />
+
+      {/* Storybook Quest Comic Cutscene Modal */}
+      <StoryQuestModal
+        isOpen={isStoryQuestOpen}
+        quest={STORY_QUESTS[mission.id] || STORY_QUESTS[1]}
+        language={language}
+        onClose={() => setIsStoryQuestOpen(false)}
+        onStartMission={() => {
+          setIsStoryQuestOpen(false);
+          runBlocks();
         }}
       />
     </section>

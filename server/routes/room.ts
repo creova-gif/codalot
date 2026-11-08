@@ -483,3 +483,147 @@ export const handleGetParentCheer: RequestHandler = (req, res) => {
   const cheers = cheersByRoom.get(roomSlug) || [];
   res.json({ cheers });
 };
+
+// ==========================================
+// 7. Real-Time Co-Op Plaza & Room Sync (SSE + Action)
+// ==========================================
+
+import type { Response } from "express";
+import { PeerPlayer, RoomActionPayload, RoomActionResponse } from "@shared/api";
+
+const peersByRoom = new Map<string, Map<string, PeerPlayer>>();
+const roomRevisions = new Map<string, number>();
+const sseClientsByRoom = new Map<string, Set<Response>>();
+
+function getCleanPeers(roomSlug: string): PeerPlayer[] {
+  const now = Date.now();
+  const roomMap = peersByRoom.get(roomSlug) || new Map<string, PeerPlayer>();
+  const active: PeerPlayer[] = [];
+  for (const [id, peer] of roomMap.entries()) {
+    // 3 minutes timeout for active peer tracking
+    if (now - peer.lastActive < 180000) {
+      active.push(peer);
+    } else {
+      roomMap.delete(id);
+    }
+  }
+  return active;
+}
+
+export const handlePostRoomAction: RequestHandler = (req, res) => {
+  const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
+  const payload: RoomActionPayload = req.body;
+
+  if (!payload || !payload.verb || !payload.senderId) {
+    res.status(400).json({ error: "Invalid action payload. Verb and senderId are required." });
+    return;
+  }
+
+  // Update room revision
+  const currentRev = (roomRevisions.get(roomSlug) || 0) + 1;
+  roomRevisions.set(roomSlug, currentRev);
+
+  // Update peer map
+  let roomPeers = peersByRoom.get(roomSlug);
+  if (!roomPeers) {
+    roomPeers = new Map<string, PeerPlayer>();
+    peersByRoom.set(roomSlug, roomPeers);
+  }
+
+  if (payload.verb === "player_leave") {
+    roomPeers.delete(payload.senderId);
+  } else {
+    const existing = roomPeers.get(payload.senderId);
+    roomPeers.set(payload.senderId, {
+      id: payload.senderId,
+      name: payload.senderName || existing?.name || "Safari Explorer",
+      skin: payload.skin || existing?.skin || "tiger",
+      x: typeof payload.x === "number" ? payload.x : existing?.x ?? 0,
+      y: typeof payload.y === "number" ? payload.y : existing?.y ?? 0,
+      z: typeof payload.z === "number" ? payload.z : existing?.z ?? 0,
+      chatBubble: payload.chat || (payload.verb === "chat_bubble" ? payload.chat : existing?.chatBubble),
+      lastActive: Date.now(),
+    });
+  }
+
+  const broadcastEvent = {
+    ...payload,
+    rev: currentRev,
+    timestamp: Date.now(),
+  };
+
+  // Broadcast to all active SSE subscribers for this room
+  const clients = sseClientsByRoom.get(roomSlug);
+  if (clients && clients.size > 0) {
+    const dataString = `data: ${JSON.stringify(broadcastEvent)}\n\n`;
+    for (const client of clients) {
+      try {
+        client.write(dataString);
+      } catch {
+        clients.delete(client);
+      }
+    }
+  }
+
+  const activePeers = getCleanPeers(roomSlug);
+  const response: RoomActionResponse = {
+    success: true,
+    actionId: crypto.randomUUID(),
+    rev: currentRev,
+    activePeersCount: activePeers.length,
+  };
+
+  res.json(response);
+};
+
+export const handleGetRoomPeers: RequestHandler = (req, res) => {
+  const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
+  const peers = getCleanPeers(roomSlug);
+  const rev = roomRevisions.get(roomSlug) || 0;
+  res.json({ peers, count: peers.length, rev });
+};
+
+export const handleRoomStream: RequestHandler = (req, res) => {
+  const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
+
+  // SSE response headers
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+
+  res.write(": welcome to littleminds real-time plaza\n\n");
+
+  // Send initial snapshot
+  const initialPeers = getCleanPeers(roomSlug);
+  const initialData = {
+    verb: "initial_sync",
+    peers: initialPeers,
+    rev: roomRevisions.get(roomSlug) || 0,
+    timestamp: Date.now(),
+  };
+  res.write(`data: ${JSON.stringify(initialData)}\n\n`);
+
+  let clients = sseClientsByRoom.get(roomSlug);
+  if (!clients) {
+    clients = new Set<Response>();
+    sseClientsByRoom.set(roomSlug, clients);
+  }
+  clients.add(res);
+
+  // Heartbeat ping every 25 seconds
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(": heartbeat\n\n");
+    } catch {
+      clearInterval(heartbeat);
+    }
+  }, 25000);
+
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    clients?.delete(res);
+  });
+};

@@ -144,3 +144,47 @@ export interface SendCheerRequest {
 export interface CheerStampResponse {
   cheers: CheerStamp[];
 }
+
+// ==========================================
+// 7. Real-Time Co-Op Plaza & Room Sync
+// ==========================================
+
+export type RoomActionVerb =
+  | "voxel_place"
+  | "voxel_remove"
+  | "avatar_step"
+  | "player_join"
+  | "player_leave"
+  | "chat_bubble";
+
+export interface PeerPlayer {
+  id: string;
+  name: string;
+  skin: string;
+  x: number;
+  y: number;
+  z: number;
+  chatBubble?: string;
+  lastActive: number;
+}
+
+export interface RoomActionPayload {
+  verb: RoomActionVerb;
+  senderId: string;
+  senderName: string;
+  skin?: string;
+  x?: number;
+  y?: number;
+  z?: number;
+  voxelType?: string;
+  chat?: string;
+  rev?: number;
+  timestamp?: number;
+}
+
+export interface RoomActionResponse {
+  success: boolean;
+  actionId: string;
+  rev: number;
+  activePeersCount: number;
+}

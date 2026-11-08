@@ -5,10 +5,13 @@ import {
   handleGetParentCheer,
   handleGetParentFeed,
   handleGetProject,
+  handleGetRoomPeers,
   handleGetSharedProject,
   handlePollGamepadEvents,
   handlePostParentCheer,
+  handlePostRoomAction,
   handleRoomAuth,
+  handleRoomStream,
   handleSaveProject,
   handleSendGamepadAction,
   handleShareProject,
@@ -52,6 +55,11 @@ export function createServer() {
   // Parent Cheer Stamps APIs
   app.post("/api/room/:roomSlug/cheer", handlePostParentCheer);
   app.get("/api/room/:roomSlug/cheer", handleGetParentCheer);
+
+  // Real-Time Co-Op Plaza & Room Sync APIs
+  app.post("/api/room/:roomSlug/action", handlePostRoomAction);
+  app.get("/api/room/:roomSlug/peers", handleGetRoomPeers);
+  app.get("/api/room/:roomSlug/stream", handleRoomStream);
 
   return app;
 }
