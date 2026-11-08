@@ -24,6 +24,9 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Gamepad2,
+  Send,
+  ExternalLink,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -81,12 +84,51 @@ export default function Parents() {
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
 
   // UI Tabs & Controls State
-  const [activeTab, setActiveTab] = useState<"overview" | "activity" | "creations" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "coplay" | "creations" | "settings">("overview");
   const [selectedMealCategory, setSelectedMealCategory] = useState<"dinner" | "bedtime" | "car-ride">("dinner");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(!isSoundMuted());
   const [swahiliAudio, setSwahiliAudio] = useState(true);
   const [digestEmail, setDigestEmail] = useState(true);
+
+  // Parent Cheer Stamp State
+  const [cheerEmoji, setCheerEmoji] = useState("🌟");
+  const [cheerMessage, setCheerMessage] = useState("Super proud of your coding today!");
+  const [cheerAuthor, setCheerAuthor] = useState("Mom & Dad");
+  const [isSendingCheer, setIsSendingCheer] = useState(false);
+  const [cheerSentSuccess, setCheerSentSuccess] = useState(false);
+  const [copiedGamepadLink, setCopiedGamepadLink] = useState(false);
+
+  const targetRoomSlug = feedData?.roomSlug || activeRoom?.roomSlug || "guest-studio";
+
+  const handleSendCheer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cheerMessage.trim()) return;
+    setIsSendingCheer(true);
+    try {
+      const res = await fetch(`/api/room/${targetRoomSlug}/cheer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          emoji: cheerEmoji,
+          label: "Parent Cheer",
+          message: cheerMessage.trim(),
+          senderName: cheerAuthor.trim() || "Mom & Dad",
+        }),
+      });
+      if (res.ok) {
+        playVictory();
+        setCheerSentSuccess(true);
+        setTimeout(() => setCheerSentSuccess(false), 4000);
+      } else {
+        playBoing();
+      }
+    } catch {
+      playBoing();
+    } finally {
+      setIsSendingCheer(false);
+    }
+  };
 
   // Refresh math challenge
   const nextChallenge = () => {
@@ -538,6 +580,7 @@ export default function Parents() {
             <div className="flex flex-wrap gap-1 border-b border-forest/8 p-3">
               {[
                 { id: "overview", label: "Overview", icon: Eye },
+                { id: "coplay", label: "Family Game Night & Cheers", icon: HeartHandshake },
                 { id: "creations", label: "Kid Creations", icon: Share2 },
                 { id: "settings", label: "Parent Controls", icon: Settings2 },
               ].map((tab) => {
@@ -604,6 +647,216 @@ export default function Parents() {
                       </p>
                     </div>
                   </div>
+                </div>
+
+                {/* Family Game Night Spotlight Card on Overview */}
+                <div className="mt-6 rounded-3xl border-2 border-forest/15 bg-gradient-to-r from-[#FFFDF7] to-mint/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-11 place-items-center rounded-2xl bg-forest text-mint">
+                      <Gamepad2 className="size-6" />
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-black text-forest">Two-Player Game Night & Cheers</h3>
+                      <p className="text-xs font-semibold text-forest/60">
+                        Use your smartphone as a controller or beam encouragement stamps live!
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSnap();
+                      setActiveTab("coplay");
+                    }}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-sm hover:-translate-y-0.5 transition-transform"
+                  >
+                    Open Family Co-Play <ChevronRight className="size-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: FAMILY GAME NIGHT & CHEER STAMPS */}
+            {activeTab === "coplay" && (
+              <div className="p-5 sm:p-7 space-y-6">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-black uppercase tracking-[0.12em] text-berry">Two-Player Co-Play</p>
+                    <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5">
+                      Live Telemetry
+                    </span>
+                  </div>
+                  <h2 className="mt-1 text-2xl font-black tracking-[-0.04em] text-forest">
+                    Family Game Night & Cheer Stamps
+                  </h2>
+                  <p className="mt-1 text-xs font-semibold leading-relaxed text-forest/60 max-w-xl">
+                    Join your child's coding adventures without touching their keyboard. Turn your smartphone into a game controller or beam encouraging cheer stamps directly onto their screen!
+                  </p>
+                </div>
+
+                {/* 1. Phone Gamepad Remote Card */}
+                <div className="rounded-3xl border-2 border-forest/15 bg-[#FFFDF7] p-5 sm:p-6 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-forest/10">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-12 place-items-center rounded-2xl bg-forest text-mint shadow-md">
+                        <Gamepad2 className="size-6" />
+                      </span>
+                      <div>
+                        <h3 className="text-base font-black text-forest">2-Player Family Phone Controller</h3>
+                        <p className="text-xs font-bold text-forest/50">Zero app install · Mobile touch haptics</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/gamepad/${targetRoomSlug}`}
+                        target="_blank"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] hover:-translate-y-0.5 transition-transform"
+                      >
+                        <ExternalLink className="size-3.5 text-mint" /> Open Gamepad
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playPop();
+                          const fullUrl = `${window.location.origin}/gamepad/${targetRoomSlug}`;
+                          navigator.clipboard?.writeText(fullUrl);
+                          setCopiedGamepadLink(true);
+                          setTimeout(() => setCopiedGamepadLink(false), 2500);
+                        }}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-forest/20 bg-white px-3.5 text-xs font-black text-forest hover:bg-forest/5 transition-colors"
+                      >
+                        {copiedGamepadLink ? <Check className="size-3.5 text-mint-dark" /> : <Copy className="size-3.5 text-forest/50" />}
+                        {copiedGamepadLink ? "Copied Link!" : "Copy Mobile Link"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
+                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                      <p className="font-black text-forest">🕹️ Virtual D-Pad</p>
+                      <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
+                        Steer Nova in four directions directly from your phone while your child builds loops.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                      <p className="font-black text-berry">🚀 Action Buttons</p>
+                      <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
+                        Tap JUMP to leap over hurdles or TURBO to speed up mission playback up to 4x.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                      <p className="font-black text-mint-dark">⚡ Sub-10ms Polling</p>
+                      <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
+                        Real-time tactile sync connected to room: <span className="font-mono text-forest font-bold">{targetRoomSlug}</span>.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Interactive Encouragement Cheer Stamp Maker */}
+                <div className="rounded-3xl border-2 border-amber-400/40 bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7]/40 p-5 sm:p-6 shadow-sm">
+                  <div className="flex items-center gap-3 pb-4 border-b border-amber-300/40">
+                    <span className="grid size-12 place-items-center rounded-2xl bg-amber-400 text-forest shadow-md text-2xl">
+                      💌
+                    </span>
+                    <div>
+                      <h3 className="text-base font-black text-forest">Send Encouragement Cheer Stamp</h3>
+                      <p className="text-xs font-bold text-amber-900/60">Pops up live on your child's screen with victory sound</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSendCheer} className="mt-4 space-y-4">
+                    <div>
+                      <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-2">
+                        1. Select Cheer Stamp Emoji
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          { emoji: "🌟", label: "Super Star!" },
+                          { emoji: "🚀", label: "To the Moon!" },
+                          { emoji: "💡", label: "Brilliant Loop!" },
+                          { emoji: "🦁", label: "Simba Power!" },
+                          { emoji: "🎯", label: "Bullseye!" },
+                          { emoji: "❤️", label: "Proud of You!" },
+                        ].map((item) => (
+                          <button
+                            key={item.emoji}
+                            type="button"
+                            onClick={() => {
+                              playPop();
+                              setCheerEmoji(item.emoji);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
+                              cheerEmoji === item.emoji
+                                ? "bg-forest text-cream shadow-md scale-105"
+                                : "bg-white/80 text-forest/80 border border-amber-200 hover:bg-white"
+                            }`}
+                          >
+                            <span className="text-base">{item.emoji}</span>
+                            <span>{item.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
+                          2. Short Cheering Message
+                        </label>
+                        <input
+                          type="text"
+                          value={cheerMessage}
+                          onChange={(e) => setCheerMessage(e.target.value)}
+                          placeholder="Write a sweet note..."
+                          maxLength={60}
+                          className="w-full rounded-xl border border-forest/20 bg-white px-3.5 py-2.5 text-xs font-bold text-forest outline-none focus:border-forest focus:ring-2 focus:ring-forest/10"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
+                          3. Sender Name
+                        </label>
+                        <input
+                          type="text"
+                          value={cheerAuthor}
+                          onChange={(e) => setCheerAuthor(e.target.value)}
+                          placeholder="Mom, Dad, Grandma..."
+                          maxLength={25}
+                          className="w-full rounded-xl border border-forest/20 bg-white px-3.5 py-2.5 text-xs font-bold text-forest outline-none focus:border-forest focus:ring-2 focus:ring-forest/10"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Live Preview Card */}
+                    <div className="rounded-2xl border border-amber-300 bg-amber-100/60 p-3.5">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-amber-900/60 mb-1.5">
+                        Live Preview on Kid's Screen:
+                      </p>
+                      <div className="inline-flex items-center gap-2.5 rounded-full bg-forest px-4 py-2 text-xs font-black text-cream shadow-sm">
+                        <span className="text-lg">{cheerEmoji}</span>
+                        <span>"{cheerMessage}"</span>
+                        <span className="text-butter text-[11px]">— {cheerAuthor || "Family"}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="submit"
+                        disabled={isSendingCheer || !cheerMessage.trim()}
+                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-forest px-5 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-50"
+                      >
+                        <Send className="size-3.5 text-mint" />
+                        {isSendingCheer ? "Sending Cheer..." : "Send Cheer to Kid's Screen ✨"}
+                      </button>
+
+                      {cheerSentSuccess && (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black text-forest bg-mint/50 px-3 py-1.5 rounded-full animate-in fade-in">
+                          <Check className="size-3.5 text-forest stroke-[3]" /> Cheer sent! Watch your child's screen!
+                        </span>
+                      )}
+                    </div>
+                  </form>
                 </div>
               </div>
             )}

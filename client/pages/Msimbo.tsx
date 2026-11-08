@@ -23,9 +23,16 @@ import {
   Trash2,
   Volume2,
   Zap,
+  Gamepad2,
+  Flame,
+  Heart,
+  QrCode,
+  ExternalLink,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import type { GamepadEvent, CheerStamp } from "@shared/api";
 import { msimboMissions, msimboUi, type MsimboCheck, type MsimboLanguage } from "@/lib/msimboMissions";
 import { injectLoopGuard } from "@/lib/loopGuard";
 import {
@@ -36,7 +43,15 @@ import {
 } from "@/lib/roomSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { VoxelWorld } from "@/components/VoxelWorld";
-import { playVictory, playBoing, playPop, playSnap, playNamedSound, playTone } from "@/lib/soundFx";
+import {
+  playVictory,
+  playBoing,
+  playPop,
+  playSnap,
+  playNamedSound,
+  playTone,
+  playCampfireCrackle,
+} from "@/lib/soundFx";
 import "./Msimbo.css";
 
 type RunState = "ready" | "ok" | "bad";
@@ -213,6 +228,20 @@ export default function Msimbo() {
     { id: "init-flag", x: 5, y: 2, type: "flag" },
   ]);
 
+  // Campfire Screen-Time Wind-Down Mode State
+  const [isCampfireActive, setIsCampfireActive] = useState(false);
+  const campfireStopFnRef = useRef<(() => void) | null>(null);
+
+  // 2-Player Phone Gamepad Remote State
+  const [isGamepadModalOpen, setIsGamepadModalOpen] = useState(false);
+  const [lastGamepadPollTime, setLastGamepadPollTime] = useState<number>(Date.now());
+  const [isGamepadConnected, setIsGamepadConnected] = useState(false);
+  const [copiedGamepadUrl, setCopiedGamepadUrl] = useState(false);
+
+  // Parent Cheer Stamp Incoming Notification State
+  const [activeCheer, setActiveCheer] = useState<CheerStamp | null>(null);
+  const lastCheerIdRef = useRef<string | null>(null);
+
   const handleTileClick = (x: number, y: number) => {
     playPop();
     setCoPilotItems((current) => {
@@ -252,6 +281,154 @@ export default function Msimbo() {
       setActiveRoom(room);
     });
   }, []);
+
+  // Room slug identifier
+  const currentRoomSlug = activeRoom?.roomSlug || "guest-studio";
+
+  // Toggle Campfire Screen-Time Wind-Down
+  const toggleCampfire = () => {
+    if (isCampfireActive) {
+      if (campfireStopFnRef.current) {
+        campfireStopFnRef.current();
+        campfireStopFnRef.current = null;
+      }
+      setIsCampfireActive(false);
+      playSnap();
+    } else {
+      setIsCampfireActive(true);
+      playPop();
+      campfireStopFnRef.current = playCampfireCrackle();
+      setTerminalLogs((prev) => [
+        ...prev.slice(-35),
+        {
+          time: new Date().toLocaleTimeString("en-US", { hour12: false }),
+          type: "status",
+          text: "🏕️ Campfire Wind-Down mode engaged: Soothing audio crackle active.",
+        },
+      ]);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (campfireStopFnRef.current) {
+        campfireStopFnRef.current();
+      }
+    };
+  }, []);
+
+  // Gamepad Event Poller Effect
+  useEffect(() => {
+    let isCancelled = false;
+
+    const pollGamepad = async () => {
+      try {
+        const res = await fetch(`/api/gamepad/${currentRoomSlug}/events?after=${lastGamepadPollTime}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (isCancelled) return;
+
+        if (data.events && data.events.length > 0) {
+          setIsGamepadConnected(true);
+          const nowStr = new Date().toLocaleTimeString("en-US", { hour12: false });
+          let maxTime = lastGamepadPollTime;
+
+          for (const ev of data.events as GamepadEvent[]) {
+            if (ev.timestamp > maxTime) maxTime = ev.timestamp;
+
+            if (ev.action === "up" || ev.action === "down" || ev.action === "left" || ev.action === "right") {
+              const dir = ev.action;
+              const step = 28;
+              setSpritePosition((prev) => {
+                const nextLeft = Math.max(8, Math.min(250, prev.left + (dir === "right" ? step : dir === "left" ? -step : 0)));
+                const nextTop = Math.max(8, Math.min(120, prev.top + (dir === "down" ? step : dir === "up" ? -step : 0)));
+                return { left: nextLeft, top: nextTop };
+              });
+              playSnap();
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "move", text: `🎮 [Gamepad Remote] Steered ${dir.toUpperCase()}` },
+              ]);
+            } else if (ev.action === "jump") {
+              playBoing();
+              setBubble("Jump! 🚀");
+              setBubbleVisible(true);
+              setTimeout(() => setBubbleVisible(false), 1500);
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "sound", text: `🎮 [Gamepad Remote] JUMP button pressed!` },
+              ]);
+            } else if (ev.action === "cheer") {
+              playVictory();
+              setBubble("Yay! 🎉");
+              setBubbleVisible(true);
+              setTimeout(() => setBubbleVisible(false), 2000);
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "status", text: `🎮 [Gamepad Remote] Family Cheer triggered! ✨` },
+              ]);
+            } else if (ev.action === "turbo") {
+              playPop();
+              setTurboSpeed((curr) => (curr === 1 ? 2 : curr === 2 ? 4 : 1));
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "ast", text: `🎮 [Gamepad Remote] Toggled Turbo Speed.` },
+              ]);
+            }
+          }
+          setLastGamepadPollTime(maxTime);
+        }
+      } catch {
+        // Safe polling fallback
+      }
+    };
+
+    const interval = setInterval(pollGamepad, 450);
+    return () => {
+      isCancelled = true;
+      clearInterval(interval);
+    };
+  }, [currentRoomSlug, lastGamepadPollTime]);
+
+  // Parent Cheer Stamp Poller Effect
+  useEffect(() => {
+    let isCancelled = false;
+
+    const pollCheer = async () => {
+      try {
+        const res = await fetch(`/api/room/${currentRoomSlug}/cheer`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (isCancelled) return;
+
+        if (data.cheer && data.cheer.id !== lastCheerIdRef.current) {
+          lastCheerIdRef.current = data.cheer.id;
+          setActiveCheer(data.cheer);
+          playVictory();
+          setTerminalLogs((logs) => [
+            ...logs.slice(-35),
+            {
+              time: new Date().toLocaleTimeString("en-US", { hour12: false }),
+              type: "status",
+              text: `💌 Parent Cheer Received from ${data.cheer.senderName || "Family"}: "${data.cheer.message}"`,
+            },
+          ]);
+          // Dismiss after 7 seconds
+          setTimeout(() => {
+            setActiveCheer((curr) => (curr?.id === data.cheer.id ? null : curr));
+          }, 7000);
+        }
+      } catch {
+        // Safe polling fallback
+      }
+    };
+
+    const interval = setInterval(pollCheer, 2500);
+    return () => {
+      isCancelled = true;
+      clearInterval(interval);
+    };
+  }, [currentRoomSlug]);
 
   useEffect(() => {
     registerBlocks();
@@ -703,6 +880,31 @@ export default function Msimbo() {
         </div>
       )}
 
+      {/* Real-Time Parent Encouragement Cheer Stamp Toast */}
+      {activeCheer && (
+        <div className="bg-gradient-to-r from-amber-400 via-rose-400 to-amber-300 text-forest border-b-2 border-forest/20 px-4 py-2.5 shadow-lg animate-in slide-in-from-top duration-300 flex items-center justify-between">
+          <div className="flex items-center gap-3 mx-auto">
+            <span className="text-2xl animate-bounce">{activeCheer.emoji}</span>
+            <div className="text-left">
+              <span className="text-[10px] font-black uppercase tracking-wider bg-forest text-butter px-2 py-0.5 rounded-full mr-2">
+                Parent Cheer from {activeCheer.senderName || "Family"}
+              </span>
+              <span className="font-black text-sm text-forest drop-shadow-sm">
+                "{activeCheer.message}"
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveCheer(null)}
+            className="text-forest/70 hover:text-forest p-1 rounded-full hover:bg-black/10 transition-colors"
+            title="Dismiss cheer"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
       {/* Mission Status Bar */}
       <div className="msimbo-mission-bar">
         <span className="msimbo-pill font-mono">{progressLabel}</span>
@@ -825,6 +1027,40 @@ export default function Msimbo() {
             </div>
 
             <div className="flex items-center gap-1.5">
+              {/* Gamepad Pairing Modal Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setIsGamepadModalOpen(true);
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-black transition-colors ${
+                  isGamepadConnected
+                    ? "bg-emerald-500 text-forest shadow-sm ring-1 ring-emerald-300"
+                    : "bg-white/10 text-cream/90 hover:bg-white/20"
+                }`}
+                title="Connect Phone Gamepad Remote"
+              >
+                <Gamepad2 size={12} className={isGamepadConnected ? "animate-pulse" : ""} />
+                <span>Phone Pad</span>
+                {isGamepadConnected && <span className="size-1.5 rounded-full bg-forest animate-ping" />}
+              </button>
+
+              {/* Campfire Screen-Time Wind-Down Button */}
+              <button
+                type="button"
+                onClick={toggleCampfire}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-black transition-colors ${
+                  isCampfireActive
+                    ? "bg-amber-500 text-forest shadow-sm ring-1 ring-amber-300 animate-pulse"
+                    : "bg-white/10 text-cream/90 hover:bg-white/20"
+                }`}
+                title="Campfire Screen-Time Wind-Down (Crackle audio & twilight)"
+              >
+                <Flame size={12} className={isCampfireActive ? "text-forest" : "text-amber-400"} />
+                <span>Campfire</span>
+              </button>
+
               <div className="inline-flex rounded-xl bg-black/40 p-0.5 text-xs font-black border border-white/10">
                 <button
                   type="button"
@@ -874,6 +1110,30 @@ export default function Msimbo() {
             <div className="msimbo-stage relative" aria-label="Mission stage">
               <div className="msimbo-stage-sky" />
 
+              {/* Campfire Screen-Time Wind-Down Diorama Overlay */}
+              {isCampfireActive && (
+                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-indigo-950/70 to-slate-900/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
+                  <div className="flex items-center justify-between text-xs font-black">
+                    <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
+                      <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
+                    </span>
+                    <span className="text-[10px] font-bold text-amber-200/80">✨ Twinkling Night Skies</span>
+                  </div>
+                  <div className="text-center my-auto">
+                    <div className="text-3xl animate-bounce">🏕️ 🔥 🌌</div>
+                    <p className="mt-1 text-xs font-black text-amber-200 drop-shadow">
+                      Screen-Time Wind-Down Active
+                    </p>
+                    <p className="text-[10px] font-semibold text-amber-100/70 max-w-xs mx-auto">
+                      Gentle crackle sound · Good night, Nova!
+                    </p>
+                  </div>
+                  <div className="flex justify-center text-[9px] font-mono text-amber-300/60">
+                    Rest Cycle · Web Audio
+                  </div>
+                </div>
+              )}
+
               {/* Co-Pilot Interactive Grid Overlay */}
               {isCoPilotActive && (
                 <div className="absolute inset-0 z-10 grid grid-cols-6 grid-rows-4 p-2 gap-1 pointer-events-auto">
@@ -913,7 +1173,7 @@ export default function Msimbo() {
               {bubbleVisible && <div className="msimbo-bubble">{bubble}</div>}
             </div>
           ) : (
-            <div className="h-[200px] overflow-hidden rounded-2xl border-2 border-white/15 bg-black/50 shadow-inner">
+            <div className="relative h-[200px] overflow-hidden rounded-2xl border-2 border-white/15 bg-black/50 shadow-inner">
               <VoxelWorld
                 spritePosition={spritePosition}
                 bubble={bubble}
@@ -921,6 +1181,30 @@ export default function Msimbo() {
                 emoji={mission.emoji}
                 coPilotItems={isCoPilotActive ? coPilotItems : undefined}
               />
+
+              {/* Campfire Screen-Time Wind-Down Diorama Overlay */}
+              {isCampfireActive && (
+                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-indigo-950/70 to-slate-900/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
+                  <div className="flex items-center justify-between text-xs font-black">
+                    <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
+                      <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
+                    </span>
+                    <span className="text-[10px] font-bold text-amber-200/80">✨ Twinkling Night Skies</span>
+                  </div>
+                  <div className="text-center my-auto">
+                    <div className="text-3xl animate-bounce">🏕️ 🔥 🌌</div>
+                    <p className="mt-1 text-xs font-black text-amber-200 drop-shadow">
+                      Screen-Time Wind-Down Active
+                    </p>
+                    <p className="text-[10px] font-semibold text-amber-100/70 max-w-xs mx-auto">
+                      Gentle crackle sound · Good night, Nova!
+                    </p>
+                  </div>
+                  <div className="flex justify-center text-[9px] font-mono text-amber-300/60">
+                    Rest Cycle · Web Audio
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1183,6 +1467,88 @@ export default function Msimbo() {
                 {bubbleVisible && <div className="msimbo-bubble text-base">{bubble}</div>}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* 2-Player Family Phone Gamepad Pairing Modal */}
+      {isGamepadModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md rounded-[28px] border-4 border-emerald-500/40 bg-[#0d221c] p-6 text-cream shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-9 place-items-center rounded-xl bg-emerald-500 text-forest font-black">
+                  🎮
+                </span>
+                <div>
+                  <h3 className="text-base font-black text-cream">Family Phone Controller</h3>
+                  <p className="text-[11px] font-bold text-mint">Two-Player Co-Op & Parental Remote</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsGamepadModalOpen(false)}
+                className="rounded-full p-1 text-white/50 hover:bg-white/10 hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="rounded-2xl bg-black/40 border border-white/10 p-4 text-center">
+                <p className="text-xs font-bold text-cream/70 mb-2">
+                  Open this link on any smartphone or tablet browser:
+                </p>
+                <div className="flex items-center gap-2 bg-white/10 p-2 rounded-xl">
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${typeof window !== "undefined" ? window.location.origin : ""}/gamepad/${currentRoomSlug}`}
+                    className="flex-1 bg-transparent text-xs font-mono text-mint select-all outline-none truncate"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPop();
+                      navigator.clipboard?.writeText(
+                        `${window.location.origin}/gamepad/${currentRoomSlug}`
+                      );
+                      setCopiedGamepadUrl(true);
+                      setTimeout(() => setCopiedGamepadUrl(false), 2500);
+                    }}
+                    className="inline-flex items-center gap-1 bg-emerald-500 text-forest font-black px-3 py-1.5 rounded-lg text-xs hover:bg-emerald-400 transition-colors"
+                  >
+                    {copiedGamepadUrl ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedGamepadUrl ? "Copied!" : "Copy"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                  <p className="text-butter font-black">🕹️ Virtual D-Pad</p>
+                  <p className="text-[10px] text-cream/60 mt-1">Steer Nova up, down, left, right in real time.</p>
+                </div>
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                  <p className="text-rose-400 font-black">🎉 Cheer & Turbo</p>
+                  <p className="text-[10px] text-cream/60 mt-1">Cheer on your kid's code or speed up runs!</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                <span className="flex items-center gap-1.5 text-cream/70">
+                  <span className={`size-2.5 rounded-full ${isGamepadConnected ? "bg-emerald-400 animate-ping" : "bg-white/30"}`} />
+                  {isGamepadConnected ? "Phone Gamepad Connected!" : "Waiting for phone connection..."}
+                </span>
+                <Link
+                  to={`/gamepad/${currentRoomSlug}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 text-mint font-black hover:underline"
+                >
+                  Test Here <ExternalLink size={12} />
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -96,3 +96,51 @@ export interface ParentFeedResponse {
   dinnerTalkingPoint: string; // e.g. "Ask Leo how Nova danced to the sunflower song today!"
   mealtimeCards?: MealtimeCard[];
 }
+
+// ==========================================
+// 5. Family Game Night: Mobile Gamepad Remote
+// ==========================================
+
+export type GamepadActionType = "up" | "down" | "left" | "right" | "jump" | "cheer" | "turbo";
+
+export interface GamepadActionRequest {
+  action: GamepadActionType;
+  sender?: string;
+  timestamp?: number;
+}
+
+export interface GamepadEvent {
+  id: string;
+  action: GamepadActionType;
+  sender: string;
+  timestamp: number;
+}
+
+export interface GamepadPollResponse {
+  events: GamepadEvent[];
+  activeConnections?: number;
+}
+
+// ==========================================
+// 6. Parent Cheer Stamps (Encouragement Bridge)
+// ==========================================
+
+export interface CheerStamp {
+  id: string;
+  emoji: string;
+  label: string;
+  message: string;
+  senderName: string;
+  createdAt: string;
+}
+
+export interface SendCheerRequest {
+  emoji: string;
+  label: string;
+  message: string;
+  senderName?: string;
+}
+
+export interface CheerStampResponse {
+  cheers: CheerStamp[];
+}

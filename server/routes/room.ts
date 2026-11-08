@@ -405,3 +405,81 @@ export const handleGetParentFeed: RequestHandler = async (req, res) => {
 
   res.json(response);
 };
+
+// ==========================================
+// 5. Family Game Night: Mobile Gamepad Remote
+// ==========================================
+
+const gamepadEventsByRoom = new Map<string, Array<{ id: string; action: string; sender: string; timestamp: number }>>();
+
+export const handleSendGamepadAction: RequestHandler = (req, res) => {
+  const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
+  const { action, sender } = req.body;
+
+  const validActions = ["up", "down", "left", "right", "jump", "cheer", "turbo"];
+  if (!action || !validActions.includes(action)) {
+    res.status(400).json({ error: `Invalid action. Must be one of: ${validActions.join(", ")}` });
+    return;
+  }
+
+  const events = gamepadEventsByRoom.get(roomSlug) || [];
+  const newEvent = {
+    id: crypto.randomUUID(),
+    action,
+    sender: sender || "Parent (Phone)",
+    timestamp: Date.now(),
+  };
+
+  // Keep last 40 events
+  const trimmed = [...events.slice(-39), newEvent];
+  gamepadEventsByRoom.set(roomSlug, trimmed);
+
+  res.json({ success: true, eventId: newEvent.id, timestamp: newEvent.timestamp });
+};
+
+export const handlePollGamepadEvents: RequestHandler = (req, res) => {
+  const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
+  const afterParam = req.query?.after;
+  const after = typeof afterParam === "string" ? Number(afterParam) : 0;
+
+  const events = gamepadEventsByRoom.get(roomSlug) || [];
+  const fresh = after > 0 ? events.filter((e) => e.timestamp > after) : events.slice(-10);
+
+  res.json({ events: fresh, count: fresh.length });
+};
+
+// ==========================================
+// 6. Parent Cheer Stamps (Encouragement Bridge)
+// ==========================================
+
+const cheersByRoom = new Map<string, Array<{ id: string; emoji: string; label: string; message: string; senderName: string; createdAt: string }>>();
+
+export const handlePostParentCheer: RequestHandler = (req, res) => {
+  const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
+  const { emoji, label, message, senderName } = req.body;
+
+  if (!emoji || !label || !message) {
+    res.status(400).json({ error: "Emoji, label, and message are required." });
+    return;
+  }
+
+  const newCheer = {
+    id: crypto.randomUUID(),
+    emoji: String(emoji).slice(0, 4),
+    label: String(label).slice(0, 40),
+    message: String(message).slice(0, 160),
+    senderName: senderName ? String(senderName).slice(0, 30) : "Grown-Up Cheer Squad",
+    createdAt: new Date().toISOString(),
+  };
+
+  const currentCheers = cheersByRoom.get(roomSlug) || [];
+  cheersByRoom.set(roomSlug, [newCheer, ...currentCheers.slice(0, 15)]);
+
+  res.json({ success: true, cheer: newCheer });
+};
+
+export const handleGetParentCheer: RequestHandler = (req, res) => {
+  const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
+  const cheers = cheersByRoom.get(roomSlug) || [];
+  res.json({ cheers });
+};

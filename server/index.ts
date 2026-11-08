@@ -2,11 +2,15 @@ import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
 import {
+  handleGetParentCheer,
   handleGetParentFeed,
   handleGetProject,
   handleGetSharedProject,
+  handlePollGamepadEvents,
+  handlePostParentCheer,
   handleRoomAuth,
   handleSaveProject,
+  handleSendGamepadAction,
   handleShareProject,
 } from "./routes/room";
 
@@ -40,6 +44,14 @@ export function createServer() {
   app.post("/api/projects/:id/share", handleShareProject);
   app.get("/api/share/:token", handleGetSharedProject);
   app.get("/api/parent/feed", handleGetParentFeed);
+
+  // Family Game Night Remote Gamepad APIs
+  app.post("/api/gamepad/:roomSlug/action", handleSendGamepadAction);
+  app.get("/api/gamepad/:roomSlug/events", handlePollGamepadEvents);
+
+  // Parent Cheer Stamps APIs
+  app.post("/api/room/:roomSlug/cheer", handlePostParentCheer);
+  app.get("/api/room/:roomSlug/cheer", handleGetParentCheer);
 
   return app;
 }

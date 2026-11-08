@@ -19,6 +19,7 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 const Msimbo = lazy(() => import("./pages/Msimbo"));
+const Gamepad = lazy(() => import("./pages/Gamepad"));
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -27,12 +28,30 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          {/* Mobile Full-Screen Gamepad Remote */}
+          <Route
+            path="/gamepad/:roomSlug"
+            element={
+              <Suspense fallback={<div className="min-h-screen bg-[#07130f] p-6 text-cream">Loading Gamepad...</div>}>
+                <Gamepad />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/gamepad"
+            element={
+              <Suspense fallback={<div className="min-h-screen bg-[#07130f] p-6 text-cream">Loading Gamepad...</div>}>
+                <Gamepad />
+              </Suspense>
+            }
+          />
+
           <Route element={<SiteFrame />}>
             <Route path="/" element={<Index />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/learn" element={<Learn />} />
-          <Route path="/msimbo" element={<Suspense fallback={<div className="grid min-h-[50vh] place-items-center bg-cream px-6 text-center text-sm font-black text-forest">Loading the Msimbo world…</div>}><Msimbo /></Suspense>} />
-          <Route path="/audit" element={<Audit />} />
+            <Route path="/msimbo" element={<Suspense fallback={<div className="grid min-h-[50vh] place-items-center bg-cream px-6 text-center text-sm font-black text-forest">Loading the Msimbo world…</div>}><Msimbo /></Suspense>} />
+            <Route path="/audit" element={<Audit />} />
             <Route path="/parents" element={<Parents />} />
             <Route path="/share/:token" element={<Share />} />
             <Route path="/about" element={<About />} />
