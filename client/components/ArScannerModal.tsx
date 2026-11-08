@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, QrCode, Sparkles, X, ArrowRight, RefreshCw } from "lucide-react";
+import { Camera, CheckCircle2, QrCode, Sparkles, X, ArrowRight, RefreshCw, Printer } from "lucide-react";
 import {
   ScannedCard,
   sortCardsSpatially,
@@ -8,6 +8,7 @@ import {
   parseCardPayload,
 } from "@/lib/arCardScanner";
 import { playPop, playSnap, playVictory } from "@/lib/soundFx";
+import { PrintableCardSheet } from "./PrintableCardSheet";
 
 interface ArScannerModalProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export function ArScannerModal({ isOpen, onClose, onImportBlocks }: ArScannerMod
   const [scannedCards, setScannedCards] = useState<ScannedCard[]>([]);
   const [isSimulatedScan, setIsSimulatedScan] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [isPrintSheetOpen, setIsPrintSheetOpen] = useState(false);
 
   useEffect(() => {
     if (!isOpen) {
@@ -144,13 +146,22 @@ export function ArScannerModal({ isOpen, onClose, onImportBlocks }: ArScannerMod
               <p className="text-sm font-bold text-white/80 max-w-sm">
                 {cameraError || "Point camera at your printed DIY coding cards, or try the interactive simulator below!"}
               </p>
-              <button
-                type="button"
-                onClick={simulateSampleScan}
-                className="inline-flex items-center gap-2 rounded-xl bg-mint px-4 py-2 text-xs font-black text-forest shadow hover:bg-mint-dark hover:text-white"
-              >
-                <Sparkles size={14} /> Scan Sample Safari Cards
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={simulateSampleScan}
+                  className="inline-flex items-center gap-2 rounded-xl bg-mint px-4 py-2 text-xs font-black text-forest shadow hover:bg-mint-dark hover:text-white"
+                >
+                  <Sparkles size={14} /> Scan Sample Safari Cards
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPrintSheetOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white/10 border border-white/20 px-4 py-2 text-xs font-black text-white shadow hover:bg-white/20"
+                >
+                  <Printer size={14} className="text-butter" /> Print DIY Cards 🖨️
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -220,6 +231,12 @@ export function ArScannerModal({ isOpen, onClose, onImportBlocks }: ArScannerMod
           </div>
         </div>
       </div>
+
+      {/* Printable DIY Coding Card Sheet */}
+      <PrintableCardSheet
+        isOpen={isPrintSheetOpen}
+        onClose={() => setIsPrintSheetOpen(false)}
+      />
     </div>
   );
 }

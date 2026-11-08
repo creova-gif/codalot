@@ -23,6 +23,17 @@ export interface CoPilotItem {
   collected?: boolean;
 }
 
+export interface PeerAvatar {
+  id: string;
+  name?: string;
+  skin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket" | string;
+  x?: number;
+  y?: number;
+  z?: number;
+  position?: [number, number, number];
+  chatBubble?: string;
+}
+
 export interface VoxelWorldProps {
   spritePosition: { left: number; top: number };
   bubble: string;
@@ -30,6 +41,7 @@ export interface VoxelWorldProps {
   emoji?: string;
   coPilotItems?: CoPilotItem[];
   characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket";
+  peers?: PeerAvatar[];
 }
 
 function VoxelStar({ position, collected }: { position: [number, number, number]; collected?: boolean }) {
@@ -80,7 +92,7 @@ function VoxelFlag({ position }: { position: [number, number, number] }) {
 }
 
 /**
- * Procedural Voxel Character representing Nova / Kid Avatar
+ * Procedural Voxel Character representing Nova / Kid Avatar or Plaza Peer
  */
 function VoxelCharacter({
   position,
@@ -89,19 +101,30 @@ function VoxelCharacter({
   emoji,
   characterSkin,
   isRestTime,
+  isPeer,
+  nameTag,
 }: {
   position: [number, number, number];
-  bubble: string;
-  bubbleVisible: boolean;
+  bubble?: string;
+  bubbleVisible?: boolean;
   emoji?: string;
-  characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket";
+  characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket" | string;
   isRestTime?: boolean;
+  isPeer?: boolean;
+  nameTag?: string;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const targetPos = useRef(new THREE.Vector3(...position));
 
-  // Determine skin colors
-  const skin =
+  // Determine skin colors safely
+  const validSkins: Array<"tiger" | "bajaj" | "giraffe" | "elephant" | "rocket"> = [
+    "tiger",
+    "bajaj",
+    "giraffe",
+    "elephant",
+    "rocket",
+  ];
+  const rawSkin =
     characterSkin ||
     (emoji === "🚌"
       ? "bajaj"
@@ -112,6 +135,10 @@ function VoxelCharacter({
       : emoji === "🚀"
       ? "rocket"
       : "tiger");
+
+  const skin = validSkins.includes(rawSkin as any)
+    ? (rawSkin as "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket")
+    : "tiger";
 
   const colors = {
     tiger: { body: "#E87A38", head: "#F28E2B", accent: "#FFF1D0", ears: "#C45C26" },
@@ -142,7 +169,7 @@ function VoxelCharacter({
 
     // Cute idle breathing / hopping bounce (calmer if rest time)
     const bounce = isRestTime ? Math.abs(Math.sin(t * 1.5)) * 0.05 : Math.abs(Math.sin(t * 4)) * 0.15;
-    groupRef.current.position.y = bounce;
+    groupRef.current.position.y = (targetPos.current.y || 0) + bounce;
 
     // Slight gentle tilt when hopping
     groupRef.current.rotation.y = Math.sin(t * 2) * 0.1;
@@ -216,16 +243,49 @@ function VoxelCharacter({
         <meshStandardMaterial color={colors.ears} />
       </mesh>
 
-      {/* Floating 3D Speech Bubble */}
-      {(bubbleVisible && bubble) || isRestTime ? (
+      {/* Floating 3D Speech Bubble and Name Tag */}
+      {(bubbleVisible && bubble) || isRestTime || (isPeer && nameTag) ? (
         <Html position={[0, 1.7, 0]} center distanceFactor={8}>
-          <div className="pointer-events-none select-none rounded-2xl border-2 border-forest bg-white px-3.5 py-1.5 text-xs font-black text-forest shadow-lg whitespace-nowrap animate-bounce">
-            <span className="mr-1">{isRestTime ? "🌙" : emoji || "💬"}</span>{" "}
-            {isRestTime ? "Great coding! Time to rest your eyes 🌟" : bubble}
+          <div className="pointer-events-none select-none flex flex-col items-center">
+            {isPeer && nameTag && (
+              <span className="rounded-full bg-forest/85 px-2 py-0.5 text-[9px] font-bold text-cream mb-0.5 shadow-sm whitespace-nowrap">
+                {nameTag}
+              </span>
+            )}
+            {((bubbleVisible && bubble) || isRestTime) && (
+              <div className="rounded-2xl border-2 border-forest bg-white px-3.5 py-1.5 text-xs font-black text-forest shadow-lg whitespace-nowrap animate-bounce">
+                <span className="mr-1">{isRestTime ? "🌙" : emoji || "💬"}</span>{" "}
+                {isRestTime ? "Great coding! Time to rest your eyes 🌟" : bubble}
+              </div>
+            )}
           </div>
         </Html>
       ) : null}
     </group>
+  );
+}
+
+/**
+ * Render a multiplayer peer avatar in the 3D voxel plaza
+ */
+function VoxelPeerAvatar({ peer }: { peer: PeerAvatar }) {
+  const px = peer.position ? peer.position[0] : (peer.x ?? 0);
+  const py = peer.position ? peer.position[1] : (peer.y ?? 0);
+  const pz = peer.position ? peer.position[2] : (peer.z ?? 0);
+  const skin = peer.skin as "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket" | undefined;
+  const hasChat = Boolean(peer.chatBubble && peer.chatBubble.trim().length > 0);
+
+  return (
+    <VoxelCharacter
+      key={peer.id}
+      position={[px, py, pz]}
+      bubble={peer.chatBubble || ""}
+      bubbleVisible={hasChat}
+      emoji="💬"
+      characterSkin={skin}
+      isPeer={true}
+      nameTag={peer.name}
+    />
   );
 }
 
@@ -324,6 +384,7 @@ export function VoxelWorld({
   emoji,
   coPilotItems,
   characterSkin,
+  peers,
 }: VoxelWorldProps) {
   // Map 2D pixel coordinates (left: 8..250, top: 8..120) to 3D world coords
   const x3d = (spritePosition.left - 120) / 32;
@@ -540,6 +601,11 @@ export function VoxelWorld({
               isRestTime={timerMinutes >= 15}
             />
 
+            {/* Multiplayer Co-Op Plaza Peer Avatars */}
+            {peers?.map((peer) => (
+              <VoxelPeerAvatar key={peer.id} peer={peer} />
+            ))}
+
             {/* Co-Pilot Interactive Level Architect Items */}
             {coPilotItems?.map((item) => {
               const ix = ((20 + item.x * 40) - 120) / 32;
@@ -601,6 +667,10 @@ export function VoxelWorld({
                 characterSkin={characterSkin}
                 isRestTime={timerMinutes >= 15}
               />
+              {/* Multiplayer Co-Op Plaza Peer Avatars (Stereo View) */}
+              {peers?.map((peer) => (
+                <VoxelPeerAvatar key={peer.id} peer={peer} />
+              ))}
               {coPilotItems?.map((item) => {
                 const ix = ((20 + item.x * 40) - 120) / 32;
                 const iz = ((20 + item.y * 30) - 70) / 32;
