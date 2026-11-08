@@ -14,6 +14,12 @@ import {
   Sunset,
 } from "lucide-react";
 import { playCoin, playPop, playSnap, playVictory } from "@/lib/soundFx";
+import {
+  AvatarMood,
+  getAvatarMoodTransform,
+  resolveAvatarMood,
+} from "@/lib/avatarMoods";
+import { VoxelConfetti } from "./VoxelConfetti";
 
 export interface CoPilotItem {
   id: string;
@@ -42,6 +48,8 @@ export interface VoxelWorldProps {
   coPilotItems?: CoPilotItem[];
   characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket";
   peers?: PeerAvatar[];
+  isVictory?: boolean;
+  mood?: AvatarMood;
 }
 
 function VoxelStar({ position, collected }: { position: [number, number, number]; collected?: boolean }) {
@@ -103,6 +111,8 @@ function VoxelCharacter({
   isRestTime,
   isPeer,
   nameTag,
+  mood,
+  isVictory,
 }: {
   position: [number, number, number];
   bubble?: string;
@@ -112,6 +122,8 @@ function VoxelCharacter({
   isRestTime?: boolean;
   isPeer?: boolean;
   nameTag?: string;
+  mood?: AvatarMood;
+  isVictory?: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const targetPos = useRef(new THREE.Vector3(...position));
@@ -155,6 +167,25 @@ function VoxelCharacter({
     if (!groupRef.current) return;
     const t = state.clock.getElapsedTime();
 
+    // Check distance to target to determine if avatar is actively moving
+    const dx = targetPos.current.x - groupRef.current.position.x;
+    const dz = targetPos.current.z - groupRef.current.position.z;
+    const isMoving = dx * dx + dz * dz > 0.005;
+
+    // Resolve living avatar mood
+    const activeMood: AvatarMood =
+      mood ||
+      resolveAvatarMood({
+        isVictory,
+        isMoving,
+        hasSpeechBubble: Boolean(bubbleVisible && bubble),
+        isRestTime,
+      });
+
+    // Compute animated mood transforms (breathing scale pulse, run wiggle, think tilt, spin/jump)
+    const animTime = isRestTime ? t * 0.6 : t;
+    const transform = getAvatarMoodTransform(activeMood, animTime);
+
     // Smooth interpolation towards target position (lerp)
     groupRef.current.position.x = THREE.MathUtils.lerp(
       groupRef.current.position.x,
@@ -166,13 +197,19 @@ function VoxelCharacter({
       targetPos.current.z,
       0.15
     );
+    groupRef.current.position.y = (targetPos.current.y || 0) + transform.position[1];
 
-    // Cute idle breathing / hopping bounce (calmer if rest time)
-    const bounce = isRestTime ? Math.abs(Math.sin(t * 1.5)) * 0.05 : Math.abs(Math.sin(t * 4)) * 0.15;
-    groupRef.current.position.y = (targetPos.current.y || 0) + bounce;
+    // Rotational transform (running wiggle, thinking tilt, celebratory spin)
+    groupRef.current.rotation.x = transform.rotation[0];
+    groupRef.current.rotation.y = transform.rotation[1];
+    groupRef.current.rotation.z = transform.rotation[2];
 
-    // Slight gentle tilt when hopping
-    groupRef.current.rotation.y = Math.sin(t * 2) * 0.1;
+    // Scale pulse (breathing expand/contract, celebratory squash and stretch)
+    groupRef.current.scale.set(
+      transform.scale[0],
+      transform.scale[1],
+      transform.scale[2]
+    );
   });
 
   return (
@@ -385,6 +422,8 @@ export function VoxelWorld({
   coPilotItems,
   characterSkin,
   peers,
+  isVictory,
+  mood,
 }: VoxelWorldProps) {
   // Map 2D pixel coordinates (left: 8..250, top: 8..120) to 3D world coords
   const x3d = (spritePosition.left - 120) / 32;
@@ -397,6 +436,13 @@ export function VoxelWorld({
   const [vrTimerSeconds, setVrTimerSeconds] = useState(0);
   const [isRestNoticeVisible, setIsRestNoticeVisible] = useState(false);
   const [webXrAvailable, setWebXrAvailable] = useState(false);
+  const [manualCelebration, setManualCelebration] = useState(false);
+
+  // Victory celebration state (detected from victory prop, celebration bubbles, or manual HUD toggle)
+  const isVictoryFromBubble = Boolean(
+    bubble && (bubble.includes("VICTORY") || bubble.includes("🎉") || bubble.includes("🏆"))
+  );
+  const isVictoryActive = Boolean(isVictory || isVictoryFromBubble || manualCelebration);
 
   const orientationRef = useRef<{ beta: number; gamma: number }>({ beta: 45, gamma: 0 });
   const orbitRef = useRef<any>(null);
@@ -525,6 +571,18 @@ export function VoxelWorld({
           >
             <RotateCcw size={12} />
           </button>
+
+          <button
+            type="button"
+            onClick={() => setManualCelebration((cur) => !cur)}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg transition-colors ${
+              isVictoryActive ? "bg-butter text-forest shadow-sm" : "text-white/80 hover:text-white"
+            }`}
+            title="Trigger 3D Voxel Confetti Cannon"
+          >
+            <Sparkles size={12} className={isVictoryActive ? "animate-spin text-coral" : ""} />
+            <span>{isVictoryActive ? "Celebration! 🎉" : "Confetti"}</span>
+          </button>
         </div>
 
         {/* 15-Minute Safety Bell Badge */}
@@ -591,7 +649,7 @@ export function VoxelWorld({
             <VoxelPlant position={[-2.5, 0, 2.2]} />
             <VoxelPlant position={[2.5, 0, 2.4]} />
 
-            {/* Animated Voxel Character */}
+            {/* Animated Living Voxel Character with Dynamic Moods */}
             <VoxelCharacter
               position={[x3d, 0, z3d]}
               bubble={bubble}
@@ -599,6 +657,15 @@ export function VoxelWorld({
               emoji={emoji}
               characterSkin={characterSkin}
               isRestTime={timerMinutes >= 15}
+              isVictory={isVictoryActive}
+              mood={mood}
+            />
+
+            {/* 3D Voxel Confetti Cannon Burst on Mission Victory */}
+            <VoxelConfetti
+              active={isVictoryActive}
+              origin={[x3d, 1.2, z3d]}
+              count={70}
             />
 
             {/* Multiplayer Co-Op Plaza Peer Avatars */}
@@ -666,6 +733,13 @@ export function VoxelWorld({
                 emoji={emoji}
                 characterSkin={characterSkin}
                 isRestTime={timerMinutes >= 15}
+                isVictory={isVictoryActive}
+                mood={mood}
+              />
+              <VoxelConfetti
+                active={isVictoryActive}
+                origin={[x3d, 1.2, z3d]}
+                count={50}
               />
               {/* Multiplayer Co-Op Plaza Peer Avatars (Stereo View) */}
               {peers?.map((peer) => (
