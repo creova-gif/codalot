@@ -23,12 +23,13 @@ export interface CoPilotItem {
   collected?: boolean;
 }
 
-interface VoxelWorldProps {
+export interface VoxelWorldProps {
   spritePosition: { left: number; top: number };
   bubble: string;
   bubbleVisible: boolean;
   emoji?: string;
   coPilotItems?: CoPilotItem[];
+  characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket";
 }
 
 function VoxelStar({ position, collected }: { position: [number, number, number]; collected?: boolean }) {
@@ -86,16 +87,39 @@ function VoxelCharacter({
   bubble,
   bubbleVisible,
   emoji,
+  characterSkin,
   isRestTime,
 }: {
   position: [number, number, number];
   bubble: string;
   bubbleVisible: boolean;
   emoji?: string;
+  characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket";
   isRestTime?: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const targetPos = useRef(new THREE.Vector3(...position));
+
+  // Determine skin colors
+  const skin =
+    characterSkin ||
+    (emoji === "🚌"
+      ? "bajaj"
+      : emoji === "🦒"
+      ? "giraffe"
+      : emoji === "🐘"
+      ? "elephant"
+      : emoji === "🚀"
+      ? "rocket"
+      : "tiger");
+
+  const colors = {
+    tiger: { body: "#E87A38", head: "#F28E2B", accent: "#FFF1D0", ears: "#C45C26" },
+    bajaj: { body: "#F1C40F", head: "#F39C12", accent: "#2C3E50", ears: "#E67E22" },
+    giraffe: { body: "#F5B041", head: "#F39C12", accent: "#FDEBD0", ears: "#B9770E" },
+    elephant: { body: "#7F8C8D", head: "#95A5A6", accent: "#BDC3C7", ears: "#566573" },
+    rocket: { body: "#E74C3C", head: "#ECF0F1", accent: "#3498DB", ears: "#C0392B" },
+  }[skin];
 
   // Update target position when prop changes
   targetPos.current.set(position[0], position[1], position[2]);
@@ -129,19 +153,19 @@ function VoxelCharacter({
       {/* Voxel Body */}
       <mesh position={[0, 0.45, 0]} castShadow>
         <boxGeometry args={[0.7, 0.6, 0.6]} />
-        <meshStandardMaterial color="#E87A38" roughness={0.4} /> {/* Orange / Tiger */}
+        <meshStandardMaterial color={colors.body} roughness={0.4} />
       </mesh>
 
       {/* Voxel Head */}
       <mesh position={[0, 0.95, 0.1]} castShadow>
         <boxGeometry args={[0.65, 0.55, 0.55]} />
-        <meshStandardMaterial color="#F28E2B" roughness={0.4} />
+        <meshStandardMaterial color={colors.head} roughness={0.4} />
       </mesh>
 
       {/* Voxel Snout / Nose */}
       <mesh position={[0, 0.85, 0.4]}>
         <boxGeometry args={[0.3, 0.22, 0.2]} />
-        <meshStandardMaterial color="#FFF1D0" roughness={0.3} />
+        <meshStandardMaterial color={colors.accent} roughness={0.3} />
       </mesh>
       <mesh position={[0, 0.92, 0.5]}>
         <boxGeometry args={[0.1, 0.08, 0.05]} />
@@ -158,38 +182,38 @@ function VoxelCharacter({
         <meshStandardMaterial color="#19352D" />
       </mesh>
 
-      {/* Voxel Ears */}
+      {/* Voxel Ears / Fins / Details */}
       <mesh position={[-0.24, 1.3, 0.05]}>
         <boxGeometry args={[0.18, 0.22, 0.12]} />
-        <meshStandardMaterial color="#C45C26" />
+        <meshStandardMaterial color={colors.ears} />
       </mesh>
       <mesh position={[0.24, 1.3, 0.05]}>
         <boxGeometry args={[0.18, 0.22, 0.12]} />
-        <meshStandardMaterial color="#C45C26" />
+        <meshStandardMaterial color={colors.ears} />
       </mesh>
 
       {/* Paws */}
       <mesh position={[-0.25, 0.1, 0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
       <mesh position={[0.25, 0.1, 0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
       <mesh position={[-0.25, 0.1, -0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
       <mesh position={[0.25, 0.1, -0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
 
       {/* Tail */}
       <mesh position={[0, 0.6, -0.38]} rotation={[-0.4, 0, 0]}>
         <boxGeometry args={[0.14, 0.14, 0.35]} />
-        <meshStandardMaterial color="#C45C26" />
+        <meshStandardMaterial color={colors.ears} />
       </mesh>
 
       {/* Floating 3D Speech Bubble */}
@@ -299,6 +323,7 @@ export function VoxelWorld({
   bubbleVisible,
   emoji,
   coPilotItems,
+  characterSkin,
 }: VoxelWorldProps) {
   // Map 2D pixel coordinates (left: 8..250, top: 8..120) to 3D world coords
   const x3d = (spritePosition.left - 120) / 32;
@@ -511,6 +536,7 @@ export function VoxelWorld({
               bubble={bubble}
               bubbleVisible={bubbleVisible}
               emoji={emoji}
+              characterSkin={characterSkin}
               isRestTime={timerMinutes >= 15}
             />
 
@@ -572,6 +598,7 @@ export function VoxelWorld({
                 bubble={bubble}
                 bubbleVisible={bubbleVisible}
                 emoji={emoji}
+                characterSkin={characterSkin}
                 isRestTime={timerMinutes >= 15}
               />
               {coPilotItems?.map((item) => {
