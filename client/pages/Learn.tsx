@@ -35,6 +35,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { getActiveRoom, subscribeRoom, ActiveRoomState } from "@/lib/roomSession";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { PasscodeModal } from "@/components/PasscodeModal";
+import { EduViewDashboard } from "@/components/EduViewDashboard";
+import { SoundStudioModal } from "@/components/SoundStudioModal";
+import { ArScannerModal } from "@/components/ArScannerModal";
 import { playPop, playSnap, playCoin, playVictory, playBoing } from "@/lib/soundFx";
 
 type PathwayId = "quest" | "games" | "web" | "python" | "logic" | "creative";
@@ -221,16 +224,29 @@ export default function Learn() {
   // Room Session State
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(() => getActiveRoom());
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
+  const [isSoundStudioOpen, setIsSoundStudioOpen] = useState(false);
+  const [isArScannerOpen, setIsArScannerOpen] = useState(false);
+  const [displayMode, setDisplayMode] = useState<"dashboard" | "lessons">("dashboard");
 
   useEffect(() => {
     return subscribeRoom((room) => setActiveRoom(room));
   }, []);
 
   const requestedLanguage = searchParams.get("language");
+  const requestedTab = searchParams.get("tab");
+
   useEffect(() => {
-    if (requestedLanguage === "python") setActivePathway("python");
-    else if (requestedLanguage === "javascript") setActivePathway("web");
-  }, [requestedLanguage]);
+    if (requestedLanguage === "python") {
+      setActivePathway("python");
+      setDisplayMode("lessons");
+    } else if (requestedLanguage === "javascript") {
+      setActivePathway("web");
+      setDisplayMode("lessons");
+    }
+    if (requestedTab === "lessons") {
+      setDisplayMode("lessons");
+    }
+  }, [requestedLanguage, requestedTab]);
 
   const currentLevel = useMemo(() => {
     return [...levels].reverse().find((item) => xp >= item.minXp) ?? levels[0];
@@ -385,9 +401,51 @@ export default function Learn() {
 
   return (
     <div className="min-h-screen bg-[#F7F6EE] px-4 py-6 sm:px-6 lg:px-8 pb-24">
-      <div className="mx-auto max-w-[1240px]">
-        {/* Top Header Capsule Bar (EduView Style) */}
-        <div className="mb-6 flex flex-col justify-between gap-4 rounded-3xl border border-forest/10 bg-white/90 p-4 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:px-6 sm:py-3.5">
+      {displayMode === "dashboard" ? (
+        <div>
+          {/* View mode toggle banner */}
+          <div className="mx-auto max-w-[1320px] mb-4 flex items-center justify-between">
+            <span className="text-xs font-bold text-forest/60">
+              Welcome to LittleMinds EduView Studio · 3D Voxel & Creative Coding
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                playPop();
+                setDisplayMode("lessons");
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-forest/5 hover:-translate-y-0.5 transition-all"
+            >
+              <Code2 className="size-3.5 text-purple-600" /> Open Code Missions & IDE ➔
+            </button>
+          </div>
+
+          <EduViewDashboard
+            activeRoom={activeRoom}
+            xp={xp}
+            onOpenSoundStudio={() => setIsSoundStudioOpen(true)}
+            onOpenArScanner={() => setIsArScannerOpen(true)}
+            onOpenPasscodeModal={() => setIsPasscodeModalOpen(true)}
+          />
+        </div>
+      ) : (
+        <div className="mx-auto max-w-[1240px]">
+          {/* Back to EduView Dashboard banner */}
+          <div className="mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                playPop();
+                setDisplayMode("dashboard");
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-forest/5 hover:-translate-y-0.5 transition-all"
+            >
+              ⬅ Back to EduView Dashboard
+            </button>
+          </div>
+
+          {/* Top Header Capsule Bar (EduView Style) */}
+          <div className="mb-6 flex flex-col justify-between gap-4 rounded-3xl border border-forest/10 bg-white/90 p-4 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-3">
             <span className="grid size-12 place-items-center rounded-2xl bg-forest text-2xl shadow-inner">
               {avatarEmoji}
@@ -931,49 +989,25 @@ export default function Learn() {
             </div>
           </div>
         )}
+        </div>
+      )}
 
-        {/* Secret Room Passcode Modal */}
-        <PasscodeModal
-          isOpen={isPasscodeModalOpen}
-          onClose={() => setIsPasscodeModalOpen(false)}
-          onSuccess={(room) => setActiveRoom(room)}
-        />
-      </div>
+      {/* Reusable Global Modals */}
+      <PasscodeModal
+        isOpen={isPasscodeModalOpen}
+        onClose={() => setIsPasscodeModalOpen(false)}
+        onSuccess={(room) => setActiveRoom(room)}
+      />
 
-      {/* Bottom Floating Island Navigation Bar (Laptop / Tablet Benchmark Style) */}
-      <nav
-        aria-label="Bottom Quick Navigation"
-        className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 rounded-full border-2 border-forest/20 bg-cream/90 p-2 shadow-float backdrop-blur-xl"
-      >
-        <Link
-          to="/learn"
-          className="inline-flex items-center gap-1.5 rounded-full bg-forest px-4 py-2 text-xs font-black text-cream shadow-sm"
-        >
-          <BookOpen size={14} />
-          <span>Idea Trail</span>
-        </Link>
-        <Link
-          to="/msimbo"
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black text-forest/70 hover:bg-forest/5 hover:text-forest transition-colors"
-        >
-          <Code2 size={14} />
-          <span>Studio</span>
-        </Link>
-        <Link
-          to="/gamepad"
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black text-forest/70 hover:bg-forest/5 hover:text-forest transition-colors"
-        >
-          <Gamepad2 size={14} />
-          <span>Gamepad</span>
-        </Link>
-        <Link
-          to="/parents"
-          className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-black text-forest/70 hover:bg-forest/5 hover:text-forest transition-colors"
-        >
-          <Users size={14} />
-          <span>Parents</span>
-        </Link>
-      </nav>
+      <SoundStudioModal
+        isOpen={isSoundStudioOpen}
+        onClose={() => setIsSoundStudioOpen(false)}
+      />
+
+      <ArScannerModal
+        isOpen={isArScannerOpen}
+        onClose={() => setIsArScannerOpen(false)}
+      />
     </div>
   );
 }
