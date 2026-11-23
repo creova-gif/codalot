@@ -60,6 +60,8 @@ import {
   playTone,
   playCampfireCrackle,
 } from "@/lib/soundFx";
+import { registerSoundBlocks, MUSIC_TOOLBOX_CATEGORY } from "@/lib/soundBlocks";
+import { playChiptuneNote, playChiptuneDrum, type NoteName, type DrumType } from "@/lib/soundStudio";
 import "./Msimbo.css";
 
 type RunState = "ready" | "ok" | "bad";
