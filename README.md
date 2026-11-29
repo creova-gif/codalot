@@ -128,8 +128,8 @@
 
 ### Installation
 ```bash
-git clone https://github.com/CREOVA-Solutions/coding-for-kids.git
-cd coding-for-kids
+git clone https://github.com/creova-gif/little-minds.git
+cd little-minds
 bun install # or pnpm install
 ```
 
@@ -178,5 +178,10 @@ The platform maintains 100% passing automated test coverage across all critical 
 
 ## 📄 License & Community
 
-Created with care for curious young minds. Imagine it. Make it. Solve it. Share it.  
+Proprietary software. All rights reserved; see [LICENSE](LICENSE).
+
+- [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md)
+- Contact: [creativeinnovationspace@gmail.com](mailto:creativeinnovationspace@gmail.com)
+
+Created with care for curious young minds. Imagine it. Make it. Solve it. Share it.
 © 2026 LittleMinds / CREOVA Solutions.
