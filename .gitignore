@@ -25,3 +25,8 @@ node_modules/
 .data/
 dist/
 .gstack/
+
+# Local env files
+.env
+.env.*
+!.env.example
