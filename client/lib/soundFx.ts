@@ -260,3 +260,78 @@ export function playTone(note: string, duration = 0.25): void {
   } catch {}
 }
 
+let campfireTimer: any = null;
+
+/**
+ * Procedural Web Audio Campfire Wind-Down Sound
+ * Generates cozy gentle crackles and soft ambient hiss without external audio files.
+ */
+export function playCampfireCrackle(): () => void {
+  if (isSoundMuted()) return () => {};
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return () => {};
+
+    // Generate 1-second white noise buffer
+    const bufferSize = ctx.sampleRate * 1;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      output[i] = Math.random() * 2 - 1;
+    }
+
+    const whiteNoise = ctx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.loop = true;
+
+    // Filter to warm low-frequency hiss
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(450, ctx.currentTime);
+
+    const gainNode = ctx.createGain();
+    gainNode.gain.setValueAtTime(0.04, ctx.currentTime);
+
+    whiteNoise.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    whiteNoise.start();
+
+    // Occasional gentle wood pop bursts
+    campfireTimer = setInterval(() => {
+      if (isSoundMuted() || !ctx || ctx.state === "suspended") return;
+      try {
+        const now = ctx.currentTime;
+        const popOsc = ctx.createOscillator();
+        const popGain = ctx.createGain();
+
+        popOsc.type = "triangle";
+        popOsc.frequency.setValueAtTime(140 + Math.random() * 120, now);
+        popOsc.frequency.exponentialRampToValueAtTime(30, now + 0.08);
+
+        popGain.gain.setValueAtTime(0.08 + Math.random() * 0.07, now);
+        popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        popOsc.connect(popGain);
+        popGain.connect(ctx.destination);
+        popOsc.start(now);
+        popOsc.stop(now + 0.09);
+      } catch {}
+    }, 450 + Math.random() * 300);
+
+    return () => {
+      if (campfireTimer) {
+        clearInterval(campfireTimer);
+        campfireTimer = null;
+      }
+      try {
+        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        setTimeout(() => whiteNoise.stop(), 350);
+      } catch {}
+    };
+  } catch {
+    return () => {};
+  }
+}
+
+

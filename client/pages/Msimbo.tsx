@@ -23,9 +23,21 @@ import {
   Trash2,
   Volume2,
   Zap,
+  Gamepad2,
+  Flame,
+  Heart,
+  QrCode,
+  ExternalLink,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Trophy,
+  Timer,
+  Compass,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import type { GamepadEvent, CheerStamp } from "@shared/api";
 import { msimboMissions, msimboUi, type MsimboCheck, type MsimboLanguage } from "@/lib/msimboMissions";
 import { injectLoopGuard } from "@/lib/loopGuard";
 import {
@@ -36,7 +48,20 @@ import {
 } from "@/lib/roomSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { VoxelWorld } from "@/components/VoxelWorld";
-import { playVictory, playBoing, playPop, playSnap, playNamedSound, playTone } from "@/lib/soundFx";
+import { ArScannerModal } from "@/components/ArScannerModal";
+import { StoryQuestModal } from "@/components/StoryQuestModal";
+import { STORY_QUESTS } from "@/lib/storyQuestEngine";
+import {
+  playVictory,
+  playBoing,
+  playPop,
+  playSnap,
+  playNamedSound,
+  playTone,
+  playCampfireCrackle,
+} from "@/lib/soundFx";
+import { registerSoundBlocks, MUSIC_TOOLBOX_CATEGORY } from "@/lib/soundBlocks";
+import { playChiptuneNote, playChiptuneDrum, type NoteName, type DrumType } from "@/lib/soundStudio";
 import "./Msimbo.css";
 
 type RunState = "ready" | "ok" | "bad";
@@ -213,6 +238,169 @@ export default function Msimbo() {
     { id: "init-flag", x: 5, y: 2, type: "flag" },
   ]);
 
+  // Campfire Screen-Time Wind-Down Mode State
+  const [isCampfireActive, setIsCampfireActive] = useState(false);
+  const campfireStopFnRef = useRef<(() => void) | null>(null);
+
+  // 2-Player Phone Gamepad Remote State
+  const [isGamepadModalOpen, setIsGamepadModalOpen] = useState(false);
+  const [lastGamepadPollTime, setLastGamepadPollTime] = useState<number>(Date.now());
+  const [isGamepadConnected, setIsGamepadConnected] = useState(false);
+  const [copiedGamepadUrl, setCopiedGamepadUrl] = useState(false);
+
+  // Parent Cheer Stamp Incoming Notification State
+  const [activeCheer, setActiveCheer] = useState<CheerStamp | null>(null);
+  const lastCheerIdRef = useRef<string | null>(null);
+
+  // Interactive Arcade Game State
+  const [arcadeScore, setArcadeScore] = useState<number>(0);
+  const [arcadeHearts, setArcadeHearts] = useState<number>(3);
+  const [arcadeTimer, setArcadeTimer] = useState<number>(0);
+  const [arcadeGameStatus, setArcadeGameStatus] = useState<"playing" | "won" | "gameover">("playing");
+  const [characterSkin, setCharacterSkin] = useState<"tiger" | "bajaj" | "giraffe" | "elephant" | "rocket">("tiger");
+
+  // 10x Cathedral: Tangible AR Code Scanner & Story Quests
+  const [isArScannerOpen, setIsArScannerOpen] = useState(false);
+  const [isStoryQuestOpen, setIsStoryQuestOpen] = useState(false);
+
+  const handleImportArBlocks = (xml: string) => {
+    try {
+      const dom = Blockly.utils.xml.textToDom(xml);
+      workspaceRef.current?.clear();
+      Blockly.Xml.domToWorkspace(dom, workspaceRef.current!);
+      setLogText("✨ AR Code Cards successfully scanned and loaded into workspace!");
+      playVictory();
+    } catch {
+      setLogText("⚠️ Could not load AR card blocks.");
+    }
+  };
+
+  const totalStarsCount = useMemo(() => coPilotItems.filter((i) => i.type === "star").length, [coPilotItems]);
+  const collectedStarsCount = useMemo(() => coPilotItems.filter((i) => i.type === "star" && i.collected).length, [coPilotItems]);
+
+  // Speedrun Arcade Stopwatch Effect
+  useEffect(() => {
+    let interval: any = null;
+    if (isArcadeMaximized && arcadeGameStatus === "playing") {
+      interval = setInterval(() => {
+        setArcadeTimer((t) => t + 1);
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isArcadeMaximized, arcadeGameStatus]);
+
+  // Direct Arcade Movement and Collision Physics
+  const handleArcadeMove = (direction: "up" | "down" | "left" | "right") => {
+    if (arcadeGameStatus !== "playing") return;
+
+    const step = 28;
+    const currentPos = spritePosition;
+    const nextLeft = Math.max(8, Math.min(250, currentPos.left + (direction === "right" ? step : direction === "left" ? -step : 0)));
+    const nextTop = Math.max(8, Math.min(120, currentPos.top + (direction === "down" ? step : direction === "up" ? -step : 0)));
+
+    // 1. Check obstacle collision
+    const hitObstacle = coPilotItems.some(
+      (i) => i.type === "obstacle" && Math.abs(nextLeft - (20 + i.x * 40)) < 26 && Math.abs(nextTop - (20 + i.y * 30)) < 22
+    );
+
+    if (hitObstacle) {
+      playBoing();
+      setBubble("Ouch! 🚧 -1 ❤️");
+      setBubbleVisible(true);
+      setTimeout(() => setBubbleVisible(false), 1400);
+
+      setArcadeHearts((prev) => {
+        const nextH = prev - 1;
+        if (nextH <= 0) {
+          setArcadeGameStatus("gameover");
+          setLogText("💥 Nova lost all hearts! Press Retry to restart this level.");
+        }
+        return Math.max(0, nextH);
+      });
+      return;
+    }
+
+    // Move sprite
+    playSnap();
+    setSpritePosition({ left: nextLeft, top: nextTop });
+
+    // 2. Check star collection
+    let starCollected = false;
+    const updatedItems = coPilotItems.map((i) => {
+      if (i.type === "star" && !i.collected && Math.abs(nextLeft - (20 + i.x * 40)) < 30 && Math.abs(nextTop - (20 + i.y * 30)) < 25) {
+        starCollected = true;
+        return { ...i, collected: true };
+      }
+      return i;
+    });
+
+    if (starCollected) {
+      playNamedSound("star");
+      setCoPilotItems(updatedItems);
+      setArcadeScore((s) => s + 100);
+      setBubble("⭐ +100 pts!");
+      setBubbleVisible(true);
+      setTimeout(() => setBubbleVisible(false), 1200);
+    }
+
+    // 3. Check finish flag goal
+    const flag = updatedItems.find((i) => i.type === "flag");
+    const reachedFlag = flag ? Math.abs(nextLeft - (20 + flag.x * 40)) < 35 && Math.abs(nextTop - (20 + flag.y * 30)) < 30 : false;
+    const allStarsDone = updatedItems.filter((i) => i.type === "star").every((i) => i.collected);
+
+    if (reachedFlag) {
+      if (allStarsDone) {
+        playVictory();
+        setArcadeScore((s) => s + 500);
+        setArcadeGameStatus("won");
+        setCompletedMissions((curr) => curr.includes(mission.id) ? curr : [...curr, mission.id]);
+        setBubble("🎉 VICTORY! 🏆");
+        setBubbleVisible(true);
+      } else {
+        playBoing();
+        setBubble("Collect all stars first! ⭐");
+        setBubbleVisible(true);
+        setTimeout(() => setBubbleVisible(false), 2000);
+      }
+    }
+  };
+
+  const resetArcadeLevel = (mIndex = missionIndex) => {
+    playSnap();
+    setSpritePosition({ left: 20, top: 70 });
+    setBubble("");
+    setBubbleVisible(false);
+    setArcadeHearts(3);
+    setArcadeTimer(0);
+    setArcadeGameStatus("playing");
+
+    const mId = msimboMissions[mIndex]?.id || 1;
+    const xOffset = mId % 3;
+    const yOffset = mId % 2;
+    setCoPilotItems([
+      { id: `star-1-${mId}`, x: 1 + xOffset, y: 1, type: "star" },
+      { id: `obs-1-${mId}`, x: 2 + xOffset, y: 1 + yOffset, type: "obstacle" },
+      { id: `star-2-${mId}`, x: 3 + xOffset, y: 2, type: "star" },
+      { id: `flag-${mId}`, x: 5, y: 2, type: "flag" },
+    ]);
+  };
+
+  const handleNextMission = () => {
+    playVictory();
+    const nextIdx = (missionIndex + 1) % msimboMissions.length;
+    setMissionIndex(nextIdx);
+    resetArcadeLevel(nextIdx);
+  };
+
+  const handlePrevMission = () => {
+    playSnap();
+    const prevIdx = (missionIndex - 1 + msimboMissions.length) % msimboMissions.length;
+    setMissionIndex(prevIdx);
+    resetArcadeLevel(prevIdx);
+  };
+
   const handleTileClick = (x: number, y: number) => {
     playPop();
     setCoPilotItems((current) => {
@@ -252,6 +440,148 @@ export default function Msimbo() {
       setActiveRoom(room);
     });
   }, []);
+
+  // Room slug identifier
+  const currentRoomSlug = activeRoom?.roomSlug || "guest-studio";
+
+  // Toggle Campfire Screen-Time Wind-Down
+  const toggleCampfire = () => {
+    if (isCampfireActive) {
+      if (campfireStopFnRef.current) {
+        campfireStopFnRef.current();
+        campfireStopFnRef.current = null;
+      }
+      setIsCampfireActive(false);
+      playSnap();
+    } else {
+      setIsCampfireActive(true);
+      playPop();
+      campfireStopFnRef.current = playCampfireCrackle();
+      setTerminalLogs((prev) => [
+        ...prev.slice(-35),
+        {
+          time: new Date().toLocaleTimeString("en-US", { hour12: false }),
+          type: "status",
+          text: "🏕️ Campfire Wind-Down mode engaged: Soothing audio crackle active.",
+        },
+      ]);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (campfireStopFnRef.current) {
+        campfireStopFnRef.current();
+      }
+    };
+  }, []);
+
+  // Gamepad Event Poller Effect
+  useEffect(() => {
+    let isCancelled = false;
+
+    const pollGamepad = async () => {
+      try {
+        const res = await fetch(`/api/gamepad/${currentRoomSlug}/events?after=${lastGamepadPollTime}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (isCancelled) return;
+
+        if (data.events && data.events.length > 0) {
+          setIsGamepadConnected(true);
+          const nowStr = new Date().toLocaleTimeString("en-US", { hour12: false });
+          let maxTime = lastGamepadPollTime;
+
+          for (const ev of data.events as GamepadEvent[]) {
+            if (ev.timestamp > maxTime) maxTime = ev.timestamp;
+
+            if (ev.action === "up" || ev.action === "down" || ev.action === "left" || ev.action === "right") {
+              const dir = ev.action;
+              handleArcadeMove(dir);
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "move", text: `🎮 [Gamepad Remote] Steered ${dir.toUpperCase()}` },
+              ]);
+            } else if (ev.action === "jump") {
+              playBoing();
+              setBubble("Jump! 🚀");
+              setBubbleVisible(true);
+              setTimeout(() => setBubbleVisible(false), 1500);
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "sound", text: `🎮 [Gamepad Remote] JUMP button pressed!` },
+              ]);
+            } else if (ev.action === "cheer") {
+              playVictory();
+              setBubble("Yay! 🎉");
+              setBubbleVisible(true);
+              setTimeout(() => setBubbleVisible(false), 2000);
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "status", text: `🎮 [Gamepad Remote] Family Cheer triggered! ✨` },
+              ]);
+            } else if (ev.action === "turbo") {
+              playPop();
+              setTurboSpeed((curr) => (curr === 1 ? 2 : curr === 2 ? 4 : 1));
+              setTerminalLogs((logs) => [
+                ...logs.slice(-35),
+                { time: nowStr, type: "ast", text: `🎮 [Gamepad Remote] Toggled Turbo Speed.` },
+              ]);
+            }
+          }
+          setLastGamepadPollTime(maxTime);
+        }
+      } catch {
+        // Safe polling fallback
+      }
+    };
+
+    const interval = setInterval(pollGamepad, 450);
+    return () => {
+      isCancelled = true;
+      clearInterval(interval);
+    };
+  }, [currentRoomSlug, lastGamepadPollTime]);
+
+  // Parent Cheer Stamp Poller Effect
+  useEffect(() => {
+    let isCancelled = false;
+
+    const pollCheer = async () => {
+      try {
+        const res = await fetch(`/api/room/${currentRoomSlug}/cheer`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (isCancelled) return;
+
+        if (data.cheer && data.cheer.id !== lastCheerIdRef.current) {
+          lastCheerIdRef.current = data.cheer.id;
+          setActiveCheer(data.cheer);
+          playVictory();
+          setTerminalLogs((logs) => [
+            ...logs.slice(-35),
+            {
+              time: new Date().toLocaleTimeString("en-US", { hour12: false }),
+              type: "status",
+              text: `💌 Parent Cheer Received from ${data.cheer.senderName || "Family"}: "${data.cheer.message}"`,
+            },
+          ]);
+          // Dismiss after 7 seconds
+          setTimeout(() => {
+            setActiveCheer((curr) => (curr?.id === data.cheer.id ? null : curr));
+          }, 7000);
+        }
+      } catch {
+        // Safe polling fallback
+      }
+    };
+
+    const interval = setInterval(pollCheer, 2500);
+    return () => {
+      isCancelled = true;
+      clearInterval(interval);
+    };
+  }, [currentRoomSlug]);
 
   useEffect(() => {
     registerBlocks();
@@ -558,12 +888,47 @@ export default function Msimbo() {
     }
   };
 
-  // Evil Martians Keyboard-First Power Shortcuts
+  // Evil Martians Keyboard-First Power Shortcuts & Arcade Steer Controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       const tag = target?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+
+      if (isArcadeMaximized) {
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+          e.preventDefault();
+          handleArcadeMove("up");
+        } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          e.preventDefault();
+          handleArcadeMove("down");
+        } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+          e.preventDefault();
+          handleArcadeMove("left");
+        } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+          e.preventDefault();
+          handleArcadeMove("right");
+        } else if (e.code === "Space") {
+          e.preventDefault();
+          playBoing();
+          setBubble("Jump! 🦘");
+          setBubbleVisible(true);
+          setTimeout(() => setBubbleVisible(false), 1200);
+        } else if (e.key === "r" || e.key === "R") {
+          e.preventDefault();
+          resetArcadeLevel();
+        } else if (e.key === "n" || e.key === "N") {
+          e.preventDefault();
+          handleNextMission();
+        } else if (e.key === "p" || e.key === "P") {
+          e.preventDefault();
+          handlePrevMission();
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          setIsArcadeMaximized(false);
+        }
+        return;
+      }
 
       if (e.code === "Space") {
         e.preventDefault();
@@ -593,7 +958,7 @@ export default function Msimbo() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isCoPilotActive, turboSpeed, coPilotItems, missionIndex, language, isArcadeMaximized]);
+  }, [isCoPilotActive, turboSpeed, coPilotItems, missionIndex, language, isArcadeMaximized, arcadeGameStatus, spritePosition]);
 
   return (
     <section className="msimbo-page">
@@ -703,6 +1068,31 @@ export default function Msimbo() {
         </div>
       )}
 
+      {/* Real-Time Parent Encouragement Cheer Stamp Toast */}
+      {activeCheer && (
+        <div className="bg-gradient-to-r from-amber-400 via-rose-400 to-amber-300 text-forest border-b-2 border-forest/20 px-4 py-2.5 shadow-lg animate-in slide-in-from-top duration-300 flex items-center justify-between">
+          <div className="flex items-center gap-3 mx-auto">
+            <span className="text-2xl animate-bounce">{activeCheer.emoji}</span>
+            <div className="text-left">
+              <span className="text-[10px] font-black uppercase tracking-wider bg-forest text-butter px-2 py-0.5 rounded-full mr-2">
+                Parent Cheer from {activeCheer.senderName || "Family"}
+              </span>
+              <span className="font-black text-sm text-forest drop-shadow-sm">
+                "{activeCheer.message}"
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveCheer(null)}
+            className="text-forest/70 hover:text-forest p-1 rounded-full hover:bg-black/10 transition-colors"
+            title="Dismiss cheer"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
       {/* Mission Status Bar */}
       <div className="msimbo-mission-bar">
         <span className="msimbo-pill font-mono">{progressLabel}</span>
@@ -711,6 +1101,34 @@ export default function Msimbo() {
           <h1>{isCoPilotActive ? "Family Co-Pilot Challenge" : copy.title}</h1>
         </div>
         <span className="msimbo-pill">{isCoPilotActive ? "Collect Stars & Reach Goal" : copy.goal}</span>
+
+        {/* Story Quest Comic Cutscene Trigger */}
+        <button
+          type="button"
+          onClick={() => {
+            playPop();
+            setIsStoryQuestOpen(true);
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border border-white/20 bg-white/10 text-butter hover:bg-white/20 transition-all shadow-sm"
+          title="Open Bilingual Storybook Cutscene"
+        >
+          <Sparkles size={13} className="text-butter" />
+          <span>Story Quest 📖</span>
+        </button>
+
+        {/* Tangible AR Code Scanner Trigger */}
+        <button
+          type="button"
+          onClick={() => {
+            playPop();
+            setIsArScannerOpen(true);
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black border border-white/20 bg-white/10 text-mint hover:bg-white/20 transition-all shadow-sm"
+          title="Scan Physical Tangible Code Cards"
+        >
+          <QrCode size={13} className="text-mint" />
+          <span>AR Cards 📸</span>
+        </button>
 
         {/* Co-Pilot Toggle Button */}
         <button
@@ -825,6 +1243,40 @@ export default function Msimbo() {
             </div>
 
             <div className="flex items-center gap-1.5">
+              {/* Gamepad Pairing Modal Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  playPop();
+                  setIsGamepadModalOpen(true);
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-black transition-colors ${
+                  isGamepadConnected
+                    ? "bg-emerald-500 text-forest shadow-sm ring-1 ring-emerald-300"
+                    : "bg-white/10 text-cream/90 hover:bg-white/20"
+                }`}
+                title="Connect Phone Gamepad Remote"
+              >
+                <Gamepad2 size={12} className={isGamepadConnected ? "animate-pulse" : ""} />
+                <span>Phone Pad</span>
+                {isGamepadConnected && <span className="size-1.5 rounded-full bg-forest animate-ping" />}
+              </button>
+
+              {/* Campfire Screen-Time Wind-Down Button */}
+              <button
+                type="button"
+                onClick={toggleCampfire}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-black transition-colors ${
+                  isCampfireActive
+                    ? "bg-amber-500 text-forest shadow-sm ring-1 ring-amber-300 animate-pulse"
+                    : "bg-white/10 text-cream/90 hover:bg-white/20"
+                }`}
+                title="Campfire Screen-Time Wind-Down (Crackle audio & twilight)"
+              >
+                <Flame size={12} className={isCampfireActive ? "text-forest" : "text-amber-400"} />
+                <span>Campfire</span>
+              </button>
+
               <div className="inline-flex rounded-xl bg-black/40 p-0.5 text-xs font-black border border-white/10">
                 <button
                   type="button"
@@ -874,6 +1326,30 @@ export default function Msimbo() {
             <div className="msimbo-stage relative" aria-label="Mission stage">
               <div className="msimbo-stage-sky" />
 
+              {/* Campfire Screen-Time Wind-Down Diorama Overlay */}
+              {isCampfireActive && (
+                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-indigo-950/70 to-slate-900/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
+                  <div className="flex items-center justify-between text-xs font-black">
+                    <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
+                      <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
+                    </span>
+                    <span className="text-[10px] font-bold text-amber-200/80">✨ Twinkling Night Skies</span>
+                  </div>
+                  <div className="text-center my-auto">
+                    <div className="text-3xl animate-bounce">🏕️ 🔥 🌌</div>
+                    <p className="mt-1 text-xs font-black text-amber-200 drop-shadow">
+                      Screen-Time Wind-Down Active
+                    </p>
+                    <p className="text-[10px] font-semibold text-amber-100/70 max-w-xs mx-auto">
+                      Gentle crackle sound · Good night, Nova!
+                    </p>
+                  </div>
+                  <div className="flex justify-center text-[9px] font-mono text-amber-300/60">
+                    Rest Cycle · Web Audio
+                  </div>
+                </div>
+              )}
+
               {/* Co-Pilot Interactive Grid Overlay */}
               {isCoPilotActive && (
                 <div className="absolute inset-0 z-10 grid grid-cols-6 grid-rows-4 p-2 gap-1 pointer-events-auto">
@@ -913,7 +1389,7 @@ export default function Msimbo() {
               {bubbleVisible && <div className="msimbo-bubble">{bubble}</div>}
             </div>
           ) : (
-            <div className="h-[200px] overflow-hidden rounded-2xl border-2 border-white/15 bg-black/50 shadow-inner">
+            <div className="relative h-[200px] overflow-hidden rounded-2xl border-2 border-white/15 bg-black/50 shadow-inner">
               <VoxelWorld
                 spritePosition={spritePosition}
                 bubble={bubble}
@@ -921,6 +1397,30 @@ export default function Msimbo() {
                 emoji={mission.emoji}
                 coPilotItems={isCoPilotActive ? coPilotItems : undefined}
               />
+
+              {/* Campfire Screen-Time Wind-Down Diorama Overlay */}
+              {isCampfireActive && (
+                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-indigo-950/70 to-slate-900/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
+                  <div className="flex items-center justify-between text-xs font-black">
+                    <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
+                      <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
+                    </span>
+                    <span className="text-[10px] font-bold text-amber-200/80">✨ Twinkling Night Skies</span>
+                  </div>
+                  <div className="text-center my-auto">
+                    <div className="text-3xl animate-bounce">🏕️ 🔥 🌌</div>
+                    <p className="mt-1 text-xs font-black text-amber-200 drop-shadow">
+                      Screen-Time Wind-Down Active
+                    </p>
+                    <p className="text-[10px] font-semibold text-amber-100/70 max-w-xs mx-auto">
+                      Gentle crackle sound · Good night, Nova!
+                    </p>
+                  </div>
+                  <div className="flex justify-center text-[9px] font-mono text-amber-300/60">
+                    Rest Cycle · Web Audio
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1136,37 +1636,142 @@ export default function Msimbo() {
         </aside>
       </div>
 
-      {/* Fullscreen Arcade Mode Modal (Theater Presentation) */}
+      {/* Fullscreen Arcade Mode Station (Interactive Game Station) */}
       {isArcadeMaximized && (
-        <div className="arcade-modal-overlay animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pb-4 border-b border-white/10">
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-mint text-forest font-black">🕹️</span>
-              <div>
-                <h2 className="text-xl font-black text-cream">Arcade Theater Mode</h2>
-                <p className="text-xs text-mint">Live game execution · Full viewport preview</p>
+        <div className="arcade-modal-overlay animate-in fade-in duration-200 flex flex-col justify-between">
+          {/* Top Arcade Station Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+            {/* Level Selector */}
+            <div className="flex items-center gap-2">
+              <span className="grid size-9 place-items-center rounded-xl bg-mint text-forest font-black text-lg">
+                🕹️
+              </span>
+              <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/10">
+                <button
+                  type="button"
+                  onClick={handlePrevMission}
+                  className="p-1 rounded-lg hover:bg-white/10 text-white/70 hover:text-white"
+                  title="Previous Mission (Key: P)"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <div className="px-2 text-center">
+                  <span className="block text-[10px] font-black uppercase text-butter tracking-wider">
+                    Mission {mission.id} of {msimboMissions.length}
+                  </span>
+                  <span className="text-xs font-black text-cream truncate max-w-[140px] block">
+                    {copy.title}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleNextMission}
+                  className="p-1 rounded-lg hover:bg-white/10 text-white/70 hover:text-white"
+                  title="Next Mission (Key: N)"
+                >
+                  <ChevronRight size={16} />
+                </button>
               </div>
             </div>
 
+            {/* Live Telemetry: Hearts, Stars, Score, Timer */}
+            <div className="flex items-center gap-2.5">
+              {/* Hearts */}
+              <div className="flex items-center gap-1 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10" title="Player Health">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <span key={i} className={`text-sm ${i < arcadeHearts ? "text-rose-400 animate-pulse" : "opacity-30"}`}>
+                    ❤️
+                  </span>
+                ))}
+              </div>
+
+              {/* Stars */}
+              <div className="flex items-center gap-1.5 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10 text-xs font-black text-amber-300">
+                <span>⭐</span>
+                <span>{collectedStarsCount} / {Math.max(1, totalStarsCount)}</span>
+              </div>
+
+              {/* Score */}
+              <div className="flex items-center gap-1.5 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10 text-xs font-black text-mint">
+                <Trophy size={13} className="text-butter" />
+                <span>{arcadeScore} pts</span>
+              </div>
+
+              {/* Speedrun Timer */}
+              <div className="flex items-center gap-1.5 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10 text-xs font-mono font-black text-sky-300">
+                <Timer size={13} />
+                <span>
+                  {Math.floor(arcadeTimer / 60)}:{(arcadeTimer % 60).toString().padStart(2, "0")}
+                </span>
+              </div>
+            </div>
+
+            {/* Character Skins & Controls */}
             <div className="flex items-center gap-2">
+              {/* Skin Picker */}
+              <div className="inline-flex rounded-xl bg-black/40 p-0.5 border border-white/10">
+                {(
+                  [
+                    { id: "tiger", emoji: "🐯", title: "Nova Tiger" },
+                    { id: "bajaj", emoji: "🚌", title: "Arusha Bajaj" },
+                    { id: "giraffe", emoji: "🦒", title: "Twiga Giraffe" },
+                    { id: "elephant", emoji: "🐘", title: "Tembo Elephant" },
+                    { id: "rocket", emoji: "🚀", title: "Astro Rocket" },
+                  ] as const
+                ).map((skin) => (
+                  <button
+                    key={skin.id}
+                    type="button"
+                    onClick={() => {
+                      playPop();
+                      setCharacterSkin(skin.id);
+                    }}
+                    className={`rounded-lg px-2 py-0.5 text-xs transition-transform ${
+                      characterSkin === skin.id ? "bg-butter text-forest scale-110 shadow-sm" : "opacity-60 hover:opacity-100"
+                    }`}
+                    title={skin.title}
+                  >
+                    {skin.emoji}
+                  </button>
+                ))}
+              </div>
+
+              {/* 2D / 3D Switch */}
               <button
                 type="button"
-                onClick={runBlocks}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-emerald-500 px-5 text-sm font-black text-forest hover:bg-emerald-400"
+                onClick={() => {
+                  playSnap();
+                  setStageMode((m) => (m === "3d" ? "2d" : "3d"));
+                }}
+                className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-cream text-xs font-black transition-colors"
               >
-                <Play size={14} className="fill-current" /> Run <span className="kbd-badge">Space</span>
+                {stageMode === "3d" ? "🧊 3D" : "🖼️ 2D"}
               </button>
+
+              {/* Reset Button */}
+              <button
+                type="button"
+                onClick={() => resetArcadeLevel()}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-cream"
+                title="Restart Level (Key: R)"
+              >
+                <RotateCcw size={14} />
+              </button>
+
+              {/* Exit Button */}
               <button
                 type="button"
                 onClick={() => setIsArcadeMaximized(false)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-4 text-xs font-bold text-cream hover:bg-white/20"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-cream hover:bg-white/20"
+                title="Exit Arcade (Key: Esc)"
               >
-                <Minimize2 size={14} /> Exit Arcade <span className="kbd-badge">Esc</span>
+                <Minimize2 size={13} /> Exit <span className="kbd-badge text-[9px]">Esc</span>
               </button>
             </div>
           </div>
 
-          <div className="flex-1 mt-4 overflow-hidden rounded-3xl border-4 border-forest bg-black/60 relative">
+          {/* Center Screen Viewport with Overlays */}
+          <div className="flex-1 my-3 overflow-hidden rounded-3xl border-4 border-forest bg-black/60 relative">
             {stageMode === "3d" ? (
               <VoxelWorld
                 spritePosition={spritePosition}
@@ -1174,15 +1779,285 @@ export default function Msimbo() {
                 bubbleVisible={bubbleVisible}
                 emoji={mission.emoji}
                 coPilotItems={isCoPilotActive ? coPilotItems : undefined}
+                characterSkin={characterSkin}
               />
             ) : (
               <div className="w-full h-full relative bg-gradient-to-b from-[#16362e] to-[#0d221c] p-6">
-                <div className="msimbo-sprite text-4xl" style={{ left: spritePosition.left * 2, top: spritePosition.top * 2 }}>
-                  {mission.emoji}
+                {/* Render Grid Items in 2D */}
+                {coPilotItems.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{ left: 32 + item.x * 76, top: 32 + item.y * 56 }}
+                    className={`absolute z-10 text-3xl pointer-events-none transition-all duration-300 ${
+                      item.collected ? "scale-0 opacity-0" : "scale-100 opacity-100 animate-bounce"
+                    }`}
+                  >
+                    {item.type === "star" ? "⭐" : item.type === "obstacle" ? "🚧" : "🏁"}
+                  </div>
+                ))}
+                <div className="msimbo-sprite text-5xl" style={{ left: spritePosition.left * 2, top: spritePosition.top * 2 }}>
+                  {characterSkin === "bajaj"
+                    ? "🚌"
+                    : characterSkin === "giraffe"
+                    ? "🦒"
+                    : characterSkin === "elephant"
+                    ? "🐘"
+                    : characterSkin === "rocket"
+                    ? "🚀"
+                    : mission.emoji}
                 </div>
                 {bubbleVisible && <div className="msimbo-bubble text-base">{bubble}</div>}
               </div>
             )}
+
+            {/* Victory Win Modal Overlay */}
+            {arcadeGameStatus === "won" && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in zoom-in-95 duration-200">
+                <div className="w-full max-w-sm rounded-[32px] border-4 border-butter bg-forest p-6 text-center text-cream shadow-2xl">
+                  <span className="text-5xl animate-bounce inline-block mb-2">🏆</span>
+                  <div className="inline-block rounded-full bg-butter px-3 py-1 text-xs font-black uppercase text-forest tracking-wider mb-2">
+                    Mission Accomplished!
+                  </div>
+                  <h3 className="text-2xl font-black text-cream">Level Complete!</h3>
+                  <p className="mt-1 text-xs font-bold text-mint">
+                    Hongera sana! Fantastic computational problem solving!
+                  </p>
+
+                  <div className="my-4 grid grid-cols-3 gap-2 rounded-2xl bg-black/30 p-3 border border-white/10 text-xs">
+                    <div>
+                      <span className="text-[10px] text-cream/60 block">Stars</span>
+                      <span className="text-base font-black text-amber-300">⭐ {collectedStarsCount}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-cream/60 block">Score</span>
+                      <span className="text-base font-black text-mint">+{arcadeScore}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-cream/60 block">Time</span>
+                      <span className="text-base font-black text-sky-300">
+                        {Math.floor(arcadeTimer / 60)}:{(arcadeTimer % 60).toString().padStart(2, "0")}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={handleNextMission}
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 font-black text-forest shadow-[0_3px_0_#065f46] hover:bg-emerald-400 active:translate-y-0.5 transition-all text-xs"
+                    >
+                      <span>Next Mission</span>
+                      <ChevronRight size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => resetArcadeLevel()}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-white/10 text-xs font-bold text-cream hover:bg-white/20 transition-colors"
+                    >
+                      <RotateCcw size={12} /> Play Level Again
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Game Over Out of Hearts Overlay */}
+            {arcadeGameStatus === "gameover" && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in zoom-in-95 duration-200">
+                <div className="w-full max-w-sm rounded-[32px] border-4 border-coral bg-[#1f0d0c] p-6 text-center text-cream shadow-2xl">
+                  <span className="text-5xl animate-bounce inline-block mb-2">💥</span>
+                  <div className="inline-block rounded-full bg-coral px-3 py-1 text-xs font-black uppercase text-white tracking-wider mb-2">
+                    Obstacle Collision!
+                  </div>
+                  <h3 className="text-2xl font-black text-cream">Out of Hearts</h3>
+                  <p className="mt-1 text-xs font-bold text-coral-light/80">
+                    Nova bumped into hurdles! Review your path to avoid obstacles.
+                  </p>
+
+                  <div className="mt-5 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => resetArcadeLevel()}
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-coral font-black text-white shadow-[0_3px_0_#7f1d1d] hover:bg-coral-dark active:translate-y-0.5 transition-all text-xs"
+                    >
+                      <RotateCcw size={14} /> Retry Mission
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsArcadeMaximized(false)}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-white/10 text-xs font-bold text-cream hover:bg-white/20 transition-colors"
+                    >
+                      Exit to Code Editor
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Arcade Touch Controller & Action Deck */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+            {/* Touch Virtual D-Pad (for iPad & Mobile Gamers) */}
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] font-black uppercase text-white/40 mr-1.5">Direct Drive:</span>
+              <button
+                type="button"
+                onClick={() => handleArcadeMove("left")}
+                className="grid size-9 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-cream active:scale-95 transition-all"
+                title="Steer Left (Key: A or Left Arrow)"
+              >
+                ◀
+              </button>
+              <div className="flex flex-col gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleArcadeMove("up")}
+                  className="grid size-9 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-cream active:scale-95 transition-all"
+                  title="Steer Up (Key: W or Up Arrow)"
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleArcadeMove("down")}
+                  className="grid size-9 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-cream active:scale-95 transition-all"
+                  title="Steer Down (Key: S or Down Arrow)"
+                >
+                  ▼
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleArcadeMove("right")}
+                className="grid size-9 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-cream active:scale-95 transition-all"
+                title="Steer Right (Key: D or Right Arrow)"
+              >
+                ▶
+              </button>
+            </div>
+
+            {/* Middle Co-Op Telemetry & Hints */}
+            <div className="flex items-center gap-2 text-xs font-bold text-white/60">
+              <span className="hidden sm:inline">⌨️ Steer with Arrow Keys or W-A-S-D · Space to Jump</span>
+              {isGamepadConnected ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-black text-emerald-300 border border-emerald-400/30">
+                  <Gamepad2 size={13} className="animate-pulse" /> Phone Gamepad Connected!
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsGamepadModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-black text-mint hover:bg-white/20 transition-colors"
+                >
+                  <Gamepad2 size={13} /> Pair Phone Controller
+                </button>
+              )}
+            </div>
+
+            {/* Right Action Buttons */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playBoing();
+                  setBubble("Jump! 🦘");
+                  setBubbleVisible(true);
+                  setTimeout(() => setBubbleVisible(false), 1200);
+                }}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-rose-500 px-4 text-xs font-black text-white hover:bg-rose-400 active:scale-95 transition-all shadow-sm"
+              >
+                🦘 JUMP
+              </button>
+              <button
+                type="button"
+                onClick={runBlocks}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-500 px-5 text-xs font-black text-forest hover:bg-emerald-400 active:scale-95 transition-all shadow-sm"
+              >
+                <Play size={13} className="fill-current" /> RUN CODE <span className="kbd-badge text-[9px]">Space</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2-Player Family Phone Gamepad Pairing Modal */}
+      {isGamepadModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-md rounded-[28px] border-4 border-emerald-500/40 bg-[#0d221c] p-6 text-cream shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-9 place-items-center rounded-xl bg-emerald-500 text-forest font-black">
+                  🎮
+                </span>
+                <div>
+                  <h3 className="text-base font-black text-cream">Family Phone Controller</h3>
+                  <p className="text-[11px] font-bold text-mint">Two-Player Co-Op & Parental Remote</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsGamepadModalOpen(false)}
+                className="rounded-full p-1 text-white/50 hover:bg-white/10 hover:text-white transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="rounded-2xl bg-black/40 border border-white/10 p-4 text-center">
+                <p className="text-xs font-bold text-cream/70 mb-2">
+                  Open this link on any smartphone or tablet browser:
+                </p>
+                <div className="flex items-center gap-2 bg-white/10 p-2 rounded-xl">
+                  <input
+                    type="text"
+                    readOnly
+                    value={`${typeof window !== "undefined" ? window.location.origin : ""}/gamepad/${currentRoomSlug}`}
+                    className="flex-1 bg-transparent text-xs font-mono text-mint select-all outline-none truncate"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playPop();
+                      navigator.clipboard?.writeText(
+                        `${window.location.origin}/gamepad/${currentRoomSlug}`
+                      );
+                      setCopiedGamepadUrl(true);
+                      setTimeout(() => setCopiedGamepadUrl(false), 2500);
+                    }}
+                    className="inline-flex items-center gap-1 bg-emerald-500 text-forest font-black px-3 py-1.5 rounded-lg text-xs hover:bg-emerald-400 transition-colors"
+                  >
+                    {copiedGamepadUrl ? <Check size={12} /> : <Copy size={12} />}
+                    {copiedGamepadUrl ? "Copied!" : "Copy"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                  <p className="text-butter font-black">🕹️ Virtual D-Pad</p>
+                  <p className="text-[10px] text-cream/60 mt-1">Steer Nova up, down, left, right in real time.</p>
+                </div>
+                <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                  <p className="text-rose-400 font-black">🎉 Cheer & Turbo</p>
+                  <p className="text-[10px] text-cream/60 mt-1">Cheer on your kid's code or speed up runs!</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+                <span className="flex items-center gap-1.5 text-cream/70">
+                  <span className={`size-2.5 rounded-full ${isGamepadConnected ? "bg-emerald-400 animate-ping" : "bg-white/30"}`} />
+                  {isGamepadConnected ? "Phone Gamepad Connected!" : "Waiting for phone connection..."}
+                </span>
+                <Link
+                  to={`/gamepad/${currentRoomSlug}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1 text-mint font-black hover:underline"
+                >
+                  Test Here <ExternalLink size={12} />
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -1194,6 +2069,25 @@ export default function Msimbo() {
         onSuccess={(room) => {
           setActiveRoom(room);
           setLogText(`Welcome to your secret room! Saved as ${room.roomSlug}`);
+        }}
+      />
+
+      {/* Tangible AR Code Scanner Modal */}
+      <ArScannerModal
+        isOpen={isArScannerOpen}
+        onClose={() => setIsArScannerOpen(false)}
+        onImportBlocks={handleImportArBlocks}
+      />
+
+      {/* Storybook Quest Comic Cutscene Modal */}
+      <StoryQuestModal
+        isOpen={isStoryQuestOpen}
+        quest={STORY_QUESTS[mission.id] || STORY_QUESTS[1]}
+        language={language}
+        onClose={() => setIsStoryQuestOpen(false)}
+        onStartMission={() => {
+          setIsStoryQuestOpen(false);
+          runBlocks();
         }}
       />
     </section>

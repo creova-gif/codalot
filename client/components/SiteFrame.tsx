@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { ActiveRoomState, getActiveRoom, subscribeRoom } from "@/lib/roomSession";
 import { isSoundMuted, toggleSoundMuted } from "@/lib/soundFx";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
+import { OfflineBanner } from "@/components/OfflineBanner";
 
 const navigation = [
   { label: "Explore", to: "/learn" },
@@ -281,6 +282,7 @@ export default function SiteFrame() {
         <Outlet />
       </main>
       <SiteFooter />
+      <OfflineBanner />
     </div>
   );
 }

@@ -96,3 +96,95 @@ export interface ParentFeedResponse {
   dinnerTalkingPoint: string; // e.g. "Ask Leo how Nova danced to the sunflower song today!"
   mealtimeCards?: MealtimeCard[];
 }
+
+// ==========================================
+// 5. Family Game Night: Mobile Gamepad Remote
+// ==========================================
+
+export type GamepadActionType = "up" | "down" | "left" | "right" | "jump" | "cheer" | "turbo";
+
+export interface GamepadActionRequest {
+  action: GamepadActionType;
+  sender?: string;
+  timestamp?: number;
+}
+
+export interface GamepadEvent {
+  id: string;
+  action: GamepadActionType;
+  sender: string;
+  timestamp: number;
+}
+
+export interface GamepadPollResponse {
+  events: GamepadEvent[];
+  activeConnections?: number;
+}
+
+// ==========================================
+// 6. Parent Cheer Stamps (Encouragement Bridge)
+// ==========================================
+
+export interface CheerStamp {
+  id: string;
+  emoji: string;
+  label: string;
+  message: string;
+  senderName: string;
+  createdAt: string;
+}
+
+export interface SendCheerRequest {
+  emoji: string;
+  label: string;
+  message: string;
+  senderName?: string;
+}
+
+export interface CheerStampResponse {
+  cheers: CheerStamp[];
+}
+
+// ==========================================
+// 7. Real-Time Co-Op Plaza & Room Sync
+// ==========================================
+
+export type RoomActionVerb =
+  | "voxel_place"
+  | "voxel_remove"
+  | "avatar_step"
+  | "player_join"
+  | "player_leave"
+  | "chat_bubble";
+
+export interface PeerPlayer {
+  id: string;
+  name: string;
+  skin: string;
+  x: number;
+  y: number;
+  z: number;
+  chatBubble?: string;
+  lastActive: number;
+}
+
+export interface RoomActionPayload {
+  verb: RoomActionVerb;
+  senderId: string;
+  senderName: string;
+  skin?: string;
+  x?: number;
+  y?: number;
+  z?: number;
+  voxelType?: string;
+  chat?: string;
+  rev?: number;
+  timestamp?: number;
+}
+
+export interface RoomActionResponse {
+  success: boolean;
+  actionId: string;
+  rev: number;
+  activePeersCount: number;
+}

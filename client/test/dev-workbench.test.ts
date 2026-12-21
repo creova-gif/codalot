@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 import * as Blockly from "blockly";
 import "blockly/blocks";
 import { pythonGenerator } from "blockly/python";

@@ -14,6 +14,12 @@ import {
   Sunset,
 } from "lucide-react";
 import { playCoin, playPop, playSnap, playVictory } from "@/lib/soundFx";
+import {
+  AvatarMood,
+  getAvatarMoodTransform,
+  resolveAvatarMood,
+} from "@/lib/avatarMoods";
+import { VoxelConfetti } from "./VoxelConfetti";
 
 export interface CoPilotItem {
   id: string;
@@ -23,12 +29,27 @@ export interface CoPilotItem {
   collected?: boolean;
 }
 
-interface VoxelWorldProps {
+export interface PeerAvatar {
+  id: string;
+  name?: string;
+  skin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket" | string;
+  x?: number;
+  y?: number;
+  z?: number;
+  position?: [number, number, number];
+  chatBubble?: string;
+}
+
+export interface VoxelWorldProps {
   spritePosition: { left: number; top: number };
   bubble: string;
   bubbleVisible: boolean;
   emoji?: string;
   coPilotItems?: CoPilotItem[];
+  characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket";
+  peers?: PeerAvatar[];
+  isVictory?: boolean;
+  mood?: AvatarMood;
 }
 
 function VoxelStar({ position, collected }: { position: [number, number, number]; collected?: boolean }) {
@@ -79,23 +100,65 @@ function VoxelFlag({ position }: { position: [number, number, number] }) {
 }
 
 /**
- * Procedural Voxel Character representing Nova / Kid Avatar
+ * Procedural Voxel Character representing Nova / Kid Avatar or Plaza Peer
  */
 function VoxelCharacter({
   position,
   bubble,
   bubbleVisible,
   emoji,
+  characterSkin,
   isRestTime,
+  isPeer,
+  nameTag,
+  mood,
+  isVictory,
 }: {
   position: [number, number, number];
-  bubble: string;
-  bubbleVisible: boolean;
+  bubble?: string;
+  bubbleVisible?: boolean;
   emoji?: string;
+  characterSkin?: "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket" | string;
   isRestTime?: boolean;
+  isPeer?: boolean;
+  nameTag?: string;
+  mood?: AvatarMood;
+  isVictory?: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const targetPos = useRef(new THREE.Vector3(...position));
+
+  // Determine skin colors safely
+  const validSkins: Array<"tiger" | "bajaj" | "giraffe" | "elephant" | "rocket"> = [
+    "tiger",
+    "bajaj",
+    "giraffe",
+    "elephant",
+    "rocket",
+  ];
+  const rawSkin =
+    characterSkin ||
+    (emoji === "🚌"
+      ? "bajaj"
+      : emoji === "🦒"
+      ? "giraffe"
+      : emoji === "🐘"
+      ? "elephant"
+      : emoji === "🚀"
+      ? "rocket"
+      : "tiger");
+
+  const skin = validSkins.includes(rawSkin as any)
+    ? (rawSkin as "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket")
+    : "tiger";
+
+  const colors = {
+    tiger: { body: "#E87A38", head: "#F28E2B", accent: "#FFF1D0", ears: "#C45C26" },
+    bajaj: { body: "#F1C40F", head: "#F39C12", accent: "#2C3E50", ears: "#E67E22" },
+    giraffe: { body: "#F5B041", head: "#F39C12", accent: "#FDEBD0", ears: "#B9770E" },
+    elephant: { body: "#7F8C8D", head: "#95A5A6", accent: "#BDC3C7", ears: "#566573" },
+    rocket: { body: "#E74C3C", head: "#ECF0F1", accent: "#3498DB", ears: "#C0392B" },
+  }[skin];
 
   // Update target position when prop changes
   targetPos.current.set(position[0], position[1], position[2]);
@@ -103,6 +166,25 @@ function VoxelCharacter({
   useFrame((state) => {
     if (!groupRef.current) return;
     const t = state.clock.getElapsedTime();
+
+    // Check distance to target to determine if avatar is actively moving
+    const dx = targetPos.current.x - groupRef.current.position.x;
+    const dz = targetPos.current.z - groupRef.current.position.z;
+    const isMoving = dx * dx + dz * dz > 0.005;
+
+    // Resolve living avatar mood
+    const activeMood: AvatarMood =
+      mood ||
+      resolveAvatarMood({
+        isVictory,
+        isMoving,
+        hasSpeechBubble: Boolean(bubbleVisible && bubble),
+        isRestTime,
+      });
+
+    // Compute animated mood transforms (breathing scale pulse, run wiggle, think tilt, spin/jump)
+    const animTime = isRestTime ? t * 0.6 : t;
+    const transform = getAvatarMoodTransform(activeMood, animTime);
 
     // Smooth interpolation towards target position (lerp)
     groupRef.current.position.x = THREE.MathUtils.lerp(
@@ -115,13 +197,19 @@ function VoxelCharacter({
       targetPos.current.z,
       0.15
     );
+    groupRef.current.position.y = (targetPos.current.y || 0) + transform.position[1];
 
-    // Cute idle breathing / hopping bounce (calmer if rest time)
-    const bounce = isRestTime ? Math.abs(Math.sin(t * 1.5)) * 0.05 : Math.abs(Math.sin(t * 4)) * 0.15;
-    groupRef.current.position.y = bounce;
+    // Rotational transform (running wiggle, thinking tilt, celebratory spin)
+    groupRef.current.rotation.x = transform.rotation[0];
+    groupRef.current.rotation.y = transform.rotation[1];
+    groupRef.current.rotation.z = transform.rotation[2];
 
-    // Slight gentle tilt when hopping
-    groupRef.current.rotation.y = Math.sin(t * 2) * 0.1;
+    // Scale pulse (breathing expand/contract, celebratory squash and stretch)
+    groupRef.current.scale.set(
+      transform.scale[0],
+      transform.scale[1],
+      transform.scale[2]
+    );
   });
 
   return (
@@ -129,19 +217,19 @@ function VoxelCharacter({
       {/* Voxel Body */}
       <mesh position={[0, 0.45, 0]} castShadow>
         <boxGeometry args={[0.7, 0.6, 0.6]} />
-        <meshStandardMaterial color="#E87A38" roughness={0.4} /> {/* Orange / Tiger */}
+        <meshStandardMaterial color={colors.body} roughness={0.4} />
       </mesh>
 
       {/* Voxel Head */}
       <mesh position={[0, 0.95, 0.1]} castShadow>
         <boxGeometry args={[0.65, 0.55, 0.55]} />
-        <meshStandardMaterial color="#F28E2B" roughness={0.4} />
+        <meshStandardMaterial color={colors.head} roughness={0.4} />
       </mesh>
 
       {/* Voxel Snout / Nose */}
       <mesh position={[0, 0.85, 0.4]}>
         <boxGeometry args={[0.3, 0.22, 0.2]} />
-        <meshStandardMaterial color="#FFF1D0" roughness={0.3} />
+        <meshStandardMaterial color={colors.accent} roughness={0.3} />
       </mesh>
       <mesh position={[0, 0.92, 0.5]}>
         <boxGeometry args={[0.1, 0.08, 0.05]} />
@@ -158,50 +246,83 @@ function VoxelCharacter({
         <meshStandardMaterial color="#19352D" />
       </mesh>
 
-      {/* Voxel Ears */}
+      {/* Voxel Ears / Fins / Details */}
       <mesh position={[-0.24, 1.3, 0.05]}>
         <boxGeometry args={[0.18, 0.22, 0.12]} />
-        <meshStandardMaterial color="#C45C26" />
+        <meshStandardMaterial color={colors.ears} />
       </mesh>
       <mesh position={[0.24, 1.3, 0.05]}>
         <boxGeometry args={[0.18, 0.22, 0.12]} />
-        <meshStandardMaterial color="#C45C26" />
+        <meshStandardMaterial color={colors.ears} />
       </mesh>
 
       {/* Paws */}
       <mesh position={[-0.25, 0.1, 0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
       <mesh position={[0.25, 0.1, 0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
       <mesh position={[-0.25, 0.1, -0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
       <mesh position={[0.25, 0.1, -0.2]}>
         <boxGeometry args={[0.2, 0.2, 0.25]} />
-        <meshStandardMaterial color="#FFF1D0" />
+        <meshStandardMaterial color={colors.accent} />
       </mesh>
 
       {/* Tail */}
       <mesh position={[0, 0.6, -0.38]} rotation={[-0.4, 0, 0]}>
         <boxGeometry args={[0.14, 0.14, 0.35]} />
-        <meshStandardMaterial color="#C45C26" />
+        <meshStandardMaterial color={colors.ears} />
       </mesh>
 
-      {/* Floating 3D Speech Bubble */}
-      {(bubbleVisible && bubble) || isRestTime ? (
+      {/* Floating 3D Speech Bubble and Name Tag */}
+      {(bubbleVisible && bubble) || isRestTime || (isPeer && nameTag) ? (
         <Html position={[0, 1.7, 0]} center distanceFactor={8}>
-          <div className="pointer-events-none select-none rounded-2xl border-2 border-forest bg-white px-3.5 py-1.5 text-xs font-black text-forest shadow-lg whitespace-nowrap animate-bounce">
-            <span className="mr-1">{isRestTime ? "🌙" : emoji || "💬"}</span>{" "}
-            {isRestTime ? "Great coding! Time to rest your eyes 🌟" : bubble}
+          <div className="pointer-events-none select-none flex flex-col items-center">
+            {isPeer && nameTag && (
+              <span className="rounded-full bg-forest/85 px-2 py-0.5 text-[9px] font-bold text-cream mb-0.5 shadow-sm whitespace-nowrap">
+                {nameTag}
+              </span>
+            )}
+            {((bubbleVisible && bubble) || isRestTime) && (
+              <div className="rounded-2xl border-2 border-forest bg-white px-3.5 py-1.5 text-xs font-black text-forest shadow-lg whitespace-nowrap animate-bounce">
+                <span className="mr-1">{isRestTime ? "🌙" : emoji || "💬"}</span>{" "}
+                {isRestTime ? "Great coding! Time to rest your eyes 🌟" : bubble}
+              </div>
+            )}
           </div>
         </Html>
       ) : null}
     </group>
+  );
+}
+
+/**
+ * Render a multiplayer peer avatar in the 3D voxel plaza
+ */
+function VoxelPeerAvatar({ peer }: { peer: PeerAvatar }) {
+  const px = peer.position ? peer.position[0] : (peer.x ?? 0);
+  const py = peer.position ? peer.position[1] : (peer.y ?? 0);
+  const pz = peer.position ? peer.position[2] : (peer.z ?? 0);
+  const skin = peer.skin as "tiger" | "bajaj" | "giraffe" | "elephant" | "rocket" | undefined;
+  const hasChat = Boolean(peer.chatBubble && peer.chatBubble.trim().length > 0);
+
+  return (
+    <VoxelCharacter
+      key={peer.id}
+      position={[px, py, pz]}
+      bubble={peer.chatBubble || ""}
+      bubbleVisible={hasChat}
+      emoji="💬"
+      characterSkin={skin}
+      isPeer={true}
+      nameTag={peer.name}
+    />
   );
 }
 
@@ -299,6 +420,10 @@ export function VoxelWorld({
   bubbleVisible,
   emoji,
   coPilotItems,
+  characterSkin,
+  peers,
+  isVictory,
+  mood,
 }: VoxelWorldProps) {
   // Map 2D pixel coordinates (left: 8..250, top: 8..120) to 3D world coords
   const x3d = (spritePosition.left - 120) / 32;
@@ -311,6 +436,13 @@ export function VoxelWorld({
   const [vrTimerSeconds, setVrTimerSeconds] = useState(0);
   const [isRestNoticeVisible, setIsRestNoticeVisible] = useState(false);
   const [webXrAvailable, setWebXrAvailable] = useState(false);
+  const [manualCelebration, setManualCelebration] = useState(false);
+
+  // Victory celebration state (detected from victory prop, celebration bubbles, or manual HUD toggle)
+  const isVictoryFromBubble = Boolean(
+    bubble && (bubble.includes("VICTORY") || bubble.includes("🎉") || bubble.includes("🏆"))
+  );
+  const isVictoryActive = Boolean(isVictory || isVictoryFromBubble || manualCelebration);
 
   const orientationRef = useRef<{ beta: number; gamma: number }>({ beta: 45, gamma: 0 });
   const orbitRef = useRef<any>(null);
@@ -439,6 +571,18 @@ export function VoxelWorld({
           >
             <RotateCcw size={12} />
           </button>
+
+          <button
+            type="button"
+            onClick={() => setManualCelebration((cur) => !cur)}
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg transition-colors ${
+              isVictoryActive ? "bg-butter text-forest shadow-sm" : "text-white/80 hover:text-white"
+            }`}
+            title="Trigger 3D Voxel Confetti Cannon"
+          >
+            <Sparkles size={12} className={isVictoryActive ? "animate-spin text-coral" : ""} />
+            <span>{isVictoryActive ? "Celebration! 🎉" : "Confetti"}</span>
+          </button>
         </div>
 
         {/* 15-Minute Safety Bell Badge */}
@@ -505,14 +649,29 @@ export function VoxelWorld({
             <VoxelPlant position={[-2.5, 0, 2.2]} />
             <VoxelPlant position={[2.5, 0, 2.4]} />
 
-            {/* Animated Voxel Character */}
+            {/* Animated Living Voxel Character with Dynamic Moods */}
             <VoxelCharacter
               position={[x3d, 0, z3d]}
               bubble={bubble}
               bubbleVisible={bubbleVisible}
               emoji={emoji}
+              characterSkin={characterSkin}
               isRestTime={timerMinutes >= 15}
+              isVictory={isVictoryActive}
+              mood={mood}
             />
+
+            {/* 3D Voxel Confetti Cannon Burst on Mission Victory */}
+            <VoxelConfetti
+              active={isVictoryActive}
+              origin={[x3d, 1.2, z3d]}
+              count={70}
+            />
+
+            {/* Multiplayer Co-Op Plaza Peer Avatars */}
+            {peers?.map((peer) => (
+              <VoxelPeerAvatar key={peer.id} peer={peer} />
+            ))}
 
             {/* Co-Pilot Interactive Level Architect Items */}
             {coPilotItems?.map((item) => {
@@ -572,8 +731,20 @@ export function VoxelWorld({
                 bubble={bubble}
                 bubbleVisible={bubbleVisible}
                 emoji={emoji}
+                characterSkin={characterSkin}
                 isRestTime={timerMinutes >= 15}
+                isVictory={isVictoryActive}
+                mood={mood}
               />
+              <VoxelConfetti
+                active={isVictoryActive}
+                origin={[x3d, 1.2, z3d]}
+                count={50}
+              />
+              {/* Multiplayer Co-Op Plaza Peer Avatars (Stereo View) */}
+              {peers?.map((peer) => (
+                <VoxelPeerAvatar key={peer.id} peer={peer} />
+              ))}
               {coPilotItems?.map((item) => {
                 const ix = ((20 + item.x * 40) - 120) / 32;
                 const iz = ((20 + item.y * 30) - 70) / 32;

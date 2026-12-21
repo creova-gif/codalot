@@ -15,6 +15,7 @@ import {
   Lock,
   LockOpen,
   Mail,
+  Printer,
   RefreshCw,
   Settings2,
   Share2,
@@ -24,8 +25,13 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Gamepad2,
+  Send,
+  ExternalLink,
+  X,
+  HelpCircle,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ParentFeedResponse } from "@shared/api";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
@@ -36,6 +42,13 @@ import {
 } from "@/lib/roomSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { MilestoneCertificateModal } from "@/components/MilestoneCertificateModal";
+import { ExplorerCertificate } from "@/components/ExplorerCertificate";
+import {
+  generateParentGateChallenge,
+  verifyParentGateAnswer,
+  mapParentFeedData,
+  MathChallenge,
+} from "@/lib/parentBridge";
 import {
   isSoundMuted,
   playBoing,
@@ -45,18 +58,12 @@ import {
   setSoundMuted,
 } from "@/lib/soundFx";
 
-function generateMathChallenge() {
-  const isMult = Math.random() > 0.35;
-  if (isMult) {
-    const num1 = Math.floor(6 + Math.random() * 8); // 6 to 13
-    const num2 = Math.floor(3 + Math.random() * 7); // 3 to 9
-    return { num1, num2, op: "×", answer: num1 * num2 };
-  } else {
-    const num1 = Math.floor(24 + Math.random() * 45); // 24 to 68
-    const num2 = Math.floor(17 + Math.random() * 32); // 17 to 48
-    return { num1, num2, op: "+", answer: num1 + num2 };
-  }
-}
+export {
+  generateParentGateChallenge,
+  verifyParentGateAnswer,
+  mapParentFeedData,
+  type MathChallenge,
+};
 
 function CodeIcon({ className }: { className?: string }) {
   return <span className={`font-mono text-sm font-black ${className ?? ""}`}>{"</>"}</span>;
@@ -64,13 +71,16 @@ function CodeIcon({ className }: { className?: string }) {
 
 export default function Parents() {
   // Adult Gate State (Dynamic Arithmetic Challenge)
+  // Guards sensitive parent settings and certificate / export access to preserve Zero-PII COPPA standards
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return sessionStorage.getItem("littleminds_parent_gate_unlocked") === "true";
   });
-  const [challenge, setChallenge] = useState(generateMathChallenge);
+  const [challenge, setChallenge] = useState<MathChallenge>(generateParentGateChallenge);
   const [gateInput, setGateInput] = useState("");
   const [gateError, setGateError] = useState<string | null>(null);
+  const [isGateModalOpen, setIsGateModalOpen] = useState(false);
+  const [pendingGateAction, setPendingGateAction] = useState<"settings" | "certificate" | null>(null);
 
   // Active Kid Room & Feed Data State
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(() => getActiveRoom());
@@ -79,32 +89,85 @@ export default function Parents() {
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
+  const [isExplorerCertOpen, setIsExplorerCertOpen] = useState(false);
 
   // UI Tabs & Controls State
-  const [activeTab, setActiveTab] = useState<"overview" | "activity" | "creations" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "coplay" | "creations" | "settings">("overview");
   const [selectedMealCategory, setSelectedMealCategory] = useState<"dinner" | "bedtime" | "car-ride">("dinner");
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(!isSoundMuted());
   const [swahiliAudio, setSwahiliAudio] = useState(true);
   const [digestEmail, setDigestEmail] = useState(true);
 
+  // Parent Cheer Stamp State
+  const [cheerEmoji, setCheerEmoji] = useState("🌟");
+  const [cheerMessage, setCheerMessage] = useState("Super proud of your coding today!");
+  const [cheerAuthor, setCheerAuthor] = useState("Mom & Dad");
+  const [isSendingCheer, setIsSendingCheer] = useState(false);
+  const [cheerSentSuccess, setCheerSentSuccess] = useState(false);
+  const [copiedGamepadLink, setCopiedGamepadLink] = useState(false);
+
+  const targetRoomSlug = feedData?.roomSlug || activeRoom?.roomSlug || "guest-studio";
+
+  // Map view model from real parent feed and active room state
+  const viewModel = mapParentFeedData(feedData, activeRoom);
+
+  const handleSendCheer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cheerMessage.trim()) return;
+    setIsSendingCheer(true);
+    try {
+      const res = await fetch(`/api/room/${targetRoomSlug}/cheer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          emoji: cheerEmoji,
+          label: "Parent Cheer",
+          message: cheerMessage.trim(),
+          senderName: cheerAuthor.trim() || "Mom & Dad",
+        }),
+      });
+      if (res.ok) {
+        playVictory();
+        setCheerSentSuccess(true);
+        setTimeout(() => setCheerSentSuccess(false), 4000);
+      } else {
+        playBoing();
+      }
+    } catch {
+      playBoing();
+    } finally {
+      setIsSendingCheer(false);
+    }
+  };
+
   // Refresh math challenge
   const nextChallenge = () => {
     playSnap();
-    setChallenge(generateMathChallenge());
+    setChallenge(generateParentGateChallenge());
     setGateInput("");
     setGateError(null);
   };
 
-  // Verify adult challenge
+  // Verify adult arithmetic challenge
   const handleVerifyGate = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = parseInt(gateInput.trim(), 10);
-    if (parsed === challenge.answer) {
+    if (verifyParentGateAnswer(challenge, gateInput)) {
       playVictory();
       setIsUnlocked(true);
-      sessionStorage.setItem("littleminds_parent_gate_unlocked", "true");
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("littleminds_parent_gate_unlocked", "true");
+      }
       setGateError(null);
+      setIsGateModalOpen(false);
+
+      // Execute pending action after successful verification
+      if (pendingGateAction === "settings") {
+        setActiveTab("settings");
+      } else if (pendingGateAction === "certificate") {
+        setIsExplorerCertOpen(true);
+      }
+      setPendingGateAction(null);
     } else {
       playBoing();
       setGateError("Oops, not quite! Try this new one.");
@@ -115,11 +178,37 @@ export default function Parents() {
   const handleLockGate = () => {
     playSnap();
     setIsUnlocked(false);
-    sessionStorage.removeItem("littleminds_parent_gate_unlocked");
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("littleminds_parent_gate_unlocked");
+    }
     nextChallenge();
+    if (activeTab === "settings") {
+      setActiveTab("overview");
+    }
   };
 
-  // Fetch Parent Feed from server
+  // Guarded actions handler
+  const handleTabClick = (tabId: typeof activeTab) => {
+    playSnap();
+    if (tabId === "settings" && !isUnlocked) {
+      setPendingGateAction("settings");
+      setIsGateModalOpen(true);
+      return;
+    }
+    setActiveTab(tabId);
+  };
+
+  const handleOpenExplorerCertificate = () => {
+    if (!isUnlocked) {
+      setPendingGateAction("certificate");
+      setIsGateModalOpen(true);
+      return;
+    }
+    playPop();
+    setIsExplorerCertOpen(true);
+  };
+
+  // Fetch real parent feed from server whenever active room is present
   const fetchFeed = async (room: ActiveRoomState) => {
     setLoadingFeed(true);
     try {
@@ -131,17 +220,17 @@ export default function Parents() {
         setFeedData(data);
       }
     } catch {
-      // Graceful fallback to demo or cached
+      // Graceful fallback to cached or room defaults
     } finally {
       setLoadingFeed(false);
     }
   };
 
   useEffect(() => {
-    if (activeRoom && isUnlocked) {
+    if (activeRoom) {
       fetchFeed(activeRoom);
     }
-  }, [activeRoom, isUnlocked]);
+  }, [activeRoom]);
 
   const handleRoomSuccess = (room: ActiveRoomState) => {
     setActiveRoom(room);
@@ -149,6 +238,10 @@ export default function Parents() {
   };
 
   const handleDisconnectRoom = () => {
+    if (!isUnlocked) {
+      setIsGateModalOpen(true);
+      return;
+    }
     logoutRoom();
     setActiveRoom(null);
     setFeedData(null);
@@ -167,6 +260,10 @@ export default function Parents() {
 
   const handleGenerateShare = async (projectId: string) => {
     if (!activeRoom) return;
+    if (!isUnlocked) {
+      setIsGateModalOpen(true);
+      return;
+    }
     playPop();
     try {
       const res = await fetch(`/api/projects/${projectId}/share`, {
@@ -179,119 +276,12 @@ export default function Parents() {
     } catch {}
   };
 
-  const handleDownloadReport = () => {
-    setIsCertModalOpen(true);
-  };
-
-  // Find kid avatar icon emoji if known
-  const kidIconObj = PASSCODE_ICONS.find((i) => i.id === (feedData?.kidAvatar || activeRoom?.avatar));
-  const kidAvatarEmoji = kidIconObj ? kidIconObj.emoji : "🐯";
-
-  // ----------------------------------------------------
-  // GROWN-UP VERIFICATION GATE (Kid-Proof Arithmetic Lock)
-  // ----------------------------------------------------
-  if (!isUnlocked) {
-    return (
-      <div className="flex min-h-[82vh] items-center justify-center bg-[#F7F6EE] px-4 py-12 sm:px-6">
-        <div className="w-full max-w-md rounded-[32px] border-4 border-forest bg-[#FFFDF7] p-7 shadow-2xl sm:p-9">
-          <div className="text-center">
-            <span className="inline-grid size-16 place-items-center rounded-2xl bg-forest text-cream shadow-md">
-              <Lock className="size-8 text-butter" />
-            </span>
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-butter/40 px-3 py-1 text-xs font-black text-forest">
-              <ShieldCheck className="size-4 text-forest" /> Grown-ups Only · Eneo la Wazazi
-            </div>
-            <h1 className="mt-3 text-2xl font-black tracking-[-0.05em] text-forest sm:text-3xl">
-              Adult Verification
-            </h1>
-            <p className="mt-2 text-xs font-semibold leading-relaxed text-forest/65 sm:text-sm">
-              To keep little minds safe and protect your child’s learning room, please solve this quick puzzle:
-            </p>
-          </div>
-
-          <form onSubmit={handleVerifyGate} className="mt-6 space-y-4">
-            <div className="rounded-2xl border-2 border-forest/15 bg-cream/70 p-4 text-center">
-              <p className="text-xs font-black uppercase tracking-wider text-berry">Math Challenge</p>
-              <div className="mt-2 flex items-center justify-center gap-3 text-3xl font-black text-forest">
-                <span className="rounded-xl bg-forest/5 px-3 py-1 font-mono">{challenge.num1}</span>
-                <span className="text-berry">{challenge.op}</span>
-                <span className="rounded-xl bg-forest/5 px-3 py-1 font-mono">{challenge.num2}</span>
-                <span className="text-forest/40">=</span>
-                <span className="text-forest">?</span>
-              </div>
-            </div>
-
-            {gateError && (
-              <p className="rounded-xl bg-coral/15 px-3 py-2 text-center text-xs font-black text-coral">
-                {gateError}
-              </p>
-            )}
-
-            <div>
-              <label htmlFor="gate-answer" className="block text-xs font-black uppercase tracking-wider text-forest/70">
-                Your Answer
-              </label>
-              <input
-                id="gate-answer"
-                type="number"
-                autoFocus
-                value={gateInput}
-                onChange={(e) => setGateInput(e.target.value)}
-                placeholder="Enter result..."
-                className="mt-1 w-full rounded-xl border-2 border-forest/20 bg-white px-4 py-3 text-center text-xl font-black text-forest placeholder:text-forest/30 focus:border-forest focus:outline-none"
-              />
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={nextChallenge}
-                className="inline-flex h-12 items-center justify-center rounded-xl border-2 border-forest/20 px-3 text-forest transition-colors hover:bg-forest/5"
-                title="Try another challenge"
-              >
-                <RefreshCw className="size-4" />
-              </button>
-              <button
-                type="submit"
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-forest text-sm font-black text-cream shadow-[0_4px_0_#0c241e] transition-transform hover:-translate-y-0.5"
-              >
-                <LockOpen className="size-4 text-mint" /> Unlock Grown-up Corner
-              </button>
-            </div>
-          </form>
-
-          <div className="mt-6 border-t border-forest/10 pt-4 text-center">
-            <Link
-              to="/msimbo"
-              className="inline-flex items-center gap-1.5 text-xs font-black text-berry transition-colors hover:underline"
-            >
-              ← Back to Kid Playground
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ----------------------------------------------------
-  // UNLOCKED GROWN-UP DASHBOARD
-  // ----------------------------------------------------
   const displayTitle = activeRoom
-    ? `${kidAvatarEmoji} ${activeRoom.roomSlug}`
+    ? `${viewModel.kidAvatarEmoji} ${viewModel.roomSlug}`
     : "Riley’s Creative Journey";
 
-  const totalMissions =
-    feedData?.totalMissionsCompleted ?? (activeRoom ? activeRoom.completedMissions.length : 4);
-  const totalStars =
-    feedData?.totalStars ?? (activeRoom ? activeRoom.stars : 86);
-  const concepts = feedData?.conceptsMastered ?? ["Sequencing", "Loops", "Variables & State"];
-  const creations = feedData?.recentCreations ?? [
-    { id: "demo-1", title: "Meet the Code Crew", date: "Today" },
-    { id: "demo-2", title: "Pet Parade Loop Blueprint", date: "Yesterday" },
-  ];
-
   return (
-    <div className="bg-[#F7F6EE] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+    <div className="bg-[#F7F6EE] px-4 py-7 sm:px-6 lg:px-8 lg:py-10 min-h-screen">
       <div className="mx-auto max-w-[1240px]">
         {/* Top Header */}
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -300,6 +290,24 @@ export default function Parents() {
               <p className="text-xs font-black uppercase tracking-[0.15em] text-berry">Grown-up corner</p>
               <span className="inline-flex items-center gap-1 rounded-full bg-mint/40 px-2 py-0.5 text-[10px] font-black text-forest">
                 <ShieldCheck className="size-3 text-forest" /> Zero PII · Kid Safe
+              </span>
+              <span
+                data-testid="parent-gate-status"
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black ${
+                  isUnlocked
+                    ? "bg-mint text-forest"
+                    : "bg-amber-100 text-amber-900 border border-amber-300"
+                }`}
+              >
+                {isUnlocked ? (
+                  <>
+                    <LockOpen className="size-3 text-forest" /> Gate Unlocked
+                  </>
+                ) : (
+                  <>
+                    <Lock className="size-3 text-amber-700" /> Gate Locked (COPPA)
+                  </>
+                )}
               </span>
             </div>
             <h1 className="mt-2 text-3xl font-black tracking-[-0.06em] text-forest sm:text-4xl">
@@ -311,6 +319,16 @@ export default function Parents() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Explorer Certificate Print Button */}
+            <button
+              type="button"
+              data-testid="open-certificate-button"
+              onClick={handleOpenExplorerCertificate}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-[0_4px_0_#0c241e] transition-transform hover:-translate-y-0.5"
+            >
+              <Printer className="size-4 text-mint" /> Print Certificate 🖨️
+            </button>
+
             {activeRoom ? (
               <>
                 <span className="inline-flex items-center gap-2 rounded-full bg-mint px-3 py-2 text-xs font-black text-forest">
@@ -329,20 +347,37 @@ export default function Parents() {
               <button
                 type="button"
                 onClick={() => setIsPasscodeModalOpen(true)}
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-forest px-4 text-sm font-black text-cream shadow-[0_4px_0_#0c241e] transition-transform hover:-translate-y-0.5"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border-2 border-forest/20 bg-white px-4 text-xs font-black text-forest shadow-sm transition-transform hover:-translate-y-0.5"
               >
-                <KeyRound className="size-4 text-butter" /> Connect Kid Room
+                <KeyRound className="size-4 text-berry" /> Connect Kid Room
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleLockGate}
-              className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-forest/15 bg-white px-3 text-xs font-black text-forest/70 transition-colors hover:bg-forest/5 hover:text-forest"
-              title="Lock dashboard"
-            >
-              <Lock className="size-3.5" /> Lock Gate
-            </button>
+            {/* Lock / Unlock Toggle Button */}
+            {isUnlocked ? (
+              <button
+                type="button"
+                data-testid="lock-gate-button"
+                onClick={handleLockGate}
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-forest/15 bg-white px-3 text-xs font-black text-forest/70 transition-colors hover:bg-forest/5 hover:text-forest"
+                title="Lock parent controls and export"
+              >
+                <Lock className="size-3.5" /> Lock Gate
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="unlock-gate-button"
+                onClick={() => {
+                  setPendingGateAction(null);
+                  setIsGateModalOpen(true);
+                }}
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 px-3 text-xs font-black text-amber-900 transition-colors hover:bg-amber-100"
+                title="Solve arithmetic challenge to unlock settings and exports"
+              >
+                <LockOpen className="size-3.5 text-amber-700" /> Unlock Adult Gate
+              </button>
+            )}
           </div>
         </div>
 
@@ -368,7 +403,9 @@ export default function Parents() {
                   setSelectedMealCategory("dinner");
                 }}
                 className={`rounded-lg px-3 py-1.5 transition-colors ${
-                  selectedMealCategory === "dinner" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                  selectedMealCategory === "dinner"
+                    ? "bg-white text-forest shadow-sm"
+                    : "text-forest/60 hover:text-forest"
                 }`}
               >
                 🥞 Dinner Talk
@@ -380,7 +417,9 @@ export default function Parents() {
                   setSelectedMealCategory("bedtime");
                 }}
                 className={`rounded-lg px-3 py-1.5 transition-colors ${
-                  selectedMealCategory === "bedtime" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                  selectedMealCategory === "bedtime"
+                    ? "bg-white text-forest shadow-sm"
+                    : "text-forest/60 hover:text-forest"
                 }`}
               >
                 🌙 Bedtime Clue
@@ -392,7 +431,9 @@ export default function Parents() {
                   setSelectedMealCategory("car-ride");
                 }}
                 className={`rounded-lg px-3 py-1.5 transition-colors ${
-                  selectedMealCategory === "car-ride" ? "bg-white text-forest shadow-sm" : "text-forest/60 hover:text-forest"
+                  selectedMealCategory === "car-ride"
+                    ? "bg-white text-forest shadow-sm"
+                    : "text-forest/60 hover:text-forest"
                 }`}
               >
                 🚦 Car Ride Wonder
@@ -402,31 +443,9 @@ export default function Parents() {
 
           {/* Active Card Content */}
           {(() => {
-            const fallbackCards: Record<string, { title: string; prompt: string; realWorldParallel: string; concept: string }> = {
-              dinner: {
-                title: "The Pancake Loop 🥞",
-                prompt: `Ask your kid: "If you had to write a repeat loop for making pancakes or brushing teeth, which steps repeat?"`,
-                realWorldParallel: "Loops teach algorithmic efficiency—repeating actions without rewriting instructions every single time.",
-                concept: "Loops & Sequencing",
-              },
-              bedtime: {
-                title: "Nova's Bedtime Clue 🌙",
-                prompt: `Ask your kid: "When Nova didn't move the way you expected, how did you find the clue to fix it?"`,
-                realWorldParallel: "Debugging builds emotional resilience. An error isn't a failure—it's just a friendly clue.",
-                concept: "Systematic Debugging",
-              },
-              "car-ride": {
-                title: "Traffic Light Logic 🚦",
-                prompt: `Ask your kid: "If traffic lights were made of code, what 'if/else' rule would decide when cars can cross?"`,
-                realWorldParallel: "Conditionals help software (and drivers!) make safe choices when the environment changes.",
-                concept: "Conditionals & Decisions",
-              },
-            };
-
             const card =
-              feedData?.mealtimeCards?.find((c) => c.category === selectedMealCategory) ||
-              fallbackCards[selectedMealCategory] ||
-              fallbackCards.dinner;
+              viewModel.mealtimeCards.find((c) => c.category === selectedMealCategory) ||
+              viewModel.mealtimeCards[0];
 
             const handleCopyPrompt = () => {
               playPop();
@@ -444,12 +463,20 @@ export default function Parents() {
                     </span>
                     <span className="text-xs font-bold text-forest/40">No technical background needed</span>
                   </div>
-                  <h4 className="mt-2 text-lg font-black text-forest">
+                  <h4
+                    data-testid="dinner-talking-point"
+                    className="mt-2 text-lg font-black text-forest leading-snug"
+                  >
                     "{card.prompt}"
                   </h4>
                   <p className="mt-2 text-xs font-semibold leading-relaxed text-forest/70">
                     💡 <strong className="text-forest">Real-World Parallel:</strong> {card.realWorldParallel}
                   </p>
+                  {feedData?.dinnerTalkingPoint && (
+                    <p className="mt-2 text-xs font-bold text-berry">
+                      ✨ Today's Mission Prompt: {feedData.dinnerTalkingPoint}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -463,10 +490,10 @@ export default function Parents() {
                   </button>
                   <button
                     type="button"
-                    onClick={handleDownloadReport}
+                    onClick={handleOpenExplorerCertificate}
                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] transition-transform hover:-translate-y-0.5"
                   >
-                    <Download className="size-4 text-mint" /> Download Milestone
+                    <Printer className="size-4 text-mint" /> Official Certificate 🖨️
                   </button>
                 </div>
               </div>
@@ -481,10 +508,11 @@ export default function Parents() {
               <div>
                 <p className="text-xs font-black uppercase tracking-[0.12em] text-cream/55">Progress Snapshot</p>
                 <p className="mt-2 text-3xl font-black tracking-[-0.06em]">
-                  {totalMissions} Missions Cleared · {totalStars} Stars ⭐
+                  <span data-testid="missions-cleared-count">{viewModel.missionsCompleted}</span> Missions Cleared ·{" "}
+                  <span data-testid="total-stars-count">{viewModel.totalStars}</span> Stars ⭐
                 </p>
                 <p className="mt-2 text-sm font-semibold text-cream/70">
-                  Active room: <span className="font-mono text-butter">{activeRoom?.roomSlug || "sample-mode"}</span>
+                  Active room: <span className="font-mono text-butter">{viewModel.roomSlug}</span>
                 </p>
               </div>
               <span className="grid size-12 place-items-center rounded-2xl bg-butter text-forest">
@@ -496,7 +524,7 @@ export default function Parents() {
             <div className="mt-5">
               <p className="text-xs font-black uppercase tracking-wider text-cream/45">Concepts Mastered:</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                {concepts.map((concept) => (
+                {viewModel.conceptsMastered.map((concept) => (
                   <span
                     key={concept}
                     className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-3 py-1 text-xs font-black text-mint"
@@ -520,7 +548,7 @@ export default function Parents() {
             <div className="mt-5 h-2 rounded-full bg-forest/8">
               <div
                 className="h-full rounded-full bg-berry transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(15, totalMissions * 25))}%` }}
+                style={{ width: `${Math.min(100, Math.max(15, viewModel.missionsCompleted * 25))}%` }}
               />
             </div>
             <Link
@@ -538,25 +566,27 @@ export default function Parents() {
             <div className="flex flex-wrap gap-1 border-b border-forest/8 p-3">
               {[
                 { id: "overview", label: "Overview", icon: Eye },
+                { id: "coplay", label: "Family Game Night & Cheers", icon: HeartHandshake },
                 { id: "creations", label: "Kid Creations", icon: Share2 },
-                { id: "settings", label: "Parent Controls", icon: Settings2 },
+                { id: "settings", label: "Parent Controls", icon: Settings2, gated: true },
               ].map((tab) => {
                 const Icon = tab.icon;
+                const isTabGated = tab.gated && !isUnlocked;
                 return (
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => {
-                      playSnap();
-                      setActiveTab(tab.id as typeof activeTab);
-                    }}
+                    data-testid={`tab-${tab.id}`}
+                    onClick={() => handleTabClick(tab.id as typeof activeTab)}
                     className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-black transition-colors ${
                       activeTab === tab.id
                         ? "bg-forest text-cream"
                         : "text-forest/50 hover:bg-forest/5 hover:text-forest"
                     }`}
                   >
-                    <Icon className="size-4" /> {tab.label}
+                    <Icon className="size-4" />
+                    <span>{tab.label}</span>
+                    {isTabGated && <Lock className="size-3 text-amber-600 ml-1" />}
                   </button>
                 );
               })}
@@ -576,7 +606,7 @@ export default function Parents() {
                 </div>
 
                 <div className="mt-5 divide-y divide-forest/8">
-                  {creations.map((item) => (
+                  {viewModel.recentCreations.map((item) => (
                     <div key={item.id} className="flex items-center justify-between py-4 first:pt-0">
                       <div className="flex items-center gap-3">
                         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint text-forest font-bold">
@@ -600,10 +630,209 @@ export default function Parents() {
                     <div>
                       <p className="text-sm font-black text-forest">Growth Mindset Tip</p>
                       <p className="mt-1 text-xs font-bold leading-5 text-forest/60">
-                        When Riley gets stuck or an error occurs, praise their curiosity and resilience! Computer bugs are normal steps in solving creative puzzles.
+                        When your child gets stuck or an error occurs, praise their curiosity and resilience! Computer bugs are normal steps in solving creative puzzles.
                       </p>
                     </div>
                   </div>
+                </div>
+
+                {/* Family Game Night Spotlight Card on Overview */}
+                <div className="mt-6 rounded-3xl border-2 border-forest/15 bg-gradient-to-r from-[#FFFDF7] to-mint/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-11 place-items-center rounded-2xl bg-forest text-mint">
+                      <Gamepad2 className="size-6" />
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-black text-forest">Two-Player Game Night & Cheers</h3>
+                      <p className="text-xs font-semibold text-forest/60">
+                        Use your smartphone as a controller or beam encouragement stamps live!
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playSnap();
+                      setActiveTab("coplay");
+                    }}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-sm hover:-translate-y-0.5 transition-transform"
+                  >
+                    Open Family Co-Play <ChevronRight className="size-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: FAMILY GAME NIGHT & CHEER STAMPS */}
+            {activeTab === "coplay" && (
+              <div className="p-5 sm:p-7 space-y-6">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs font-black uppercase tracking-[0.12em] text-berry">Two-Player Co-Play</p>
+                    <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5">
+                      Live Telemetry
+                    </span>
+                  </div>
+                  <h2 className="mt-1 text-2xl font-black tracking-[-0.04em] text-forest">
+                    Family Game Night & Cheer Stamps
+                  </h2>
+                  <p className="mt-1 text-xs font-semibold leading-relaxed text-forest/60 max-w-xl">
+                    Join your child's coding adventures without touching their keyboard. Turn your smartphone into a game controller or beam encouraging cheer stamps directly onto their screen!
+                  </p>
+                </div>
+
+                {/* 1. Phone Gamepad Remote Card */}
+                <div className="rounded-3xl border-2 border-forest/15 bg-[#FFFDF7] p-5 sm:p-6 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-forest/10">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-12 place-items-center rounded-2xl bg-forest text-mint shadow-md">
+                        <Gamepad2 className="size-6" />
+                      </span>
+                      <div>
+                        <h3 className="text-base font-black text-forest">2-Player Family Phone Controller</h3>
+                        <p className="text-xs font-bold text-forest/50">Zero app install · Mobile touch haptics</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/gamepad/${targetRoomSlug}`}
+                        target="_blank"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-forest px-4 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] hover:-translate-y-0.5 transition-transform"
+                      >
+                        <ExternalLink className="size-3.5 text-mint" /> Open Gamepad
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playPop();
+                          const fullUrl = `${window.location.origin}/gamepad/${targetRoomSlug}`;
+                          navigator.clipboard?.writeText(fullUrl);
+                          setCopiedGamepadLink(true);
+                          setTimeout(() => setCopiedGamepadLink(false), 2500);
+                        }}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-forest/20 bg-white px-3.5 text-xs font-black text-forest hover:bg-forest/5 transition-colors"
+                      >
+                        {copiedGamepadLink ? <Check className="size-3.5 text-mint-dark" /> : <Copy className="size-3.5 text-forest/50" />}
+                        {copiedGamepadLink ? "Copied Link!" : "Copy Mobile Link"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
+                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                      <p className="font-black text-forest">🕹️ Virtual D-Pad</p>
+                      <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
+                        Steer Nova in four directions directly from your phone while your child builds loops.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                      <p className="font-black text-berry">🚀 Action Buttons</p>
+                      <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
+                        Tap JUMP to leap over hurdles or TURBO to speed up mission playback up to 4x.
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                      <p className="font-black text-mint-dark">⚡ Sub-10ms Polling</p>
+                      <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
+                        Real-time tactile sync connected to room: <span className="font-mono text-forest font-bold">{targetRoomSlug}</span>.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Cheer Stamps Form */}
+                <div className="rounded-3xl border border-forest/10 bg-[#FFFDF7] p-5 sm:p-6 shadow-sm">
+                  <div>
+                    <h3 className="text-base font-black text-forest">Send Real-time Encouragement Stamp</h3>
+                    <p className="text-xs font-semibold text-forest/55 mt-0.5">
+                      Your cheer pops onto your child's screen with sparkling confetti and sound!
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleSendCheer} className="mt-5 space-y-4">
+                    <div>
+                      <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-2">
+                        1. Pick a Cheer Badge
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {["🌟", "🦁", "🚀", "🍕", "💖", "⚡", "🎉", "🌈"].map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => {
+                              playPop();
+                              setCheerEmoji(emoji);
+                            }}
+                            className={`size-11 rounded-2xl text-xl flex items-center justify-center border-2 transition-all ${
+                              cheerEmoji === emoji
+                                ? "border-forest bg-butter scale-110 shadow-sm"
+                                : "border-forest/10 bg-white hover:border-forest/30"
+                            }`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
+                          2. Short Cheering Message
+                        </label>
+                        <input
+                          type="text"
+                          value={cheerMessage}
+                          onChange={(e) => setCheerMessage(e.target.value)}
+                          placeholder="Write a sweet note..."
+                          maxLength={60}
+                          className="w-full rounded-xl border border-forest/20 bg-white px-3.5 py-2.5 text-xs font-bold text-forest outline-none focus:border-forest focus:ring-2 focus:ring-forest/10"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
+                          3. Sender Name
+                        </label>
+                        <input
+                          type="text"
+                          value={cheerAuthor}
+                          onChange={(e) => setCheerAuthor(e.target.value)}
+                          placeholder="Mom, Dad, Grandma..."
+                          maxLength={25}
+                          className="w-full rounded-xl border border-forest/20 bg-white px-3.5 py-2.5 text-xs font-bold text-forest outline-none focus:border-forest focus:ring-2 focus:ring-forest/10"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Live Preview Card */}
+                    <div className="rounded-2xl border border-amber-300 bg-amber-100/60 p-3.5">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-amber-900/60 mb-1.5">
+                        Live Preview on Kid's Screen:
+                      </p>
+                      <div className="inline-flex items-center gap-2.5 rounded-full bg-forest px-4 py-2 text-xs font-black text-cream shadow-sm">
+                        <span className="text-lg">{cheerEmoji}</span>
+                        <span>"{cheerMessage}"</span>
+                        <span className="text-butter text-[11px]">— {cheerAuthor || "Family"}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        type="submit"
+                        disabled={isSendingCheer || !cheerMessage.trim()}
+                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-forest px-5 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-50"
+                      >
+                        <Send className="size-3.5 text-mint" />
+                        {isSendingCheer ? "Sending Cheer..." : "Send Cheer to Kid's Screen ✨"}
+                      </button>
+
+                      {cheerSentSuccess && (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black text-forest bg-mint/50 px-3 py-1.5 rounded-full animate-in fade-in">
+                          <Check className="size-3.5 text-forest stroke-[3]" /> Cheer sent! Watch your child's screen!
+                        </span>
+                      )}
+                    </div>
+                  </form>
                 </div>
               </div>
             )}
@@ -611,11 +840,18 @@ export default function Parents() {
             {/* TAB: KID CREATIONS & SHARING */}
             {activeTab === "creations" && (
               <div className="p-5 sm:p-7">
-                <div className="flex items-end justify-between">
+                <div className="flex flex-wrap items-end justify-between gap-3">
                   <div>
                     <p className="text-xs font-black uppercase tracking-[0.12em] text-berry">Saved Work</p>
                     <h2 className="mt-1 text-xl font-black tracking-[-0.04em] text-forest">Kid Creations & Share Links</h2>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleOpenExplorerCertificate}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-forest px-3 text-xs font-black text-cream shadow-sm hover:-translate-y-0.5 transition-transform"
+                  >
+                    <Printer className="size-3.5 text-mint" /> Print Certificate 🖨️
+                  </button>
                 </div>
 
                 <p className="mt-2 text-xs font-semibold leading-relaxed text-forest/60">
@@ -623,7 +859,7 @@ export default function Parents() {
                 </p>
 
                 <div className="mt-5 space-y-3">
-                  {creations.map((item) => {
+                  {viewModel.recentCreations.map((item) => {
                     const isCopied = copiedShareId === item.id;
                     return (
                       <div
@@ -632,7 +868,7 @@ export default function Parents() {
                       >
                         <div>
                           <p className="text-sm font-black text-forest">{item.title}</p>
-                          <p className="mt-0.5 text-xs font-bold text-forest/40">{item.date}</p>
+                          <p className="mt-0.5 text-xs font-bold text-forest/45">{item.date}</p>
                         </div>
 
                         <div className="flex items-center gap-2">
@@ -671,7 +907,7 @@ export default function Parents() {
               </div>
             )}
 
-            {/* TAB: PARENT CONTROLS */}
+            {/* TAB: PARENT CONTROLS (Gated) */}
             {activeTab === "settings" && (
               <div className="p-5 sm:p-7">
                 <p className="text-xs font-black uppercase tracking-[0.12em] text-berry">Preferences</p>
@@ -680,84 +916,109 @@ export default function Parents() {
                   Tune the learning environment for what works best in your household.
                 </p>
 
-                <div className="mt-5 space-y-3">
-                  {/* Sound FX Toggle */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !soundEnabled;
-                      setSoundEnabled(next);
-                      setSoundMuted(!next);
-                      if (next) playVictory();
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                      soundEnabled ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
-                    }`}
+                {!isUnlocked ? (
+                  <div
+                    data-testid="settings-gate-locked-banner"
+                    className="mt-6 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-6 text-center"
                   >
-                    <span className={`grid size-10 place-items-center rounded-xl ${soundEnabled ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
-                      {soundEnabled ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
-                    </span>
-                    <span className="flex-1">
-                      <span className="block text-sm font-black text-forest">Tactile Audio Sound FX</span>
-                      <span className="mt-1 block text-xs font-bold text-forest/45">
-                        Playful web-synthesized chimes on block snaps, victory chimes, and errors
+                    <Lock className="size-8 mx-auto text-amber-700" />
+                    <h3 className="mt-2 text-base font-black text-forest">
+                      Parent Controls Guarded
+                    </h3>
+                    <p className="mt-1 text-xs font-semibold text-forest/60 max-w-sm mx-auto">
+                      In compliance with Zero-PII COPPA standards, solve the adult arithmetic challenge to adjust environment settings.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingGateAction("settings");
+                        setIsGateModalOpen(true);
+                      }}
+                      className="mt-4 inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-2 text-xs font-black text-cream shadow-sm"
+                    >
+                      <LockOpen className="size-3.5 text-mint" /> Solve Puzzle to Unlock
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-3">
+                    {/* Sound FX Toggle */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !soundEnabled;
+                        setSoundEnabled(next);
+                        setSoundMuted(!next);
+                        if (next) playVictory();
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
+                        soundEnabled ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
+                      }`}
+                    >
+                      <span className={`grid size-10 place-items-center rounded-xl ${soundEnabled ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
+                        {soundEnabled ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
                       </span>
-                    </span>
-                    <span className={`grid size-6 place-items-center rounded-full ${soundEnabled ? "bg-mint-dark text-white" : "border border-forest/15"}`}>
-                      {soundEnabled && <Check className="size-3.5 stroke-[3]" />}
-                    </span>
-                  </button>
+                      <span className="flex-1">
+                        <span className="block text-sm font-black text-forest">Tactile Audio Sound FX</span>
+                        <span className="mt-1 block text-xs font-bold text-forest/45">
+                          Playful web-synthesized chimes on block snaps, victory chimes, and errors
+                        </span>
+                      </span>
+                      <span className={`grid size-6 place-items-center rounded-full ${soundEnabled ? "bg-mint-dark text-white" : "border border-forest/15"}`}>
+                        {soundEnabled && <Check className="size-3.5 stroke-[3]" />}
+                      </span>
+                    </button>
 
-                  {/* Swahili Audio Assistance */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSnap();
-                      setSwahiliAudio(!swahiliAudio);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                      swahiliAudio ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
-                    }`}
-                  >
-                    <span className={`grid size-10 place-items-center rounded-xl ${swahiliAudio ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
-                      <HeartHandshake className="size-5" />
-                    </span>
-                    <span className="flex-1">
-                      <span className="block text-sm font-black text-forest">Bilingual Swahili Read-Aloud</span>
-                      <span className="mt-1 block text-xs font-bold text-forest/45">
-                        Reads mission stories aloud using gentle native speech synthesis
+                    {/* Swahili Audio Assistance */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSnap();
+                        setSwahiliAudio(!swahiliAudio);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
+                        swahiliAudio ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
+                      }`}
+                    >
+                      <span className={`grid size-10 place-items-center rounded-xl ${swahiliAudio ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
+                        <HeartHandshake className="size-5" />
                       </span>
-                    </span>
-                    <span className={`grid size-6 place-items-center rounded-full ${swahiliAudio ? "bg-mint-dark text-white" : "border border-forest/15"}`}>
-                      {swahiliAudio && <Check className="size-3.5 stroke-[3]" />}
-                    </span>
-                  </button>
+                      <span className="flex-1">
+                        <span className="block text-sm font-black text-forest">Bilingual Swahili Read-Aloud</span>
+                        <span className="mt-1 block text-xs font-bold text-forest/45">
+                          Reads mission stories aloud using gentle native speech synthesis
+                        </span>
+                      </span>
+                      <span className={`grid size-6 place-items-center rounded-full ${swahiliAudio ? "bg-mint-dark text-white" : "border border-forest/15"}`}>
+                        {swahiliAudio && <Check className="size-3.5 stroke-[3]" />}
+                      </span>
+                    </button>
 
-                  {/* Weekly Digest Email */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playSnap();
-                      setDigestEmail(!digestEmail);
-                    }}
-                    className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                      digestEmail ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
-                    }`}
-                  >
-                    <span className={`grid size-10 place-items-center rounded-xl ${digestEmail ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
-                      <Mail className="size-5" />
-                    </span>
-                    <span className="flex-1">
-                      <span className="block text-sm font-black text-forest">Sunday Gentle Progress Digest</span>
-                      <span className="mt-1 block text-xs font-bold text-forest/45">
-                        A peaceful once-a-week summary with a curated discussion starter
+                    {/* Weekly Digest Email */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playSnap();
+                        setDigestEmail(!digestEmail);
+                      }}
+                      className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
+                        digestEmail ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
+                      }`}
+                    >
+                      <span className={`grid size-10 place-items-center rounded-xl ${digestEmail ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
+                        <Mail className="size-5" />
                       </span>
-                    </span>
-                    <span className={`grid size-6 place-items-center rounded-full ${digestEmail ? "bg-mint-dark text-white" : "border border-forest/15"}`}>
-                      {digestEmail && <Check className="size-3.5 stroke-[3]" />}
-                    </span>
-                  </button>
-                </div>
+                      <span className="flex-1">
+                        <span className="block text-sm font-black text-forest">Sunday Gentle Progress Digest</span>
+                        <span className="mt-1 block text-xs font-bold text-forest/45">
+                          A peaceful once-a-week summary with a curated discussion starter
+                        </span>
+                      </span>
+                      <span className={`grid size-6 place-items-center rounded-full ${digestEmail ? "bg-mint-dark text-white" : "border border-forest/15"}`}>
+                        {digestEmail && <Check className="size-3.5 stroke-[3]" />}
+                      </span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </main>
@@ -796,12 +1057,111 @@ export default function Parents() {
             <div className="mt-7 rounded-2xl bg-[#FBFAF3] p-4">
               <p className="text-xs font-black uppercase tracking-[0.1em] text-berry">Grown-up Gate Note</p>
               <p className="mt-1 text-xs font-bold leading-5 text-forest/50">
-                The Grown-up Corner is guarded by arithmetic challenges rather than adult accounts, so you never need to remember another password.
+                The Grown-up Corner uses dynamic arithmetic challenges (like {challenge.question}) rather than accounts, ensuring strict COPPA Zero-PII compliance.
               </p>
             </div>
           </aside>
         </div>
       </div>
+
+      {/* Dynamic Arithmetic Challenge Parent Gate Modal */}
+      {isGateModalOpen && (
+        <div
+          data-testid="parent-gate-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-4 backdrop-blur-sm"
+        >
+          <div className="relative w-full max-w-md rounded-[32px] border-4 border-forest bg-[#FFFDF7] p-7 shadow-2xl sm:p-9">
+            <button
+              type="button"
+              onClick={() => {
+                setIsGateModalOpen(false);
+                setPendingGateAction(null);
+              }}
+              className="absolute right-5 top-5 rounded-full bg-forest/5 p-2 text-forest/70 transition-colors hover:bg-forest/10 hover:text-forest"
+              aria-label="Close"
+            >
+              <X className="size-5" />
+            </button>
+
+            <div className="text-center">
+              <span className="inline-grid size-16 place-items-center rounded-2xl bg-forest text-cream shadow-md">
+                <Lock className="size-8 text-butter" />
+              </span>
+              <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-butter/40 px-3 py-1 text-xs font-black text-forest">
+                <ShieldCheck className="size-4 text-forest" /> Grown-ups Only · Eneo la Wazazi
+              </div>
+              <h2 className="mt-3 text-2xl font-black tracking-[-0.05em] text-forest sm:text-3xl">
+                Adult Verification
+              </h2>
+              <p className="mt-2 text-xs font-semibold leading-relaxed text-forest/65 sm:text-sm">
+                To protect child privacy and access settings or certificate exports, please solve:
+              </p>
+            </div>
+
+            <form onSubmit={handleVerifyGate} className="mt-6 space-y-4">
+              <div className="rounded-2xl border-2 border-forest/15 bg-cream/70 p-4 text-center">
+                <p className="text-xs font-black uppercase tracking-wider text-berry">
+                  Multiplication Challenge
+                </p>
+                <div
+                  data-testid="gate-challenge-display"
+                  className="mt-2 flex items-center justify-center gap-3 text-3xl font-black text-forest"
+                >
+                  <span className="rounded-xl bg-forest/5 px-3 py-1 font-mono">{challenge.num1}</span>
+                  <span className="text-berry">{challenge.op}</span>
+                  <span className="rounded-xl bg-forest/5 px-3 py-1 font-mono">{challenge.num2}</span>
+                  <span className="text-forest/40">=</span>
+                  <span className="text-forest">?</span>
+                </div>
+              </div>
+
+              {gateError && (
+                <p className="rounded-xl bg-coral/15 px-3 py-2 text-center text-xs font-black text-coral">
+                  {gateError}
+                </p>
+              )}
+
+              <div>
+                <label
+                  htmlFor="gate-modal-answer"
+                  className="block text-xs font-black uppercase tracking-wider text-forest/70"
+                >
+                  Your Answer
+                </label>
+                <input
+                  id="gate-modal-answer"
+                  data-testid="gate-answer-input"
+                  type="number"
+                  autoFocus
+                  value={gateInput}
+                  onChange={(e) => setGateInput(e.target.value)}
+                  placeholder="Enter result..."
+                  className="mt-1 w-full rounded-xl border-2 border-forest/20 bg-white px-4 py-3 text-center text-xl font-black text-forest placeholder:text-forest/30 focus:border-forest focus:outline-none"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  data-testid="gate-refresh-button"
+                  onClick={nextChallenge}
+                  className="inline-flex h-12 items-center justify-center rounded-xl border-2 border-forest/20 px-3 text-forest transition-colors hover:bg-forest/5"
+                  title="Try another challenge"
+                >
+                  <RefreshCw className="size-4" />
+                </button>
+                <button
+                  type="submit"
+                  data-testid="gate-submit-button"
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-forest text-sm font-black text-cream shadow-[0_4px_0_#0c241e] transition-transform hover:-translate-y-0.5"
+                >
+                  <LockOpen className="size-4 text-mint" /> Unlock Access
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Passcode Modal for connecting kid room */}
       <PasscodeModal
@@ -810,16 +1170,28 @@ export default function Parents() {
         onSuccess={handleRoomSuccess}
       />
 
-      {/* Milestone Certificate Modal with QR Code */}
+      {/* Milestone Certificate Modal with QR Code (Legacy support) */}
       <MilestoneCertificateModal
         isOpen={isCertModalOpen}
         onClose={() => setIsCertModalOpen(false)}
-        roomSlug={feedData?.roomSlug || activeRoom?.roomSlug || "curious-explorer"}
-        avatar={feedData?.kidAvatar || activeRoom?.avatar || "tiger"}
-        missionsCompleted={totalMissions}
-        stars={totalStars}
-        concepts={concepts}
-        shareUrl={creations.find((c) => c.shareUrl)?.shareUrl}
+        roomSlug={viewModel.roomSlug}
+        avatar={viewModel.kidAvatar}
+        missionsCompleted={viewModel.missionsCompleted}
+        stars={viewModel.totalStars}
+        concepts={viewModel.conceptsMastered}
+        shareUrl={viewModel.primaryShareUrl}
+      />
+
+      {/* Official Safari Explorer Graduation Certificate (Formatted for 8.5x11 / A4 Paper) */}
+      <ExplorerCertificate
+        isOpen={isExplorerCertOpen}
+        onClose={() => setIsExplorerCertOpen(false)}
+        roomSlug={viewModel.roomSlug}
+        avatar={viewModel.kidAvatar}
+        stars={viewModel.totalStars}
+        missionsCompleted={viewModel.missionsCompleted}
+        concepts={viewModel.conceptsMastered}
+        shareUrl={viewModel.primaryShareUrl}
       />
     </div>
   );

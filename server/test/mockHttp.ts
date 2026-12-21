@@ -9,6 +9,7 @@ export function createMockReq(options: {
   url?: string;
   params?: Record<string, string>;
   headers?: Record<string, string>;
+  query?: Record<string, any>;
   body?: any;
   ip?: string;
 }): any {
@@ -17,6 +18,7 @@ export function createMockReq(options: {
     url: options.url || "/",
     params: options.params || {},
     headers: options.headers || {},
+    query: options.query || {},
     body: options.body || {},
     ip: options.ip || "127.0.0.1",
     socket: { remoteAddress: options.ip || "127.0.0.1" },
