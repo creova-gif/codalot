@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import {
+  ClassRecord,
   ProjectRecord,
   ProjectSaveResult,
   RoomRecord,
@@ -13,6 +14,7 @@ interface StorageData {
   rooms: Record<string, RoomRecord>; // key: hash
   projects: Record<string, ProjectRecord>; // key: `${roomId}:${projectId}`
   shares: Record<string, ShareRecord>; // key: token
+  classes: Record<string, ClassRecord>; // key: code
 }
 
 export class FileStorageAdapter implements StorageAdapter {
@@ -21,6 +23,7 @@ export class FileStorageAdapter implements StorageAdapter {
     rooms: {},
     projects: {},
     shares: {},
+    classes: {},
   };
   private isLoaded = false;
 
@@ -36,7 +39,7 @@ export class FileStorageAdapter implements StorageAdapter {
     try {
       if (fs.existsSync(this.dataFilePath)) {
         const raw = fs.readFileSync(this.dataFilePath, "utf8");
-        this.data = JSON.parse(raw);
+        this.data = { rooms: {}, projects: {}, shares: {}, classes: {}, ...JSON.parse(raw) };
       }
     } catch {
       // In-memory fallback if file read is not permitted or fails
@@ -176,11 +179,40 @@ export class FileStorageAdapter implements StorageAdapter {
     return map;
   }
 
+  async createClass(cls: ClassRecord): Promise<void> {
+    this.load();
+    this.data.classes[cls.code] = { ...cls, memberRoomIds: [...cls.memberRoomIds] };
+    this.save();
+  }
+
+  async findClassByCode(code: string): Promise<ClassRecord | null> {
+    this.load();
+    const found = this.data.classes[code.toLowerCase()];
+    return found || null;
+  }
+
+  async updateClass(cls: ClassRecord): Promise<void> {
+    this.load();
+    if (this.data.classes[cls.code]) {
+      this.data.classes[cls.code] = { ...cls, memberRoomIds: [...cls.memberRoomIds] };
+      this.save();
+    }
+  }
+
+  async listClassRooms(code: string): Promise<RoomRecord[]> {
+    this.load();
+    const cls = this.data.classes[code.toLowerCase()];
+    if (!cls) return [];
+    return cls.memberRoomIds
+      .map((roomId) => this.data.rooms[roomId])
+      .filter((r): r is RoomRecord => Boolean(r));
+  }
+
   /**
    * Helper for tests to reset state
    */
   clear(): void {
-    this.data = { rooms: {}, projects: {}, shares: {} };
+    this.data = { rooms: {}, projects: {}, shares: {}, classes: {} };
     this.save();
   }
 }

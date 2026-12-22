@@ -1,0 +1,333 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Bot, Check, Copy, ExternalLink, FolderOpen, KeyRound, RefreshCw,
+  School, Sparkles, Star, Trophy, Users,
+} from "lucide-react";
+import {
+  createClass, getClassDashboard, getTeacherKey, listTeacherClasses,
+  saveTeacherKey, updateClassSettings,
+} from "@/lib/classSession";
+import { PASSCODE_ICONS } from "@shared/lib/icons";
+import { playPop, playSnap, playVictory } from "@/lib/soundFx";
+import type { ClassDashboardResponse } from "@shared/api";
+
+function avatarEmoji(id: string): string {
+  return PASSCODE_ICONS.find((i) => i.id === id)?.emoji ?? "🐯";
+}
+
+function relativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+export default function Teach() {
+  const [classes, setClasses] = useState<string[]>(() => listTeacherClasses());
+  const [activeCode, setActiveCode] = useState<string | null>(classes[0] ?? null);
+  const [dashboard, setDashboard] = useState<ClassDashboardResponse | null>(null);
+  const [newName, setNewName] = useState("");
+  const [freshKey, setFreshKey] = useState<{ code: string; key: string } | null>(null);
+  const [restoreInput, setRestoreInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const refresh = useCallback(async (code: string) => {
+    try {
+      const data = await getClassDashboard(code);
+      setDashboard(data);
+      setErrorMsg(null);
+    } catch (err: any) {
+      setErrorMsg(err.message || "Could not load this class.");
+      setDashboard(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activeCode) return;
+    void refresh(activeCode);
+    const timer = setInterval(() => void refresh(activeCode), 5000);
+    return () => clearInterval(timer);
+  }, [activeCode, refresh]);
+
+  const handleCreate = async () => {
+    const name = newName.trim();
+    if (!name) return;
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await createClass(name);
+      saveTeacherKey(res.code, res.teacherKey);
+      setFreshKey({ code: res.code, key: res.teacherKey });
+      setClasses(listTeacherClasses());
+      setActiveCode(res.code);
+      setNewName("");
+      playVictory();
+      void refresh(res.code);
+    } catch (err: any) {
+      setErrorMsg(err.message || "Could not create the class.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRestore = () => {
+    const input = restoreInput.trim();
+    if (!input.includes(":")) {
+      setErrorMsg("Paste it as code:key — e.g. baobab-42:abc123…");
+      return;
+    }
+    const [code, key] = input.split(":", 2).map((s) => s.trim());
+    if (!code || !key) return;
+    saveTeacherKey(code, key);
+    setClasses(listTeacherClasses());
+    setActiveCode(code);
+    setRestoreInput("");
+    setErrorMsg(null);
+    playSnap();
+  };
+
+  const handleToggleAi = async () => {
+    if (!dashboard || !activeCode) return;
+    const next = !dashboard.aiHints;
+    playPop();
+    setDashboard({ ...dashboard, aiHints: next });
+    await updateClassSettings(activeCode, next);
+  };
+
+  const joinUrl = useMemo(
+    () => (dashboard ? `${window.location.origin}${dashboard.joinPath}` : ""),
+    [dashboard]
+  );
+
+  const copyJoinLink = async () => {
+    try {
+      await navigator.clipboard.writeText(joinUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  const onlineCount = dashboard?.members.filter((m) => m.online).length ?? 0;
+
+  return (
+    <main className="mx-auto w-full max-w-5xl px-6 py-10">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.3em] text-berry">
+            <School className="size-4" /> Teacher corner
+          </p>
+          <h1 className="mt-2 text-3xl font-black text-forest">
+            {dashboard ? dashboard.name : "Your classes"}
+          </h1>
+        </div>
+        {classes.length > 1 && (
+          <div className="flex flex-wrap gap-2">
+            {classes.map((code) => (
+              <button
+                key={code}
+                onClick={() => { setActiveCode(code); playPop(); }}
+                className={`rounded-full px-4 py-2 font-mono text-xs font-black transition ${
+                  code === activeCode ? "bg-forest text-cream" : "bg-white text-forest hover:bg-mint/40"
+                }`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {errorMsg && <p className="mt-4 rounded-2xl bg-coral/15 px-4 py-3 text-sm font-bold text-forest" role="alert">{errorMsg}</p>}
+
+      {/* Fresh key warning */}
+      {freshKey && (
+        <div className="mt-6 rounded-[28px] border-2 border-butter bg-butter/20 p-6">
+          <p className="flex items-center gap-2 text-sm font-black text-forest">
+            <KeyRound className="size-5 text-berry" /> Save your teacher key — it's the only way to open this dashboard on another device.
+          </p>
+          <p className="mt-3 select-all rounded-2xl bg-white px-4 py-3 font-mono text-sm font-bold text-forest">
+            {freshKey.code}:{freshKey.key}
+          </p>
+          <p className="mt-2 text-xs font-semibold text-forest/70">
+            Paste this <span className="font-mono">code:key</span> pair in "Open a class on this device" on any other laptop. Kids only ever see the class code.
+          </p>
+        </div>
+      )}
+
+      {/* Dashboard */}
+      {dashboard && (
+        <>
+          {/* Join card */}
+          <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto]">
+            <div className="rounded-[28px] bg-[#1A1F2C] p-6 text-white">
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] text-mint">Write this on the board</p>
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <span className="rounded-2xl bg-butter px-5 py-3 font-mono text-2xl font-black text-forest" data-testid="class-code-display">
+                  {dashboard.code}
+                </span>
+                <div className="text-sm font-semibold text-white/80">
+                  <p>Kids open <span className="font-mono text-butter">{joinUrl}</span></p>
+                  <p className="mt-1">then pick their 3 secret icons — done in under a minute.</p>
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col justify-center gap-2">
+              <button
+                onClick={copyJoinLink}
+                className="flex items-center justify-center gap-2 rounded-2xl bg-forest px-5 py-3 text-sm font-black text-cream transition hover:bg-forest/90"
+              >
+                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied ? "Copied!" : "Copy join link"}
+              </button>
+              <button
+                onClick={() => void refresh(activeCode!)}
+                className="flex items-center justify-center gap-2 rounded-2xl border-2 border-forest/15 bg-white px-5 py-3 text-sm font-black text-forest transition hover:border-berry"
+              >
+                <RefreshCw className="size-4" /> Refresh
+              </button>
+            </div>
+          </div>
+
+          {/* Stats + controls */}
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Users className="size-4" /> ROSTER</p>
+              <p className="mt-1 text-3xl font-black text-forest">{dashboard.members.length}</p>
+            </div>
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Sparkles className="size-4" /> ONLINE NOW</p>
+              <p className="mt-1 text-3xl font-black text-mint">{onlineCount}</p>
+            </div>
+            <div className="rounded-3xl bg-white p-5 shadow-sm">
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Trophy className="size-4" /> MISSIONS DONE</p>
+              <p className="mt-1 text-3xl font-black text-forest">{dashboard.members.reduce((t, m) => t + m.missionsCompleted, 0)}</p>
+            </div>
+            <button
+              onClick={handleToggleAi}
+              className={`rounded-3xl p-5 text-left shadow-sm transition ${dashboard.aiHints ? "bg-mint/40" : "bg-coral/20"}`}
+              data-testid="ai-hints-toggle"
+            >
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Bot className="size-4" /> AI HINTS</p>
+              <p className="mt-1 text-xl font-black text-forest">{dashboard.aiHints ? "ON for class" : "OFF for class"}</p>
+            </button>
+          </div>
+
+          {/* Roster */}
+          <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
+            <Users className="size-5" /> Explorers <span className="text-sm font-bold text-forest/50">(auto-refreshes every 5s)</span>
+          </h2>
+          {dashboard.members.length === 0 ? (
+            <div className="mt-4 rounded-[28px] bg-white p-10 text-center shadow-sm">
+              <p className="text-4xl">🌱</p>
+              <p className="mt-3 text-sm font-bold text-forest/70">No explorers yet — share the class code and watch them roll in.</p>
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="roster-grid">
+              {dashboard.members.map((m) => (
+                <div key={m.roomSlug} className="rounded-3xl bg-white p-5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-3xl">{avatarEmoji(m.avatar)}</span>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black ${m.online ? "bg-mint/50 text-forest" : "bg-forest/5 text-forest/40"}`}>
+                      <span className={`size-2 rounded-full ${m.online ? "bg-emerald-500" : "bg-forest/20"}`} />
+                      {m.online ? "IN THE PLAZA" : "OFFLINE"}
+                    </span>
+                  </div>
+                  <p className="mt-3 font-black text-forest">{m.displayName}</p>
+                  <p className="font-mono text-[11px] text-forest/50">{m.roomSlug} · active {relativeTime(m.lastActive)}</p>
+                  <div className="mt-3 flex items-center gap-4 text-xs font-black text-forest">
+                    <span className="flex items-center gap-1"><Star className="size-3.5 text-butter" /> {m.stars}</span>
+                    <span className="flex items-center gap-1"><Trophy className="size-3.5 text-berry" /> {m.missionsCompleted} missions</span>
+                    <span className="flex items-center gap-1"><FolderOpen className="size-3.5 text-forest/50" /> {m.projectCount}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Gallery */}
+          <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
+            <FolderOpen className="size-5" /> Project gallery
+          </h2>
+          {dashboard.gallery.length === 0 ? (
+            <div className="mt-4 rounded-[28px] bg-white p-10 text-center shadow-sm">
+              <p className="text-4xl">🎨</p>
+              <p className="mt-3 text-sm font-bold text-forest/70">Nothing built yet — projects appear here the moment kids save them.</p>
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="gallery-grid">
+              {dashboard.gallery.map((g) => (
+                <a
+                  key={`${g.roomSlug}:${g.projectId}`}
+                  href={g.shareUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group rounded-3xl bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl">{avatarEmoji(g.avatar)}</span>
+                    <ExternalLink className="size-4 text-forest/30 transition group-hover:text-berry" />
+                  </div>
+                  <p className="mt-3 line-clamp-2 font-black text-forest">{g.title}</p>
+                  <p className="mt-1 font-mono text-[11px] text-forest/50">{g.roomSlug} · {relativeTime(g.updatedAt)}</p>
+                </a>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Create / restore */}
+      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-[28px] bg-white p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 text-lg font-black text-forest"><School className="size-5" /> New class</h2>
+          <p className="mt-1 text-sm font-semibold text-forest/60">One code per class — e.g. "Grade 5 · Term 1".</p>
+          <div className="mt-4 flex gap-2">
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void handleCreate()}
+              placeholder="Class name"
+              className="min-w-0 flex-1 rounded-2xl border-2 border-forest/15 bg-cream/60 px-4 py-2.5 text-sm font-bold text-forest outline-none focus:border-berry"
+              data-testid="new-class-name"
+            />
+            <button
+              onClick={() => void handleCreate()}
+              disabled={loading || !newName.trim()}
+              className="rounded-2xl bg-forest px-5 py-2.5 text-sm font-black text-cream transition hover:bg-forest/90 disabled:opacity-50"
+              data-testid="create-class-btn"
+            >
+              Create
+            </button>
+          </div>
+        </div>
+        <div className="rounded-[28px] bg-white p-6 shadow-sm">
+          <h2 className="flex items-center gap-2 text-lg font-black text-forest"><KeyRound className="size-5" /> Open a class on this device</h2>
+          <p className="mt-1 text-sm font-semibold text-forest/60">Paste the code:key pair you saved when you created the class.</p>
+          <div className="mt-4 flex gap-2">
+            <input
+              value={restoreInput}
+              onChange={(e) => setRestoreInput(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleRestore()}
+              placeholder="baobab-42:your-key"
+              autoCapitalize="none"
+              className="min-w-0 flex-1 rounded-2xl border-2 border-forest/15 bg-cream/60 px-4 py-2.5 font-mono text-sm font-bold text-forest outline-none focus:border-berry"
+              data-testid="restore-key-input"
+            />
+            <button
+              onClick={handleRestore}
+              className="rounded-2xl border-2 border-forest/15 px-5 py-2.5 text-sm font-black text-forest transition hover:border-berry"
+            >
+              Open
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

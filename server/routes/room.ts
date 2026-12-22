@@ -7,6 +7,8 @@ import {
   ProjectSaveResponse,
   RoomAuthRequest,
   RoomAuthResponse,
+  RoomProgressRequest,
+  RoomProgressResponse,
   SharedProjectView,
   ShareProjectResponse,
 } from "@shared/api";
@@ -316,6 +318,48 @@ export const handleGetSharedProject: RequestHandler = async (req, res) => {
 };
 
 /**
+ * POST /api/room/progress
+ * Kid client reports stars earned / missions completed so progress
+ * persists server-side (powers parent feed + teacher class dashboard).
+ */
+export const handleRoomProgress: RequestHandler = async (req, res) => {
+  const token = extractRoomToken(req);
+  if (!token) {
+    res.status(401).json({ error: "Room token required." });
+    return;
+  }
+
+  const storage = getStorage();
+  const room = await storage.findRoomByHash(token);
+  if (!room) {
+    res.status(401).json({ error: "Invalid room session." });
+    return;
+  }
+
+  const body: RoomProgressRequest = req.body || {};
+  if (typeof body.starsDelta === "number" && Number.isFinite(body.starsDelta)) {
+    const delta = Math.max(0, Math.min(500, Math.floor(body.starsDelta)));
+    room.stars = (room.stars || 0) + delta;
+  }
+  if (typeof body.completedMission === "string" && body.completedMission.trim()) {
+    const missionId = body.completedMission.trim().slice(0, 80);
+    if (!room.completedMissions.includes(missionId)) {
+      room.completedMissions.push(missionId);
+    }
+  }
+  room.updatedAt = new Date().toISOString();
+
+  await storage.updateRoom(room);
+
+  const response: RoomProgressResponse = {
+    success: true,
+    stars: room.stars,
+    completedMissions: room.completedMissions,
+  };
+  res.json(response);
+};
+
+/**
  * GET /api/parent/feed
  */
 export const handleGetParentFeed: RequestHandler = async (req, res) => {
@@ -494,6 +538,10 @@ import { PeerPlayer, RoomActionPayload, RoomActionResponse } from "@shared/api";
 const peersByRoom = new Map<string, Map<string, PeerPlayer>>();
 const roomRevisions = new Map<string, number>();
 const sseClientsByRoom = new Map<string, Set<Response>>();
+
+export function getActivePeersForRoom(roomSlug: string): PeerPlayer[] {
+  return getCleanPeers(roomSlug);
+}
 
 function getCleanPeers(roomSlug: string): PeerPlayer[] {
   const now = Date.now();

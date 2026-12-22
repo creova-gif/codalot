@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getActiveRoom, subscribeRoom, ActiveRoomState } from "@/lib/roomSession";
+import { getActiveRoom, reportRoomProgress, subscribeRoom, ActiveRoomState } from "@/lib/roomSession";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { EduViewDashboard } from "@/components/EduViewDashboard";
@@ -297,6 +297,10 @@ export default function Learn() {
       ...current,
       [pathwayId]: Math.min(100, current[pathwayId] + Math.max(2, Math.round(amount / 4))),
     }));
+    reportRoomProgress({
+      starsDelta: Math.max(1, Math.round(amount / 20)),
+      completedMission: eventId.startsWith("run:") ? undefined : eventId,
+    });
   };
 
   const handlePathwayChange = (pathwayId: PathwayId) => {

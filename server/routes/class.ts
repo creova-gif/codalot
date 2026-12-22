@@ -1,0 +1,255 @@
+import crypto from "crypto";
+import { RequestHandler } from "express";
+import {
+  ClassCreateResponse,
+  ClassDashboardResponse,
+  ClassGalleryItem,
+  ClassInfoResponse,
+  ClassJoinRequest,
+  ClassJoinResponse,
+  ClassMemberView,
+  ClassSettingsRequest,
+} from "@shared/api";
+import { getStorage } from "../storage";
+import { getActivePeersForRoom } from "./room";
+
+// Friendly, whiteboard-safe class code words (East African flavor)
+const CLASS_CODE_WORDS = [
+  "baobab", "safari", "simba", "twiga", "tembo", "duma",
+  "nyota", "kilima", "mto", "jua", "kifaru", "chui",
+];
+
+export function classPlazaSlug(code: string): string {
+  return `class-${code.toLowerCase()}`;
+}
+
+function hashTeacherKey(key: string): string {
+  return crypto.createHash("sha256").update(`teacher:${key}`).digest("hex");
+}
+
+function extractTeacherKey(req: any): string | null {
+  const header = req.headers["x-teacher-key"];
+  if (typeof header === "string" && header.trim()) return header.trim();
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith("Bearer ")) return authHeader.substring(7);
+  if (typeof req.query?.teacherKey === "string") return req.query.teacherKey;
+  return null;
+}
+
+function checkTeacherKey(req: any, teacherKeyHash: string): boolean {
+  const key = extractTeacherKey(req);
+  return Boolean(key) && hashTeacherKey(key!) === teacherKeyHash;
+}
+
+function displayNameFromSlug(slug: string): string {
+  return slug
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+/**
+ * POST /api/class
+ * Teacher creates a class. Returns the join code + one-time teacher key.
+ */
+export const handleCreateClass: RequestHandler = async (req, res) => {
+  const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 60) : "";
+  if (!name) {
+    res.status(400).json({ error: "Class name is required." });
+    return;
+  }
+
+  const storage = getStorage();
+  const word = CLASS_CODE_WORDS[Math.floor(Math.random() * CLASS_CODE_WORDS.length)];
+
+  let code = "";
+  for (let i = 0; i < 10; i++) {
+    const candidate = `${word}-${Math.floor(10 + Math.random() * 90)}`;
+    if (!(await storage.findClassByCode(candidate))) {
+      code = candidate;
+      break;
+    }
+  }
+  if (!code) {
+    code = `${word}-${crypto.randomBytes(2).toString("hex")}`;
+  }
+
+  const teacherKey = crypto.randomBytes(12).toString("hex");
+
+  await storage.createClass({
+    code,
+    name,
+    teacherKeyHash: hashTeacherKey(teacherKey),
+    aiHints: true,
+    memberRoomIds: [],
+    createdAt: new Date().toISOString(),
+  });
+
+  const response: ClassCreateResponse = {
+    code,
+    teacherKey,
+    joinPath: `/join/${code}`,
+  };
+  res.status(201).json(response);
+};
+
+/**
+ * GET /api/class/:code
+ * Public minimal info for the kid join screen (name + count only).
+ */
+export const handleGetClassInfo: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const storage = getStorage();
+  const cls = await storage.findClassByCode(code);
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code. Check the board again!" });
+    return;
+  }
+
+  const response: ClassInfoResponse = {
+    code: cls.code,
+    name: cls.name,
+    memberCount: cls.memberRoomIds.length,
+    aiHints: cls.aiHints,
+  };
+  res.json(response);
+};
+
+/**
+ * POST /api/class/:code/join
+ * Kid joins the class with their room session token.
+ */
+export const handleJoinClass: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const body: ClassJoinRequest = req.body;
+  if (!body || typeof body.token !== "string" || !body.token.trim()) {
+    res.status(400).json({ error: "Room session token is required to join." });
+    return;
+  }
+
+  const storage = getStorage();
+  const [cls, room] = await Promise.all([
+    storage.findClassByCode(code),
+    storage.findRoomByHash(body.token.trim()),
+  ]);
+
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code. Check the board again!" });
+    return;
+  }
+  if (!room) {
+    res.status(401).json({ error: "Create your explorer room first, then join the class." });
+    return;
+  }
+
+  if (!cls.memberRoomIds.includes(room.id)) {
+    cls.memberRoomIds.push(room.id);
+    await storage.updateClass(cls);
+  }
+
+  const response: ClassJoinResponse = {
+    success: true,
+    className: cls.name,
+    plazaSlug: classPlazaSlug(cls.code),
+  };
+  res.json(response);
+};
+
+/**
+ * GET /api/class/:code/dashboard
+ * Teacher-only: roster + live progress + project gallery.
+ */
+export const handleGetClassDashboard: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const storage = getStorage();
+  const cls = await storage.findClassByCode(code);
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code." });
+    return;
+  }
+  if (!checkTeacherKey(req, cls.teacherKeyHash)) {
+    res.status(401).json({ error: "Teacher key required to view this class." });
+    return;
+  }
+
+  const rooms = await storage.listClassRooms(code);
+  const onlineIds = new Set(getActivePeersForRoom(classPlazaSlug(code)).map((p) => p.id));
+
+  const members: ClassMemberView[] = [];
+  const gallery: ClassGalleryItem[] = [];
+
+  for (const room of rooms) {
+    const projects = await storage.listProjects(room.id);
+    const shares = await storage.getSharesForRoom(room.id);
+    const lastProject = projects.reduce<typeof projects[number] | null>(
+      (latest, p) => (!latest || p.updatedAt > latest.updatedAt ? p : latest),
+      null
+    );
+
+    members.push({
+      roomSlug: room.slug,
+      avatar: room.avatar,
+      displayName: displayNameFromSlug(room.slug),
+      stars: room.stars,
+      missionsCompleted: room.completedMissions.length,
+      projectCount: projects.length,
+      lastActive: lastProject?.updatedAt || room.updatedAt,
+      online: onlineIds.has(room.id) || onlineIds.has(room.slug),
+    });
+
+    for (const project of projects) {
+      let shareToken = shares[project.id];
+      if (!shareToken) {
+        shareToken = await storage.createShareToken(room.id, project.id);
+      }
+      gallery.push({
+        projectId: project.id,
+        roomSlug: room.slug,
+        avatar: room.avatar,
+        title: project.title,
+        updatedAt: project.updatedAt,
+        shareUrl: `/share/${shareToken}`,
+      });
+    }
+  }
+
+  members.sort((a, b) => b.stars - a.stars || a.roomSlug.localeCompare(b.roomSlug));
+  gallery.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+  const response: ClassDashboardResponse = {
+    code: cls.code,
+    name: cls.name,
+    plazaSlug: classPlazaSlug(code),
+    aiHints: cls.aiHints,
+    joinPath: `/join/${cls.code}`,
+    members,
+    gallery: gallery.slice(0, 48),
+  };
+  res.json(response);
+};
+
+/**
+ * PATCH /api/class/:code
+ * Teacher-only: update class settings (currently: AI hints on/off).
+ */
+export const handleUpdateClass: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const storage = getStorage();
+  const cls = await storage.findClassByCode(code);
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code." });
+    return;
+  }
+  if (!checkTeacherKey(req, cls.teacherKeyHash)) {
+    res.status(401).json({ error: "Teacher key required to update this class." });
+    return;
+  }
+
+  const body: ClassSettingsRequest = req.body;
+  if (typeof body?.aiHints === "boolean") {
+    cls.aiHints = body.aiHints;
+    await storage.updateClass(cls);
+  }
+
+  res.json({ success: true, aiHints: cls.aiHints });
+};

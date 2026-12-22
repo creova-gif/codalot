@@ -37,15 +37,18 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { GamepadEvent, CheerStamp } from "@shared/api";
+import type { GamepadEvent, CheerStamp, PeerPlayer } from "@shared/api";
 import { msimboMissions, msimboUi, type MsimboCheck, type MsimboLanguage } from "@/lib/msimboMissions";
 import { injectLoopGuard } from "@/lib/loopGuard";
 import {
   ActiveRoomState,
   getActiveRoom,
   logoutRoom,
+  reportRoomProgress,
   subscribeRoom,
 } from "@/lib/roomSession";
+import { createPlazaClient, PlazaClient } from "@/lib/plazaClient";
+import { getClassInfo } from "@/lib/classSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { VoxelWorld } from "@/components/VoxelWorld";
 import { ArScannerModal } from "@/components/ArScannerModal";
@@ -205,6 +208,8 @@ export default function Msimbo() {
 
   // Room Session State
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(getActiveRoom());
+  const [plazaPeers, setPlazaPeers] = useState<PeerPlayer[]>([]);
+  const plazaClientRef = useRef<PlazaClient | null>(null);
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
   const [shareSuccessUrl, setShareSuccessUrl] = useState<string | null>(null);
   const [stageMode, setStageMode] = useState<"2d" | "3d">("3d");
@@ -356,6 +361,7 @@ export default function Msimbo() {
         setArcadeScore((s) => s + 500);
         setArcadeGameStatus("won");
         setCompletedMissions((curr) => curr.includes(mission.id) ? curr : [...curr, mission.id]);
+        reportRoomProgress({ completedMission: `msimbo-${mission.id}`, starsDelta: 5 });
         setBubble("🎉 VICTORY! 🏆");
         setBubbleVisible(true);
       } else {
@@ -440,6 +446,38 @@ export default function Msimbo() {
       setActiveRoom(room);
     });
   }, []);
+
+  // Class plaza: join the shared class world + honor teacher AI-hints setting
+  useEffect(() => {
+    if (!activeRoom?.classCode) return;
+    const client = createPlazaClient({
+      roomSlug: `class-${activeRoom.classCode}`,
+      playerId: activeRoom.roomSlug,
+      playerName: activeRoom.roomSlug,
+      playerSkin: activeRoom.avatar,
+    });
+    plazaClientRef.current = client;
+    const unsubPeers = client.onPeersChange(setPlazaPeers);
+    client.connect();
+    client.join({ skin: activeRoom.avatar }).catch(() => {});
+    getClassInfo(activeRoom.classCode)
+      .then((info) => { if (!info.aiHints) setAiOff(true); })
+      .catch(() => {});
+    return () => {
+      unsubPeers();
+      client.leave().catch(() => {});
+      client.disconnect();
+      plazaClientRef.current = null;
+      setPlazaPeers([]);
+    };
+  }, [activeRoom?.classCode, activeRoom?.roomSlug, activeRoom?.avatar]);
+
+  // Broadcast sprite position to classmates (grid units)
+  useEffect(() => {
+    const client = plazaClientRef.current;
+    if (!client || client.getStatus() !== "connected") return;
+    client.step(Math.round(spritePosition.left / 40), 0, Math.round(spritePosition.top / 40)).catch(() => {});
+  }, [spritePosition]);
 
   // Room slug identifier
   const currentRoomSlug = activeRoom?.roomSlug || "guest-studio";
@@ -824,6 +862,10 @@ export default function Msimbo() {
           setLogText("🎉 Family Challenge Complete! All stars collected and reached the goal!");
           newLogs.push({ time: nowTime(), type: "status", text: "🏆 Victory! All stars & finish reached." });
           playVictory();
+          reportRoomProgress({
+            completedMission: `family-${mission.id}`,
+            starsDelta: currentCoPilotItems.filter((i) => i.type === "star" && i.collected).length,
+          });
         } else if (!allStarsCollected) {
           setRunState("bad");
           setLogText(`Almost! Picked up ${currentCoPilotItems.filter((i) => i.type === "star" && i.collected).length} of ${totalStars.length} stars. Code more moves!`);
@@ -843,6 +885,7 @@ export default function Msimbo() {
           newLogs.push({ time: nowTime(), type: "status", text: "✓ Mission passed specifications successfully!" });
           playVictory();
           setCompletedMissions((current) => current.includes(mission.id) ? current : [...current, mission.id]);
+          reportRoomProgress({ completedMission: `msimbo-${mission.id}`, starsDelta: 5 });
         } else {
           newLogs.push({ time: nowTime(), type: "error", text: "⚠️ Almost! Some mission conditions were not met." });
           playBoing();
@@ -1396,6 +1439,7 @@ export default function Msimbo() {
                 bubbleVisible={bubbleVisible}
                 emoji={mission.emoji}
                 coPilotItems={isCoPilotActive ? coPilotItems : undefined}
+                peers={plazaPeers}
               />
 
               {/* Campfire Screen-Time Wind-Down Diorama Overlay */}
@@ -1780,6 +1824,7 @@ export default function Msimbo() {
                 emoji={mission.emoji}
                 coPilotItems={isCoPilotActive ? coPilotItems : undefined}
                 characterSkin={characterSkin}
+                peers={plazaPeers}
               />
             ) : (
               <div className="w-full h-full relative bg-gradient-to-b from-[#16362e] to-[#0d221c] p-6">

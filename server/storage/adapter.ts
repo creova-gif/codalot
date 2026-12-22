@@ -31,6 +31,15 @@ export interface ShareRecord {
   createdAt: string;
 }
 
+export interface ClassRecord {
+  code: string; // Friendly join code, e.g. "baobab-42"
+  name: string;
+  teacherKeyHash: string; // SHA-256 of the teacher key (key itself never stored)
+  aiHints: boolean;
+  memberRoomIds: string[]; // Room ids (passcode hashes) that joined
+  createdAt: string;
+}
+
 export interface ProjectSaveResult {
   success: boolean;
   revision: number;
@@ -49,4 +58,8 @@ export interface StorageAdapter {
   getProjectByShareToken(token: string): Promise<{ project: ProjectRecord; room: RoomRecord } | null>;
   listProjects(roomId: string): Promise<ProjectRecord[]>;
   getSharesForRoom(roomId: string): Promise<Record<string, string>>;
+  createClass(cls: ClassRecord): Promise<void>;
+  findClassByCode(code: string): Promise<ClassRecord | null>;
+  updateClass(cls: ClassRecord): Promise<void>;
+  listClassRooms(code: string): Promise<RoomRecord[]>;
 }

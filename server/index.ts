@@ -2,6 +2,13 @@ import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
 import {
+  handleCreateClass,
+  handleGetClassDashboard,
+  handleGetClassInfo,
+  handleJoinClass,
+  handleUpdateClass,
+} from "./routes/class";
+import {
   handleGetParentCheer,
   handleGetParentFeed,
   handleGetProject,
@@ -11,6 +18,7 @@ import {
   handlePostParentCheer,
   handlePostRoomAction,
   handleRoomAuth,
+  handleRoomProgress,
   handleRoomStream,
   handleSaveProject,
   handleSendGamepadAction,
@@ -47,6 +55,14 @@ export function createServer() {
   app.post("/api/projects/:id/share", handleShareProject);
   app.get("/api/share/:token", handleGetSharedProject);
   app.get("/api/parent/feed", handleGetParentFeed);
+  app.post("/api/room/progress", handleRoomProgress);
+
+  // Classroom Mode APIs (teacher dashboard + roster)
+  app.post("/api/class", handleCreateClass);
+  app.get("/api/class/:code", handleGetClassInfo);
+  app.post("/api/class/:code/join", handleJoinClass);
+  app.get("/api/class/:code/dashboard", handleGetClassDashboard);
+  app.patch("/api/class/:code", handleUpdateClass);
 
   // Family Game Night Remote Gamepad APIs
   app.post("/api/gamepad/:roomSlug/action", handleSendGamepadAction);

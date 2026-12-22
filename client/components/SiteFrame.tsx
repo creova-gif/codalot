@@ -9,8 +9,10 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 const navigation = [
   { label: "Explore", to: "/learn" },
   { label: "Msimbo Studio", to: "/msimbo" },
+  { label: "Join class", to: "/join" },
   { label: "App checkup", to: "/audit" },
   { label: "For parents", to: "/parents" },
+  { label: "For teachers", to: "/teach" },
   { label: "Our story", to: "/about" },
 ];
 

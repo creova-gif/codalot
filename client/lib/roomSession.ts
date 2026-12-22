@@ -1,4 +1,4 @@
-import { RoomAuthRequest, RoomAuthResponse } from "@shared/api";
+import { RoomAuthRequest, RoomAuthResponse, RoomProgressRequest } from "@shared/api";
 
 const STORAGE_KEY = "littleminds_active_room";
 
@@ -9,6 +9,7 @@ export interface ActiveRoomState {
   stars: number;
   completedMissions: string[];
   passcode: [string, string, string];
+  classCode?: string;
 }
 
 type Listener = (state: ActiveRoomState | null) => void;
@@ -86,4 +87,43 @@ export async function authenticateRoom(
 
 export function logoutRoom(): void {
   setActiveRoom(null);
+}
+
+/**
+ * Persist class membership on the active room (used by the join flow).
+ */
+export function setRoomClass(code: string | undefined): void {
+  const room = getActiveRoom();
+  if (!room) return;
+  setActiveRoom({ ...room, classCode: code });
+}
+
+/**
+ * Report stars earned / missions completed to the server so progress
+ * survives device changes and powers parent + teacher views.
+ * Fire-and-forget: never blocks the kid's play on network trouble.
+ */
+export async function reportRoomProgress(update: RoomProgressRequest): Promise<void> {
+  const room = getActiveRoom();
+  if (!room) return;
+  try {
+    const res = await fetch("/api/room/progress", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-room-token": room.token,
+      },
+      body: JSON.stringify(update),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setActiveRoom({
+        ...room,
+        stars: data.stars ?? room.stars,
+        completedMissions: data.completedMissions ?? room.completedMissions,
+      });
+    }
+  } catch {
+    // Offline: progress stays local; next successful report catches up
+  }
 }

@@ -146,6 +146,82 @@ export interface CheerStampResponse {
 }
 
 // ==========================================
+// 6b. Classroom Mode (Teacher Class + Roster)
+// ==========================================
+
+export interface ClassCreateRequest {
+  name: string; // e.g. "Grade 5 — Mwalimu Amina"
+}
+
+export interface ClassCreateResponse {
+  code: string;          // Friendly join code, e.g. "baobab-42"
+  teacherKey: string;    // Shown once; unlocks the dashboard. Store it!
+  joinPath: string;      // e.g. "/join/baobab-42"
+}
+
+export interface ClassInfoResponse {
+  code: string;
+  name: string;
+  memberCount: number;
+  aiHints: boolean;
+}
+
+export interface ClassJoinRequest {
+  token: string;         // Room session token (hashed passcode)
+}
+
+export interface ClassJoinResponse {
+  success: boolean;
+  className: string;
+  plazaSlug: string;     // Shared co-op plaza slug, e.g. "class-baobab-42"
+}
+
+export interface ClassMemberView {
+  roomSlug: string;
+  avatar: string;
+  displayName: string;   // Procedural, zero-PII
+  stars: number;
+  missionsCompleted: number;
+  projectCount: number;
+  lastActive: string;    // ISO timestamp
+  online: boolean;
+}
+
+export interface ClassGalleryItem {
+  projectId: string;
+  roomSlug: string;
+  avatar: string;
+  title: string;
+  updatedAt: string;
+  shareUrl?: string;
+}
+
+export interface ClassDashboardResponse {
+  code: string;
+  name: string;
+  plazaSlug: string;
+  aiHints: boolean;
+  joinPath: string;
+  members: ClassMemberView[];
+  gallery: ClassGalleryItem[];
+}
+
+export interface ClassSettingsRequest {
+  aiHints?: boolean;
+}
+
+export interface RoomProgressRequest {
+  starsDelta?: number;         // Stars earned since last report
+  completedMission?: string;   // Mission id, e.g. "msimbo-3" or "lesson:quest-4"
+}
+
+export interface RoomProgressResponse {
+  success: boolean;
+  stars: number;
+  completedMissions: string[];
+}
+
+// ==========================================
 // 7. Real-Time Co-Op Plaza & Room Sync
 // ==========================================
 

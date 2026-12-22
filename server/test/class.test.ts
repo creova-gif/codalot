@@ -1,0 +1,277 @@
+import { describe, expect, it, beforeEach } from "vitest";
+import {
+  handleCreateClass,
+  handleGetClassDashboard,
+  handleGetClassInfo,
+  handleJoinClass,
+  handleUpdateClass,
+  classPlazaSlug,
+} from "../routes/class";
+import { handleRoomAuth, handleRoomProgress } from "../routes/room";
+import { FileStorageAdapter } from "../storage/fileAdapter";
+import { getStorage, setStorage } from "../storage";
+import { createMockReq, createMockRes } from "./mockHttp";
+
+async function createRoom(passcode: [string, string, string], avatar = "tiger") {
+  const req = createMockReq({
+    method: "POST",
+    body: { mode: "create", passcode, selectedAvatar: avatar },
+  });
+  const { res, promise } = createMockRes();
+  handleRoomAuth(req, res, () => {});
+  return promise;
+}
+
+async function createClass(name = "Grade 5 · Term 1") {
+  const req = createMockReq({ method: "POST", body: { name } });
+  const { res, promise } = createMockRes();
+  await handleCreateClass(req, res, () => {});
+  return promise;
+}
+
+describe("Classroom Mode API (/api/class)", () => {
+  beforeEach(() => {
+    const storage = new FileStorageAdapter();
+    storage.clear();
+    setStorage(storage);
+  });
+
+  it("creates a class with a friendly code, teacher key, and join path", async () => {
+    const result = await createClass();
+
+    expect(result.status).toBe(201);
+    expect(result.body.code).toMatch(/^[a-z]+-\d{2}$/);
+    expect(result.body.teacherKey).toMatch(/^[a-f0-9]{24}$/);
+    expect(result.body.joinPath).toBe(`/join/${result.body.code}`);
+  });
+
+  it("rejects class creation without a name", async () => {
+    const req = createMockReq({ method: "POST", body: {} });
+    const { res, promise } = createMockRes();
+    await handleCreateClass(req, res, () => {});
+    const result = await promise;
+    expect(result.status).toBe(400);
+  });
+
+  it("exposes public class info (name + member count, no secrets)", async () => {
+    const created = await createClass("Mwalimu Amina's Class");
+
+    const req = createMockReq({ params: { code: created.body.code } });
+    const { res, promise } = createMockRes();
+    await handleGetClassInfo(req, res, () => {});
+    const info = await promise;
+
+    expect(info.status).toBe(200);
+    expect(info.body.name).toBe("Mwalimu Amina's Class");
+    expect(info.body.memberCount).toBe(0);
+    expect(info.body.aiHints).toBe(true);
+    expect(info.body.teacherKeyHash).toBeUndefined();
+    expect(info.body.memberRoomIds).toBeUndefined();
+  });
+
+  it("lets a kid join the class with a valid room token", async () => {
+    const created = await createClass();
+    const room = await createRoom(["rocket", "tiger", "pizza"]);
+
+    const req = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: room.body.token },
+    });
+    const { res, promise } = createMockRes();
+    await handleJoinClass(req, res, () => {});
+    const result = await promise;
+
+    expect(result.status).toBe(200);
+    expect(result.body.success).toBe(true);
+    expect(result.body.plazaSlug).toBe(classPlazaSlug(created.body.code));
+  });
+
+  it("joining twice keeps one roster seat (idempotent)", async () => {
+    const created = await createClass();
+    const room = await createRoom(["panda", "koala", "cookie"]);
+
+    for (let i = 0; i < 2; i++) {
+      const req = createMockReq({
+        method: "POST",
+        params: { code: created.body.code },
+        body: { token: room.body.token },
+      });
+      const { res, promise } = createMockRes();
+      await handleJoinClass(req, res, () => {});
+      await promise;
+    }
+
+    const infoReq = createMockReq({ params: { code: created.body.code } });
+    const { res: infoRes, promise: infoPromise } = createMockRes();
+    await handleGetClassInfo(infoReq, infoRes, () => {});
+    const info = await infoPromise;
+    expect(info.body.memberCount).toBe(1);
+  });
+
+  it("rejects join with an unknown room token", async () => {
+    const created = await createClass();
+    const req = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: "deadbeef".repeat(8) },
+    });
+    const { res, promise } = createMockRes();
+    await handleJoinClass(req, res, () => {});
+    const result = await promise;
+    expect(result.status).toBe(401);
+  });
+
+  it("blocks the dashboard without the teacher key, unlocks with it", async () => {
+    const created = await createClass();
+    const room = await createRoom(["lion", "sun", "drum"]);
+
+    const joinReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: room.body.token },
+    });
+    const { res: joinRes, promise: joinPromise } = createMockRes();
+    await handleJoinClass(joinReq, joinRes, () => {});
+    await joinPromise;
+
+    // No key → 401
+    const noKeyReq = createMockReq({ params: { code: created.body.code } });
+    const { res: noKeyRes, promise: noKeyPromise } = createMockRes();
+    await handleGetClassDashboard(noKeyReq, noKeyRes, () => {});
+    expect((await noKeyPromise).status).toBe(401);
+
+    // Wrong key → 401
+    const badReq = createMockReq({
+      params: { code: created.body.code },
+      headers: { "x-teacher-key": "wrong-key" },
+    });
+    const { res: badRes, promise: badPromise } = createMockRes();
+    await handleGetClassDashboard(badReq, badRes, () => {});
+    expect((await badPromise).status).toBe(401);
+
+    // Correct key → 200 + roster
+    const okReq = createMockReq({
+      params: { code: created.body.code },
+      headers: { "x-teacher-key": created.body.teacherKey },
+    });
+    const { res: okRes, promise: okPromise } = createMockRes();
+    await handleGetClassDashboard(okReq, okRes, () => {});
+    const dash = await okPromise;
+
+    expect(dash.status).toBe(200);
+    expect(dash.body.members).toHaveLength(1);
+    expect(dash.body.members[0].roomSlug).toBe(room.body.roomSlug);
+    expect(dash.body.members[0].displayName).toMatch(/^[A-Z]/);
+    expect(dash.body.plazaSlug).toBe(classPlazaSlug(created.body.code));
+  });
+
+  it("kid progress reports flow into the teacher dashboard", async () => {
+    const created = await createClass();
+    const room = await createRoom(["star", "moon", "comet"]);
+
+    const joinReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: room.body.token },
+    });
+    const { res: joinRes, promise: joinPromise } = createMockRes();
+    await handleJoinClass(joinReq, joinRes, () => {});
+    await joinPromise;
+
+    // Kid completes a mission and earns stars
+    const progressReq = createMockReq({
+      method: "POST",
+      headers: { "x-room-token": room.body.token },
+      body: { completedMission: "msimbo-1", starsDelta: 5 },
+    });
+    const { res: progressRes, promise: progressPromise } = createMockRes();
+    await handleRoomProgress(progressReq, progressRes, () => {});
+    const progress = await progressPromise;
+
+    expect(progress.status).toBe(200);
+    expect(progress.body.stars).toBe(5);
+    expect(progress.body.completedMissions).toContain("msimbo-1");
+
+    // Duplicate mission reports don't double-count
+    const dupReq = createMockReq({
+      method: "POST",
+      headers: { "x-room-token": room.body.token },
+      body: { completedMission: "msimbo-1", starsDelta: 5 },
+    });
+    const { res: dupRes, promise: dupPromise } = createMockRes();
+    await handleRoomProgress(dupReq, dupRes, () => {});
+    const dup = await dupPromise;
+    expect(dup.body.stars).toBe(10); // stars accumulate
+    expect(dup.body.completedMissions).toHaveLength(1); // missions dedupe
+
+    const dashReq = createMockReq({
+      params: { code: created.body.code },
+      headers: { "x-teacher-key": created.body.teacherKey },
+    });
+    const { res: dashRes, promise: dashPromise } = createMockRes();
+    await handleGetClassDashboard(dashReq, dashRes, () => {});
+    const dash = await dashPromise;
+
+    expect(dash.body.members[0].stars).toBe(10);
+    expect(dash.body.members[0].missionsCompleted).toBe(1);
+  });
+
+  it("teacher can toggle AI hints for the class", async () => {
+    const created = await createClass();
+
+    const patchReq = createMockReq({
+      method: "PATCH",
+      params: { code: created.body.code },
+      headers: { "x-teacher-key": created.body.teacherKey },
+      body: { aiHints: false },
+    });
+    const { res: patchRes, promise: patchPromise } = createMockRes();
+    await handleUpdateClass(patchReq, patchRes, () => {});
+    expect((await patchPromise).status).toBe(200);
+
+    const infoReq = createMockReq({ params: { code: created.body.code } });
+    const { res: infoRes, promise: infoPromise } = createMockRes();
+    await handleGetClassInfo(infoReq, infoRes, () => {});
+    const info = await infoPromise;
+    expect(info.body.aiHints).toBe(false);
+  });
+
+  it("saved kid projects appear in the teacher gallery with share links", async () => {
+    const created = await createClass();
+    const room = await createRoom(["owl", "book", "pencil"]);
+
+    const joinReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: room.body.token },
+    });
+    const { res: joinRes, promise: joinPromise } = createMockRes();
+    await handleJoinClass(joinReq, joinRes, () => {});
+    await joinPromise;
+
+    // Kid saves a project
+    await getStorage().saveProject({
+      id: "msimbo-1",
+      roomId: room.body.token,
+      title: "Mission 1: Karibu Arusha",
+      workspaceXml: "<xml/>",
+      revision: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    const dashReq = createMockReq({
+      params: { code: created.body.code },
+      headers: { "x-teacher-key": created.body.teacherKey },
+    });
+    const { res: dashRes, promise: dashPromise } = createMockRes();
+    await handleGetClassDashboard(dashReq, dashRes, () => {});
+    const dash = await dashPromise;
+
+    expect(dash.status).toBe(200);
+    expect(dash.body.gallery).toHaveLength(1);
+    expect(dash.body.gallery[0].title).toBe("Mission 1: Karibu Arusha");
+    expect(dash.body.gallery[0].shareUrl).toMatch(/^\/share\/[a-f0-9]{12}$/);
+  });
+});
