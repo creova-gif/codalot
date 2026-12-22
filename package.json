@@ -1,7 +1,7 @@
 {
   "name": "littleminds",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@netlify/blobs": "10.7.13",
     "@types/qrcode": "^1.5.6",
     "blockly": "^13.2.1",
     "dotenv": "^17.4.2",
@@ -104,8 +105,7 @@
       "dist/server/**/*.js"
     ]
   },
-  "license": "MIT",
-  "description": "LittleMinds \u2014 free, open-source coding platform for kids ages 5\u201319. Phone-first, offline-first, English + Kiswahili. UN SDG 4.",
+  "description": "LittleMinds — free, open-source coding platform for kids ages 5–19. Phone-first, offline-first, English + Kiswahili. UN SDG 4.",
   "repository": {
     "type": "git",
     "url": "https://github.com/creova-gif/littleminds.git"

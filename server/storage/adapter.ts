@@ -3,6 +3,10 @@
  * Pluggable for local file/memory dev vs serverless cloud backends.
  */
 
+import type { PeerPlayer } from "@shared/api";
+
+export type PeerRecord = PeerPlayer;
+
 export interface RoomRecord {
   id: string; // SHA-256 hash of the 3-icon passcode
   passcode: [string, string, string];
@@ -62,4 +66,10 @@ export interface StorageAdapter {
   findClassByCode(code: string): Promise<ClassRecord | null>;
   updateClass(cls: ClassRecord): Promise<void>;
   listClassRooms(code: string): Promise<RoomRecord[]>;
+  // Plaza presence: ephemeral peer state (works in-memory locally, blob-backed on serverless)
+  listRoomPeers(roomSlug: string): Promise<PeerRecord[]>;
+  upsertRoomPeer(roomSlug: string, peer: PeerRecord): Promise<void>;
+  removeRoomPeer(roomSlug: string, peerId: string): Promise<void>;
+  getRoomRevision(roomSlug: string): Promise<number>;
+  bumpRoomRevision(roomSlug: string): Promise<number>;
 }

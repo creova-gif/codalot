@@ -535,30 +535,15 @@ export const handleGetParentCheer: RequestHandler = (req, res) => {
 import type { Response } from "express";
 import { PeerPlayer, RoomActionPayload, RoomActionResponse } from "@shared/api";
 
-const peersByRoom = new Map<string, Map<string, PeerPlayer>>();
-const roomRevisions = new Map<string, number>();
+// SSE clients are per-process (best-effort instant push on single-node dev);
+// peer state itself lives in the storage adapter so it survives serverless fan-out.
 const sseClientsByRoom = new Map<string, Set<Response>>();
 
-export function getActivePeersForRoom(roomSlug: string): PeerPlayer[] {
-  return getCleanPeers(roomSlug);
+export async function getActivePeersForRoom(roomSlug: string): Promise<PeerPlayer[]> {
+  return getStorage().listRoomPeers(roomSlug);
 }
 
-function getCleanPeers(roomSlug: string): PeerPlayer[] {
-  const now = Date.now();
-  const roomMap = peersByRoom.get(roomSlug) || new Map<string, PeerPlayer>();
-  const active: PeerPlayer[] = [];
-  for (const [id, peer] of roomMap.entries()) {
-    // 3 minutes timeout for active peer tracking
-    if (now - peer.lastActive < 180000) {
-      active.push(peer);
-    } else {
-      roomMap.delete(id);
-    }
-  }
-  return active;
-}
-
-export const handlePostRoomAction: RequestHandler = (req, res) => {
+export const handlePostRoomAction: RequestHandler = async (req, res) => {
   const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
   const payload: RoomActionPayload = req.body;
 
@@ -567,22 +552,16 @@ export const handlePostRoomAction: RequestHandler = (req, res) => {
     return;
   }
 
-  // Update room revision
-  const currentRev = (roomRevisions.get(roomSlug) || 0) + 1;
-  roomRevisions.set(roomSlug, currentRev);
-
-  // Update peer map
-  let roomPeers = peersByRoom.get(roomSlug);
-  if (!roomPeers) {
-    roomPeers = new Map<string, PeerPlayer>();
-    peersByRoom.set(roomSlug, roomPeers);
-  }
+  const storage = getStorage();
+  const currentRev = await storage.bumpRoomRevision(roomSlug);
 
   if (payload.verb === "player_leave") {
-    roomPeers.delete(payload.senderId);
+    await storage.removeRoomPeer(roomSlug, payload.senderId);
   } else {
-    const existing = roomPeers.get(payload.senderId);
-    roomPeers.set(payload.senderId, {
+    const existing = (await storage.listRoomPeers(roomSlug)).find(
+      (p) => p.id === payload.senderId
+    );
+    await storage.upsertRoomPeer(roomSlug, {
       id: payload.senderId,
       name: payload.senderName || existing?.name || "Safari Explorer",
       skin: payload.skin || existing?.skin || "tiger",
@@ -613,7 +592,7 @@ export const handlePostRoomAction: RequestHandler = (req, res) => {
     }
   }
 
-  const activePeers = getCleanPeers(roomSlug);
+  const activePeers = await storage.listRoomPeers(roomSlug);
   const response: RoomActionResponse = {
     success: true,
     actionId: crypto.randomUUID(),
@@ -624,14 +603,15 @@ export const handlePostRoomAction: RequestHandler = (req, res) => {
   res.json(response);
 };
 
-export const handleGetRoomPeers: RequestHandler = (req, res) => {
+export const handleGetRoomPeers: RequestHandler = async (req, res) => {
   const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
-  const peers = getCleanPeers(roomSlug);
-  const rev = roomRevisions.get(roomSlug) || 0;
+  const storage = getStorage();
+  const peers = await storage.listRoomPeers(roomSlug);
+  const rev = await storage.getRoomRevision(roomSlug);
   res.json({ peers, count: peers.length, rev });
 };
 
-export const handleRoomStream: RequestHandler = (req, res) => {
+export const handleRoomStream: RequestHandler = async (req, res) => {
   const roomSlug = Array.isArray(req.params.roomSlug) ? req.params.roomSlug[0] : req.params.roomSlug;
 
   // SSE response headers
@@ -645,11 +625,12 @@ export const handleRoomStream: RequestHandler = (req, res) => {
   res.write(": welcome to littleminds real-time plaza\n\n");
 
   // Send initial snapshot
-  const initialPeers = getCleanPeers(roomSlug);
+  const storage = getStorage();
+  const initialPeers = await storage.listRoomPeers(roomSlug);
   const initialData = {
     verb: "initial_sync",
     peers: initialPeers,
-    rev: roomRevisions.get(roomSlug) || 0,
+    rev: await storage.getRoomRevision(roomSlug),
     timestamp: Date.now(),
   };
   res.write(`data: ${JSON.stringify(initialData)}\n\n`);

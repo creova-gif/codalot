@@ -29,7 +29,7 @@ describe("Real-Time Co-Op Plaza & Room Sync API", () => {
       status: () => resPost,
     };
 
-    handlePostRoomAction(reqPost, resPost, () => {});
+    await handlePostRoomAction(reqPost, resPost, () => {});
 
     expect(postResult).toBeDefined();
     expect(postResult.success).toBe(true);
@@ -46,7 +46,7 @@ describe("Real-Time Co-Op Plaza & Room Sync API", () => {
       status: () => resGet,
     };
 
-    handleGetRoomPeers(reqGet, resGet, () => {});
+    await handleGetRoomPeers(reqGet, resGet, () => {});
     expect(peersResult).toBeDefined();
     expect(peersResult.peers.some((p: any) => p.id === "kid-101")).toBe(true);
   });

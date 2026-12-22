@@ -81,6 +81,20 @@ export class PlazaClient {
   private eventSource: any = null;
   private manualDisconnect = false;
 
+  // Serverless fallback: SSE can't fan out across function instances,
+  // so after a few failed stream attempts we poll /peers instead.
+  private connectTimeout: any = null;
+  private pollTimer: any = null;
+  private heartbeatTimer: any = null;
+  private pollingMode = false;
+  private lastX = 0;
+  private lastY = 0;
+  private lastZ = 0;
+  private static readonly SSE_ATTEMPTS_BEFORE_POLLING = 3;
+  private static readonly CONNECT_TIMEOUT_MS = 8000;
+  private static readonly POLL_INTERVAL_MS = 4000;
+  private static readonly HEARTBEAT_MS = 45000;
+
   private peerListeners = new Set<(peers: PeerPlayer[]) => void>();
   private eventListeners = new Set<(event: PlazaEvent) => void>();
   private statusListeners = new Set<(status: PlazaConnectionStatus) => void>();
@@ -142,9 +156,18 @@ export class PlazaClient {
     try {
       this.eventSource = this.eventSourceFactory(streamUrl);
 
+      // Buffered/proxied transports (e.g. serverless) never fire onopen —
+      // treat a hanging connect as a failed attempt so we fall back to polling.
+      this.connectTimeout = setTimeout(() => {
+        this.closeEventSource();
+        this.scheduleReconnect();
+      }, PlazaClient.CONNECT_TIMEOUT_MS);
+
       this.eventSource.onopen = () => {
+        this.clearConnectTimeout();
         this.reconnectAttempts = 0;
         this.setStatus("connected");
+        this.startHeartbeat();
       };
 
       this.eventSource.onmessage = (event: MessageEvent | { data: string }) => {
@@ -156,6 +179,7 @@ export class PlazaClient {
 
       this.eventSource.onerror = () => {
         if (this.manualDisconnect) return;
+        this.clearConnectTimeout();
         this.closeEventSource();
         this.scheduleReconnect();
       };
@@ -166,9 +190,20 @@ export class PlazaClient {
 
   public disconnect(): void {
     this.manualDisconnect = true;
+    this.pollingMode = false;
     this.clearReconnectTimer();
+    this.clearConnectTimeout();
+    this.stopPolling();
+    this.stopHeartbeat();
     this.closeEventSource();
     this.setStatus("disconnected");
+  }
+
+  private clearConnectTimeout(): void {
+    if (this.connectTimeout) {
+      clearTimeout(this.connectTimeout);
+      this.connectTimeout = null;
+    }
   }
 
   private closeEventSource(): void {
@@ -192,8 +227,9 @@ export class PlazaClient {
   private scheduleReconnect(): void {
     if (this.manualDisconnect) return;
 
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      this.setStatus("disconnected");
+    const attemptCap = Math.min(this.maxReconnectAttempts, PlazaClient.SSE_ATTEMPTS_BEFORE_POLLING);
+    if (this.reconnectAttempts >= attemptCap) {
+      this.startPolling();
       return;
     }
 
@@ -211,6 +247,69 @@ export class PlazaClient {
         this.connect();
       }
     }, delay);
+  }
+
+  // ==========================================
+  // Polling Fallback (serverless transports) + Presence Heartbeat
+  // ==========================================
+
+  private startPolling(): void {
+    if (this.manualDisconnect || this.pollingMode) return;
+    this.pollingMode = true;
+    this.setStatus("connected");
+    this.startHeartbeat();
+
+    const poll = async () => {
+      if (this.manualDisconnect || !this.pollingMode) return;
+      try {
+        const url = `${this.baseUrl}/api/room/${encodeURIComponent(this.roomSlug)}/peers`;
+        const res = await this.fetchFn(url);
+        if (res.ok) {
+          const data = await res.json();
+          if (typeof data.rev === "number") this.revision = data.rev;
+          this.replacePeers(Array.isArray(data.peers) ? data.peers : []);
+        }
+      } catch {}
+      if (!this.manualDisconnect && this.pollingMode) {
+        this.pollTimer = setTimeout(poll, PlazaClient.POLL_INTERVAL_MS);
+      }
+    };
+    poll();
+  }
+
+  private stopPolling(): void {
+    this.pollingMode = false;
+    if (this.pollTimer) {
+      clearTimeout(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
+
+  private replacePeers(peers: PeerPlayer[]): void {
+    this.peers.clear();
+    for (const peer of peers) {
+      if (this.includeSelfInPeers || peer.id !== this.playerId) {
+        this.peers.set(peer.id, { ...peer });
+      }
+    }
+    this.notifyPeers();
+  }
+
+  // Keeps the peer record fresh (server treats >3min idle as offline),
+  // and doubles as the presence write on polling transports.
+  private startHeartbeat(): void {
+    if (this.heartbeatTimer) return;
+    this.heartbeatTimer = setInterval(() => {
+      if (this.manualDisconnect) return;
+      this.step(this.lastX, this.lastY, this.lastZ).catch(() => {});
+    }, PlazaClient.HEARTBEAT_MS);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
   }
 
   // ==========================================
@@ -353,12 +452,15 @@ export class PlazaClient {
 
   public join(coords?: { x?: number; y?: number; z?: number; skin?: string }): Promise<RoomActionResponse> {
     if (coords?.skin) this.playerSkin = coords.skin;
+    this.lastX = coords?.x ?? 0;
+    this.lastY = coords?.y ?? 0;
+    this.lastZ = coords?.z ?? 0;
     return this.sendAction({
       verb: "player_join",
       skin: this.playerSkin,
-      x: coords?.x ?? 0,
-      y: coords?.y ?? 0,
-      z: coords?.z ?? 0,
+      x: this.lastX,
+      y: this.lastY,
+      z: this.lastZ,
     });
   }
 
@@ -370,6 +472,9 @@ export class PlazaClient {
 
   public step(x: number, y: number, z: number, skin?: string): Promise<RoomActionResponse> {
     if (skin) this.playerSkin = skin;
+    this.lastX = x;
+    this.lastY = y;
+    this.lastZ = z;
     return this.sendAction({
       verb: "avatar_step",
       skin: this.playerSkin,

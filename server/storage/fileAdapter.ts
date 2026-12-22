@@ -3,12 +3,15 @@ import path from "path";
 import crypto from "crypto";
 import {
   ClassRecord,
+  PeerRecord,
   ProjectRecord,
   ProjectSaveResult,
   RoomRecord,
   ShareRecord,
   StorageAdapter,
 } from "./adapter";
+
+export const PEER_STALE_MS = 180000; // 3 minutes without an action → offline
 
 interface StorageData {
   rooms: Record<string, RoomRecord>; // key: hash
@@ -26,6 +29,8 @@ export class FileStorageAdapter implements StorageAdapter {
     classes: {},
   };
   private isLoaded = false;
+  private peers = new Map<string, Map<string, PeerRecord>>();
+  private revisions = new Map<string, number>();
 
   constructor(filePath?: string) {
     this.dataFilePath =
@@ -208,11 +213,52 @@ export class FileStorageAdapter implements StorageAdapter {
       .filter((r): r is RoomRecord => Boolean(r));
   }
 
+  // Plaza presence (in-memory — presence is ephemeral by design)
+  async listRoomPeers(roomSlug: string): Promise<PeerRecord[]> {
+    const now = Date.now();
+    const roomMap = this.peers.get(roomSlug);
+    if (!roomMap) return [];
+    const active: PeerRecord[] = [];
+    for (const [id, peer] of roomMap.entries()) {
+      if (now - peer.lastActive < PEER_STALE_MS) {
+        active.push(peer);
+      } else {
+        roomMap.delete(id);
+      }
+    }
+    return active;
+  }
+
+  async upsertRoomPeer(roomSlug: string, peer: PeerRecord): Promise<void> {
+    let roomMap = this.peers.get(roomSlug);
+    if (!roomMap) {
+      roomMap = new Map<string, PeerRecord>();
+      this.peers.set(roomSlug, roomMap);
+    }
+    roomMap.set(peer.id, { ...peer });
+  }
+
+  async removeRoomPeer(roomSlug: string, peerId: string): Promise<void> {
+    this.peers.get(roomSlug)?.delete(peerId);
+  }
+
+  async getRoomRevision(roomSlug: string): Promise<number> {
+    return this.revisions.get(roomSlug) || 0;
+  }
+
+  async bumpRoomRevision(roomSlug: string): Promise<number> {
+    const next = (this.revisions.get(roomSlug) || 0) + 1;
+    this.revisions.set(roomSlug, next);
+    return next;
+  }
+
   /**
    * Helper for tests to reset state
    */
   clear(): void {
     this.data = { rooms: {}, projects: {}, shares: {}, classes: {} };
+    this.peers.clear();
+    this.revisions.clear();
     this.save();
   }
 }

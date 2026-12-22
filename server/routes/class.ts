@@ -173,7 +173,9 @@ export const handleGetClassDashboard: RequestHandler = async (req, res) => {
   }
 
   const rooms = await storage.listClassRooms(code);
-  const onlineIds = new Set(getActivePeersForRoom(classPlazaSlug(code)).map((p) => p.id));
+  const onlineIds = new Set(
+    (await getActivePeersForRoom(classPlazaSlug(code))).map((p) => p.id)
+  );
 
   const members: ClassMemberView[] = [];
   const gallery: ClassGalleryItem[] = [];
