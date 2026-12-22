@@ -16,7 +16,7 @@ import { PEER_STALE_MS } from "./fileAdapter";
  * Injectable so tests can pass an in-memory fake.
  */
 export interface BlobStoreLike {
-  getJSON(key: string): Promise<any>;
+  get(key: string, options: { type: "json" }): Promise<any>;
   setJSON(key: string, value: any): Promise<any>;
   delete(key: string): Promise<void>;
   list(options?: { prefix?: string }): Promise<{ blobs: { key: string }[] }>;
@@ -50,12 +50,16 @@ export class BlobsStorageAdapter implements StorageAdapter {
     this.store = store ?? (getStore(STORE_NAME) as unknown as BlobStoreLike);
   }
 
+  private getJSON(key: string): Promise<any> {
+    return this.store.get(key, { type: "json" });
+  }
+
   async findRoomByHash(hash: string): Promise<RoomRecord | null> {
-    return this.store.getJSON(keys.room(hash));
+    return this.getJSON(keys.room(hash));
   }
 
   async findRoomBySlug(slug: string): Promise<RoomRecord | null> {
-    const roomId = await this.store.getJSON(keys.roomSlugIndex(slug));
+    const roomId = await this.getJSON(keys.roomSlugIndex(slug));
     return roomId ? this.findRoomByHash(roomId) : null;
   }
 
@@ -72,7 +76,7 @@ export class BlobsStorageAdapter implements StorageAdapter {
   }
 
   async getProject(roomId: string, projectId: string): Promise<ProjectRecord | null> {
-    return this.store.getJSON(keys.project(roomId, projectId));
+    return this.getJSON(keys.project(roomId, projectId));
   }
 
   async saveProject(
@@ -125,7 +129,7 @@ export class BlobsStorageAdapter implements StorageAdapter {
     };
     await this.store.setJSON(keys.share(token), share);
 
-    const shares = (await this.store.getJSON(keys.roomShares(roomId))) || {};
+    const shares = (await this.getJSON(keys.roomShares(roomId))) || {};
     shares[projectId] = token;
     await this.store.setJSON(keys.roomShares(roomId), shares);
     return token;
@@ -134,7 +138,7 @@ export class BlobsStorageAdapter implements StorageAdapter {
   async getProjectByShareToken(
     token: string
   ): Promise<{ project: ProjectRecord; room: RoomRecord } | null> {
-    const share: ShareRecord | null = await this.store.getJSON(keys.share(token));
+    const share: ShareRecord | null = await this.getJSON(keys.share(token));
     if (!share) return null;
 
     const [project, room] = await Promise.all([
@@ -148,13 +152,13 @@ export class BlobsStorageAdapter implements StorageAdapter {
   async listProjects(roomId: string): Promise<ProjectRecord[]> {
     const { blobs } = await this.store.list({ prefix: keys.projectsPrefix(roomId) });
     const projects = await Promise.all(
-      blobs.map((b) => this.store.getJSON(b.key) as Promise<ProjectRecord | null>)
+      blobs.map((b) => this.getJSON(b.key) as Promise<ProjectRecord | null>)
     );
     return projects.filter((p): p is ProjectRecord => Boolean(p));
   }
 
   async getSharesForRoom(roomId: string): Promise<Record<string, string>> {
-    return (await this.store.getJSON(keys.roomShares(roomId))) || {};
+    return (await this.getJSON(keys.roomShares(roomId))) || {};
   }
 
   async createClass(cls: ClassRecord): Promise<void> {
@@ -162,7 +166,7 @@ export class BlobsStorageAdapter implements StorageAdapter {
   }
 
   async findClassByCode(code: string): Promise<ClassRecord | null> {
-    return this.store.getJSON(keys.class(code));
+    return this.getJSON(keys.class(code));
   }
 
   async updateClass(cls: ClassRecord): Promise<void> {
@@ -183,7 +187,7 @@ export class BlobsStorageAdapter implements StorageAdapter {
     const active: PeerRecord[] = [];
     const staleDeletes: Promise<void>[] = [];
     for (const blob of blobs) {
-      const peer: PeerRecord | null = await this.store.getJSON(blob.key);
+      const peer: PeerRecord | null = await this.getJSON(blob.key);
       if (!peer) continue;
       if (now - peer.lastActive < PEER_STALE_MS) {
         active.push(peer);
@@ -204,7 +208,7 @@ export class BlobsStorageAdapter implements StorageAdapter {
   }
 
   async getRoomRevision(roomSlug: string): Promise<number> {
-    return (await this.store.getJSON(keys.plazaRev(roomSlug))) || 0;
+    return (await this.getJSON(keys.plazaRev(roomSlug))) || 0;
   }
 
   async bumpRoomRevision(roomSlug: string): Promise<number> {

@@ -5,7 +5,7 @@ import { RoomRecord } from "../storage/adapter";
 function fakeStore(): BlobStoreLike {
   const data = new Map<string, any>();
   return {
-    async getJSON(key: string) {
+    async get(key: string, _options: { type: "json" }) {
       return data.has(key) ? data.get(key) : null;
     },
     async setJSON(key: string, value: any) {
