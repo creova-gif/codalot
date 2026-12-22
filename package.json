@@ -1,5 +1,5 @@
 {
-  "name": "fusion-starter",
+  "name": "littleminds",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -103,5 +103,11 @@
     "scripts": [
       "dist/server/**/*.js"
     ]
+  },
+  "license": "MIT",
+  "description": "LittleMinds \u2014 free, open-source coding platform for kids ages 5\u201319. Phone-first, offline-first, English + Kiswahili. UN SDG 4.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/creova-gif/littleminds.git"
   }
 }

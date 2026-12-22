@@ -178,5 +178,8 @@ The platform maintains 100% passing automated test coverage across all critical 
 
 ## 📄 License & Community
 
+LittleMinds is open source under the [MIT License](LICENSE) — free forever.  
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community rules, and [GOVERNANCE.md](GOVERNANCE.md) for how decisions get made.
+
 Created with care for curious young minds. Imagine it. Make it. Solve it. Share it.  
 © 2026 LittleMinds / CREOVA Solutions.
