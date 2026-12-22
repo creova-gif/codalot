@@ -128,8 +128,8 @@
 
 ### Installation
 ```bash
-git clone https://github.com/CREOVA-Solutions/coding-for-kids.git
-cd coding-for-kids
+git clone https://github.com/creova-gif/littleminds.git
+cd littleminds
 bun install # or pnpm install
 ```
 

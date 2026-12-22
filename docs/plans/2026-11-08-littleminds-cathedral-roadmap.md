@@ -5,7 +5,7 @@
 **Status**: APPROVED / ACTIVE (Post-Adversarial Review Iteration 2 - 10/10 PASS)  
 **Posture**: SCOPE EXPANSION (Full 10x Cathedral)  
 **Base Architecture**: EduView Bento-Grid + WebXR Voxel World + Real-time Co-Op + Tangible AR Code Cards  
-**Repo**: `justinmafie/coding-for-kids-v1`  
+**Repo**: `creova-gif/littleminds`  
 **Branch**: `main`
 
 ---
