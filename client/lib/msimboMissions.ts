@@ -151,8 +151,30 @@ export const msimboMissions: MsimboMission[] = [
     id: 4,
     emoji: "🌧️",
     concept: "if",
-    en: { title: "Too much rain?", story: "If it is raining, say chukua mwavuli (take an umbrella).", goal: "Use an if block", hint: "If-block with a true value, then Say." },
-    sw: { title: "Mvua nyingi?", story: "Kama inanyesha, sema chukua mwavuli.", goal: "Tumia kama", hint: "Kitalu cha kama + Sema." },
+    en: {
+      title: "Too much rain?",
+      story: "If it is raining, say chukua mwavuli (take an umbrella).",
+      goal: "Use an if block",
+      hint: "If-block with a true value, then Say.",
+      steps: [
+        "Drag a dark If block from Logic and snap it under When run.",
+        "Drag the small true block and drop it into the If's mouth.",
+        "Put a Say block inside the If: type chukua mwavuli.",
+        "Press Run — the program checks, then decides to speak!",
+      ],
+    },
+    sw: {
+      title: "Mvua nyingi?",
+      story: "Kama inanyesha, sema chukua mwavuli.",
+      goal: "Tumia kama",
+      hint: "Kitalu cha kama + Sema.",
+      steps: [
+        "Buruta kitalu cheusi Kama kutoka Logic, kigandishe chini ya Anza.",
+        "Weka kitalu kidogo cha kweli ndani ya kinywa cha Kama.",
+        "Weka Sema ndani ya Kama: andika chukua mwavuli.",
+        "Bonyeza Endesha — programu hukagua, kisha inaamua kusema!",
+      ],
+    },
     check: { requireIf: true, minSay: 1 },
   },
   {
@@ -175,8 +197,28 @@ export const msimboMissions: MsimboMission[] = [
     id: 7,
     emoji: "🔔",
     concept: "events",
-    en: { title: "School bell", story: "When the program runs, the class says Tumeanza!", goal: "One clear greeting", hint: "When run → Say Tumeanza!" },
-    sw: { title: "Kengele ya shule", story: "Programu inapoanza, darasa lasema Tumeanza!", goal: "Salamu moja", hint: "Anza → Sema Tumeanza!" },
+    en: {
+      title: "School bell",
+      story: "When the program runs, the class says Tumeanza!",
+      goal: "One clear greeting",
+      hint: "When run → Say Tumeanza!",
+      steps: [
+        "Drag one yellow Say block and snap it under When run.",
+        "Click the text and type Tumeanza!",
+        "Press Run — the school bell rings out your greeting.",
+      ],
+    },
+    sw: {
+      title: "Kengele ya shule",
+      story: "Programu inapoanza, darasa lasema Tumeanza!",
+      goal: "Salamu moja",
+      hint: "Anza → Sema Tumeanza!",
+      steps: [
+        "Buruta kitalu kimoja cha njano Sema, kigandishe chini ya Anza.",
+        "Bonyeza maandishi uandike Tumeanza!",
+        "Bonyeza Endesha — kengele ya shule inalia salamu yako.",
+      ],
+    },
     check: { minSay: 1 },
   },
   {
