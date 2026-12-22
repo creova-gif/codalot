@@ -194,7 +194,129 @@
   min-height: 560px;
   background: #fffdf5;
   border-right: 2px solid rgba(255, 255, 255, 0.08);
+  position: relative;
 }
+
+/* First-lesson step guide card */
+.msimbo-guide {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 30;
+  max-width: 320px;
+  border-radius: 18px;
+  background: rgba(9, 21, 18, 0.94);
+  border: 1px solid rgba(255, 214, 107, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  padding: 14px 16px;
+  backdrop-filter: blur(4px);
+}
+
+.msimbo-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.msimbo-guide-head p {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #ffd66b;
+  margin: 0;
+}
+.msimbo-guide-emoji { font-size: 18px; }
+.msimbo-guide-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+.msimbo-guide-close:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+.msimbo-guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.msimbo-guide-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.88);
+}
+.msimbo-guide-steps li span.done {
+  color: rgba(255, 255, 255, 0.4);
+  text-decoration: line-through;
+}
+.msimbo-guide-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(255, 214, 107, 0.5);
+  background: transparent;
+  color: #ffd66b;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.msimbo-guide-check.done {
+  background: #2e806b;
+  border-color: #2e806b;
+  color: #fff;
+}
+
+.msimbo-guide-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  font-weight: 900;
+  color: #b9e8cd;
+}
+
+.msimbo-guide.collapsed {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.msimbo-guide-reopen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(9, 21, 18, 0.94);
+  border: 1px solid rgba(255, 214, 107, 0.35);
+  color: #ffd66b;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+.msimbo-guide-reopen:hover { background: rgba(23, 45, 40, 0.95); }
 
 .msimbo-blockly .blocklySvg { background: #fffdf5; }
 .msimbo-blockly .blocklyMainBackground { stroke: #ecd9b8; }

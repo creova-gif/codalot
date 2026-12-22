@@ -8,6 +8,15 @@ describe("Arcade Game Station Engine", () => {
     expect(msimboMissions[19].en.title).toBe("My Arusha story");
   });
 
+  it("ships a bilingual step guide on the first lesson", () => {
+    const first = msimboMissions[0];
+    expect(first.en.steps?.length).toBeGreaterThan(0);
+    expect(first.sw.steps?.length).toBe(first.en.steps?.length);
+    for (const mission of msimboMissions) {
+      if (mission.en.steps) expect(mission.sw.steps?.length).toBe(mission.en.steps.length);
+    }
+  });
+
   it("handles arcade star collection and score increments", () => {
     let score = 0;
     const items = [

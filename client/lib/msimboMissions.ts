@@ -5,6 +5,7 @@ export type MsimboMissionCopy = {
   story: string;
   goal: string;
   hint: string;
+  steps?: string[];
 };
 
 export type MsimboCheck = {
@@ -35,6 +36,8 @@ export const msimboUi = {
     aiOff: "AI hints are turned off for this class.",
     englishOnly: "EN only",
     aiOffLabel: "AI off",
+    guideTitle: "How to build it",
+    guideDone: "All steps ticked? Press Run!",
   },
   sw: {
     hint: "Kidokezo",
@@ -46,6 +49,8 @@ export const msimboUi = {
     aiOff: "AI imezimwa na mwalimu wa darasa.",
     englishOnly: "Kiingereza tu",
     aiOffLabel: "AI imezimwa",
+    guideTitle: "Jinsi ya kujenga",
+    guideDone: "Hatua zimekwisha? Bonyeza Endesha!",
   },
 } as const;
 
@@ -54,8 +59,32 @@ export const msimboMissions: MsimboMission[] = [
     id: 1,
     emoji: "🚌",
     concept: "sequence",
-    en: { title: "Karibu Arusha", story: "The bajaj is at the Clock Tower. Make it greet Arusha in two languages.", goal: "Say two greetings", hint: "Use two yellow Say blocks under When run." },
-    sw: { title: "Karibu Arusha", story: "Bajaj iko Clock Tower. Iambie isalimie Arusha kwa lugha mbili.", goal: "Salamu mbili", hint: "Tumia vitalu viwili vya Sema chini ya Anza." },
+    en: {
+      title: "Karibu Arusha",
+      story: "The bajaj is at the Clock Tower. Make it greet Arusha in two languages.",
+      goal: "Say two greetings",
+      hint: "Use two yellow Say blocks under When run.",
+      steps: [
+        "Drag a yellow Say block from the toolbox on the left.",
+        "Snap it under the orange When run block.",
+        "Click its text and type a greeting — like Habari Arusha!",
+        "Snap a second Say block under the first, with a greeting in another language.",
+        "Press Run (or Space) — the bajaj greets Arusha!",
+      ],
+    },
+    sw: {
+      title: "Karibu Arusha",
+      story: "Bajaj iko Clock Tower. Iambie isalimie Arusha kwa lugha mbili.",
+      goal: "Salamu mbili",
+      hint: "Tumia vitalu viwili vya Sema chini ya Anza.",
+      steps: [
+        "Buruta kitalu cha njano Sema kutoka kwenye sanduku kushoto.",
+        "Kigandishe chini ya kitalu cha chungwa Anza.",
+        "Bonyeza maandishi yake uandike salamu — kama Habari Arusha!",
+        "Gandisha kitalu cha pili cha Sema chini ya kwanza, kwa lugha nyingine.",
+        "Bonyeza Endesha — bajaj inasalimia Arusha!",
+      ],
+    },
     check: { minSay: 2 },
   },
   {

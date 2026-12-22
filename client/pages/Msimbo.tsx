@@ -205,6 +205,8 @@ export default function Msimbo() {
   const [bubbleVisible, setBubbleVisible] = useState(false);
   const [spritePosition, setSpritePosition] = useState<SpritePosition>({ left: 20, top: 70 });
   const [completedMissions, setCompletedMissions] = useState<number[]>([]);
+  const [guideOpen, setGuideOpen] = useState(true);
+  const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
 
   // Room Session State
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(getActiveRoom());
@@ -686,6 +688,8 @@ export default function Msimbo() {
     setBubble("");
     setBubbleVisible(false);
     setSpritePosition({ left: 20, top: 70 });
+    setCheckedSteps([]);
+    setGuideOpen(true);
   }, [language, missionIndex]);
 
   const resetStage = () => {
@@ -1200,7 +1204,58 @@ export default function Msimbo() {
       {/* Master Developer Workbench (Evil Martians Layout) */}
       <div className="msimbo-layout">
         {/* Left Pane: Blockly Visual Logic Workspace */}
-        <div ref={blocklyRef} className="msimbo-blockly" aria-label="Blockly coding workspace" />
+        <div ref={blocklyRef} className="msimbo-blockly" aria-label="Blockly coding workspace">
+          {copy.steps && (
+            <div className={`msimbo-guide ${guideOpen ? "" : "collapsed"}`}>
+              {guideOpen ? (
+                <>
+                  <div className="msimbo-guide-head">
+                    <span className="msimbo-guide-emoji">{mission.emoji}</span>
+                    <p>{ui.guideTitle}</p>
+                    <button
+                      type="button"
+                      className="msimbo-guide-close"
+                      onClick={() => { playPop(); setGuideOpen(false); }}
+                      aria-label="Close guide"
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                  <ol className="msimbo-guide-steps">
+                    {copy.steps.map((step, i) => (
+                      <li key={i}>
+                        <button
+                          type="button"
+                          className={`msimbo-guide-check ${checkedSteps.includes(i) ? "done" : ""}`}
+                          onClick={() => {
+                            playSnap();
+                            setCheckedSteps((curr) => curr.includes(i) ? curr.filter((s) => s !== i) : [...curr, i]);
+                          }}
+                          aria-label={`Step ${i + 1}`}
+                        >
+                          {checkedSteps.includes(i) ? <Check size={12} /> : i + 1}
+                        </button>
+                        <span className={checkedSteps.includes(i) ? "done" : ""}>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  {checkedSteps.length === copy.steps.length && (
+                    <p className="msimbo-guide-done"><CheckCircle2 size={13} /> {ui.guideDone}</p>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="msimbo-guide-reopen"
+                  onClick={() => { playPop(); setGuideOpen(true); }}
+                  aria-label="Open step guide"
+                >
+                  {mission.emoji} {checkedSteps.length}/{copy.steps.length}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Right Pane: Developer Execution & Runtime Deck */}
         <aside className="msimbo-aside">
