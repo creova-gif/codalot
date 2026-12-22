@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+  <rect width="1280" height="320" rx="28" fill="#0C241E"/>
+  <!-- sunflower mark -->
+  <g transform="translate(180,160)">
+    <g fill="#FFD66B">
+      <circle r="14" cx="0" cy="-52"/>
+      <circle r="14" cx="37" cy="-37"/>
+      <circle r="14" cx="52" cy="0"/>
+      <circle r="14" cx="37" cy="37"/>
+      <circle r="14" cx="0" cy="52"/>
+      <circle r="14" cx="-37" cy="37"/>
+      <circle r="14" cx="-52" cy="0"/>
+      <circle r="14" cx="-37" cy="-37"/>
+    </g>
+    <circle r="34" fill="#FFD66B"/>
+    <circle r="34" fill="#E8B93E" opacity="0.25"/>
+    <circle r="16" fill="#0C241E"/>
+    <path d="M-6 2 q6 -10 12 0" stroke="#FFD66B" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="-7" cy="-6" r="3" fill="#FFD66B"/>
+    <circle cx="7" cy="-6" r="3" fill="#FFD66B"/>
+  </g>
+  <!-- wordmark -->
+  <text x="300" y="150" font-family="Nunito, 'Arial Rounded MT Bold', Arial, sans-serif" font-size="92" font-weight="800" fill="#FFFFFF">LittleMinds</text>
+  <text x="304" y="210" font-family="DM Sans, Arial, sans-serif" font-size="30" fill="#B9D4C6">Creative coding &amp; spatial learning studio for kids ages 5–19</text>
+  <!-- micro label -->
+  <text x="304" y="264" font-family="DM Mono, Menlo, monospace" font-size="19" letter-spacing="4" fill="#FFD66B">OPEN SOURCE · MIT · SDG 4 — QUALITY EDUCATION</text>
+  <!-- corner dots -->
+  <g fill="#FFD66B" opacity="0.5">
+    <circle cx="1220" cy="60" r="6"/><circle cx="1244" cy="60" r="6"/><circle cx="1160" cy="60" r="6"/><circle cx="1184" cy="60" r="6"/><circle cx="1196" cy="84" r="6"/>
+    <circle cx="60" cy="260" r="6"/><circle cx="84" cy="260" r="6"/><circle cx="48" cy="236" r="6"/><circle cx="96" cy="236" r="6"/>
+  </g>
+</svg>

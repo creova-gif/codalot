@@ -1,5 +1,12 @@
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="LittleMinds — Creative coding & spatial learning studio for kids ages 5–19" width="100%"/>
+</p>
+
 # 🌟 LittleMinds: Creative Coding & Spatial Learning Studio for Kids
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-FFD66B.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-FFD66B.svg)](CONTRIBUTING.md)
+[![SDG 4](https://img.shields.io/badge/SDG-4%20Quality%20Education-0C241E.svg)](https://sdgs.un.org/goals/goal4)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue.svg)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18.3-61dafb.svg)](https://reactjs.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-R3F-black.svg)](https://threejs.org/)
