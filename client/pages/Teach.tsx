@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Bot, Check, Copy, ExternalLink, FolderOpen, KeyRound, RefreshCw,
-  School, Sparkles, Star, Trophy, Users,
+  BookOpen, Bot, Check, ChevronDown, Copy, ExternalLink, FolderOpen,
+  KeyRound, RefreshCw, School, Sparkles, Star, Trophy, Users,
 } from "lucide-react";
 import {
   createClass, getClassDashboard, getTeacherKey, listTeacherClasses,
   saveTeacherKey, updateClassSettings,
 } from "@/lib/classSession";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
+import { lessonPlans } from "@/lib/lessonPlans";
 import { playPop, playSnap, playVictory } from "@/lib/soundFx";
 import type { ClassDashboardResponse } from "@shared/api";
 
@@ -34,6 +35,7 @@ export default function Teach() {
   const [restoreInput, setRestoreInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [openLesson, setOpenLesson] = useState<string | null>(lessonPlans[0].id);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const refresh = useCallback(async (code: string) => {
@@ -216,6 +218,49 @@ export default function Teach() {
               <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Bot className="size-4" /> AI HINTS</p>
               <p className="mt-1 text-xl font-black text-forest">{dashboard.aiHints ? "ON for class" : "OFF for class"}</p>
             </button>
+          </div>
+
+          {/* Lesson plans */}
+          <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
+            <BookOpen className="size-5" /> Lesson plans <span className="text-sm font-bold text-forest/50">(first three sessions)</span>
+          </h2>
+          <div className="mt-4 space-y-3">
+            {lessonPlans.map((lesson, i) => (
+              <div key={lesson.id} className="rounded-[28px] bg-white shadow-sm">
+                <button
+                  onClick={() => { setOpenLesson(openLesson === lesson.id ? null : lesson.id); playPop(); }}
+                  className="flex w-full items-center gap-4 p-5 text-left"
+                  data-testid={`lesson-toggle-${lesson.id}`}
+                >
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-berry/10 text-lg font-black text-berry">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-black text-forest">{lesson.title}</p>
+                    <p className="text-xs font-bold text-forest/50">{lesson.duration} · {lesson.concept} · {lesson.missions}</p>
+                  </div>
+                  <ChevronDown className={`size-5 shrink-0 text-forest/40 transition-transform ${openLesson === lesson.id ? "rotate-180" : ""}`} />
+                </button>
+                {openLesson === lesson.id && (
+                  <div className="border-t border-forest/8 px-5 pb-5 pt-4">
+                    <p className="text-sm font-bold text-forest/80">{lesson.objective}</p>
+                    <ol className="mt-3 space-y-2">
+                      {lesson.flow.map((step, j) => (
+                        <li key={j} className="flex items-start gap-2.5 text-sm font-semibold text-forest/70">
+                          <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-mint/40 text-[10px] font-black text-forest">
+                            {j + 1}
+                          </span>
+                          {step}
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="mt-4 rounded-2xl bg-butter/20 px-4 py-2.5 text-xs font-bold text-forest/80">
+                      💡 {lesson.boardNote}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
 
           {/* Roster */}
