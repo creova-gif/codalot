@@ -12,3 +12,10 @@ force = true
 from = "/api/*"
 status = 200
 to = "/.netlify/functions/api/:splat"
+
+# SPA fallback — all client routes (/join/:code, /teach, /msimbo...) serve index.html
+[[redirects]]
+force = false
+from = "/*"
+status = 200
+to = "/index.html"
