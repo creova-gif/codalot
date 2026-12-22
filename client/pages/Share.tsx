@@ -63,7 +63,7 @@ export default function Share() {
           to="/"
           className="mt-6 inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-black text-cream shadow-[0_4px_0_#0c241e]"
         >
-          Explore LittleMinds <ArrowRight className="size-4" />
+          Explore Codalot <ArrowRight className="size-4" />
         </Link>
       </div>
     );
@@ -79,7 +79,7 @@ export default function Share() {
         </div>
         <h1 className="mt-4 text-3xl font-black text-forest sm:text-4xl">{project.title}</h1>
         <p className="mt-2 text-base font-semibold text-forest/70">
-          Created with love by a young builder on LittleMinds!
+          Created with love by a young builder on Codalot!
         </p>
       </div>
 

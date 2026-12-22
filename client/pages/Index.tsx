@@ -59,7 +59,7 @@ export default function Index() {
               A creative playground for curious kids
             </div>
             <h1 className="mt-7 text-[clamp(3.35rem,7vw,6.5rem)] font-black leading-[0.91] tracking-[-0.075em] text-forest">
-              Little minds. Big <span className="relative inline-block text-berry">ideas<span className="absolute -bottom-1 left-0 h-2 w-full rounded-full bg-butter" /></span>.
+              Code a lot. Dream a <span className="relative inline-block text-berry">lot<span className="absolute -bottom-1 left-0 h-2 w-full rounded-full bg-butter" /></span>.
             </h1>
             <p className="mt-7 max-w-xl text-lg font-semibold leading-8 text-forest/67 sm:text-xl">
               A playful place for curious kids to explore, create, solve challenges, and turn their biggest ideas into something amazing.
@@ -84,7 +84,7 @@ export default function Index() {
             <div className="absolute -bottom-7 -left-4 z-20 rounded-2xl bg-cream px-4 py-3 shadow-float sm:-left-10"><div className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-xl bg-mint text-mint-dark"><Heart className="size-4 fill-current" /></span><div><p className="text-xs font-bold text-forest/55">Today’s idea</p><p className="text-sm font-black">+15 stars!</p></div></div></div>
             <div className="relative overflow-hidden rounded-[38px] border-[7px] border-forest bg-forest p-4 shadow-[0_12px_0_#0D2821] sm:p-5">
               <div className="flex items-center justify-between rounded-2xl bg-white/10 px-3 py-2.5 text-xs font-black text-cream/75">
-                <span className="flex items-center gap-2"><span className="flex gap-1"><i className="block size-2 rounded-full bg-coral" /><i className="block size-2 rounded-full bg-butter" /><i className="block size-2 rounded-full bg-mint" /></span> LittleMinds lab</span>
+                <span className="flex items-center gap-2"><span className="flex gap-1"><i className="block size-2 rounded-full bg-coral" /><i className="block size-2 rounded-full bg-butter" /><i className="block size-2 rounded-full bg-mint" /></span> Codalot lab</span>
                 <span className="rounded-md bg-mint/20 px-2 py-1 text-mint">saved</span>
               </div>
               <div className="mt-4 rounded-[22px] bg-[#FFFBEF] p-5 sm:p-7">

@@ -410,7 +410,7 @@ export default function Learn() {
           {/* View mode toggle banner */}
           <div className="mx-auto max-w-[1320px] mb-4 flex items-center justify-between">
             <span className="text-xs font-bold text-forest/60">
-              Welcome to LittleMinds EduView Studio · 3D Voxel & Creative Coding
+              Welcome to Codalot EduView Studio · 3D Voxel & Creative Coding
             </span>
             <button
               type="button"

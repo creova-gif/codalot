@@ -203,7 +203,7 @@ describe("Parent Bridge & Milestone Certification Suite", () => {
 
   describe("3. Explorer Certificate Properties & Print Artifacts", () => {
     it("generates crisp synchronous vector QR paths for share URLs", () => {
-      const shareUrl = "https://littleminds.app/share/explorer-token-99";
+      const shareUrl = "https://codalot.app/share/explorer-token-99";
       const qrData = generateQrPath(shareUrl);
 
       expect(qrData).toHaveProperty("path");
@@ -227,11 +227,11 @@ describe("Parent Bridge & Milestone Certification Suite", () => {
       expect(defaultDate.length).toBeGreaterThan(4);
     });
 
-    it("renders official LittleMinds gold foil seal with authentic crest elements", () => {
+    it("renders official Codalot gold foil seal with authentic crest elements", () => {
       const sealHtml = renderToString(React.createElement(GoldFoilSeal));
 
       expect(sealHtml).toContain("data-testid=\"gold-foil-seal\"");
-      expect(sealHtml).toContain("LITTLEMINDS ACADEMY");
+      expect(sealHtml).toContain("CODALOT ACADEMY");
       expect(sealHtml).toContain("OFFICIAL GOLD SEAL");
       expect(sealHtml).toContain("goldGradient");
       expect(sealHtml).toContain("foilShine");

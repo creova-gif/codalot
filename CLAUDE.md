@@ -1,4 +1,4 @@
-# LittleMinds - Project Guidelines
+# Codalot - Project Guidelines
 
 Full-stack React SPA (React 18 + React Router 6 + TailwindCSS 3) with an integrated Express server, Vite, Vitest, and TypeScript.
 

@@ -1,5 +1,5 @@
 {
-  "name": "littleminds",
+  "name": "codalot",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -105,9 +105,9 @@
       "dist/server/**/*.js"
     ]
   },
-  "description": "LittleMinds — free, open-source coding platform for kids ages 5–19. Phone-first, offline-first, English + Kiswahili. UN SDG 4.",
+  "description": "Codalot — free, open-source coding platform for kids ages 5–19. Phone-first, offline-first, English + Kiswahili. UN SDG 4.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/creova-gif/littleminds.git"
+    "url": "https://github.com/creova-gif/codalot.git"
   }
 }

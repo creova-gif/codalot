@@ -1,6 +1,6 @@
 import { RoomAuthRequest, RoomAuthResponse, RoomProgressRequest } from "@shared/api";
 
-const STORAGE_KEY = "littleminds_active_room";
+const STORAGE_KEY = "codalot_active_room";
 
 export interface ActiveRoomState {
   token: string;

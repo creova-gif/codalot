@@ -48,7 +48,7 @@ export function createServer() {
 
   app.get("/api/demo", handleDemo);
 
-  // LittleMinds Room & Project APIs
+  // Codalot Room & Project APIs
   app.post("/api/room/auth", handleRoomAuth);
   app.get("/api/projects/:id", handleGetProject);
   app.put("/api/projects/:id", handleSaveProject);

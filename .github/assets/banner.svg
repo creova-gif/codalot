@@ -20,7 +20,7 @@
     <circle cx="7" cy="-6" r="3" fill="#FFD66B"/>
   </g>
   <!-- wordmark -->
-  <text x="300" y="150" font-family="Nunito, 'Arial Rounded MT Bold', Arial, sans-serif" font-size="92" font-weight="800" fill="#FFFFFF">LittleMinds</text>
+  <text x="300" y="150" font-family="Nunito, 'Arial Rounded MT Bold', Arial, sans-serif" font-size="92" font-weight="800" fill="#FFFFFF">Codalot</text>
   <text x="304" y="210" font-family="DM Sans, Arial, sans-serif" font-size="30" fill="#B9D4C6">Creative coding &amp; spatial learning studio for kids ages 5–19</text>
   <!-- micro label -->
   <text x="304" y="264" font-family="DM Mono, Menlo, monospace" font-size="19" letter-spacing="4" fill="#FFD66B">OPEN SOURCE · MIT · SDG 4 — QUALITY EDUCATION</text>

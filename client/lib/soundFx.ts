@@ -1,12 +1,12 @@
 /**
- * LittleMinds Tactile Web Audio Synthesizer
+ * Codalot Tactile Web Audio Synthesizer
  * 
  * Zero external audio files or network requests.
  * Uses Web Audio API to synthesize responsive, playful sound effects for kids.
  */
 
 let audioCtx: AudioContext | null = null;
-const STORAGE_KEY = "littleminds_sound_muted";
+const STORAGE_KEY = "codalot_sound_muted";
 let memoryMuted = false;
 
 function getAudioContext(): AudioContext | null {

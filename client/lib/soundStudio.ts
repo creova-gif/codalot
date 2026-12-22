@@ -1,5 +1,5 @@
 /**
- * LittleMinds 8-Bit Chiptune Sound Synthesizer & Step Sequencer
+ * Codalot 8-Bit Chiptune Sound Synthesizer & Step Sequencer
  * 100% procedural Web Audio synthesis with pentatonic scale locks.
  * Zero external audio file weight (0 KB bundle bloat).
  */

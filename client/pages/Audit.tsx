@@ -31,7 +31,7 @@ const sections = [
     icon: Target,
     color: "bg-mint",
     checks: ["What are we solving?", "Who is it for?", "What is the first win?"],
-    fact: "LittleMinds helps curious kids turn small coding ideas into games, stories, and confidence.",
+    fact: "Codalot helps curious kids turn small coding ideas into games, stories, and confidence.",
     observation: "The home page explains that idea and sends kids straight to their first lesson.",
     risk: "We do not know yet if a kid can come back later and find their work.",
     recommendation: "Ask kids to finish the first lesson, then ask what made them want to come back.",
@@ -43,8 +43,8 @@ const sections = [
     icon: Layers3,
     color: "bg-lilac",
     checks: ["What kind of app is it?", "Do the pieces fit?", "Who owns each space?"],
-    fact: "LittleMinds is a website with a public home page, a lesson room, and a secure helper server.",
-    observation: "LittleMinds features persistent student rooms unlocked with zero-PII 3-icon passcodes, Msimbo studio, and an arithmetic-gated parent corner.",
+    fact: "Codalot is a website with a public home page, a lesson room, and a secure helper server.",
+    observation: "Codalot features persistent student rooms unlocked with zero-PII 3-icon passcodes, Msimbo studio, and an arithmetic-gated parent corner.",
     risk: "Unscoped sharing could accidentally expose editable projects instead of read-only snapshots.",
     recommendation: "Keep student rooms isolated by hashed token credentials and maintain public read-only shares strictly scoped.",
   },
@@ -255,7 +255,7 @@ export default function Audit() {
           <div>
             <p className="text-xs font-black uppercase tracking-[0.16em] text-berry">Our app checkup</p>
             <div className="mt-2 flex items-center gap-3"><h1 className="text-3xl font-black tracking-[-0.06em] text-forest sm:text-4xl">App checkup studio</h1><span className="hidden rounded-full bg-mint px-3 py-1 text-[11px] font-black uppercase tracking-[0.08em] text-mint-dark sm:inline-flex">In progress</span></div>
-            <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-forest/60 sm:text-base">We’re looking at LittleMinds together to find what works, what needs help, and what to try next.</p>
+            <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-forest/60 sm:text-base">We’re looking at Codalot together to find what works, what needs help, and what to try next.</p>
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-black text-forest/55"><span className="rounded-full bg-forest/6 px-3 py-1.5">Clues from our code</span><span>6 places to explore</span><span className="text-forest/25">•</span><span>2 server clues</span><span className="text-forest/25">•</span><span>Nothing saved yet</span></div>
           </div>
           <div className="flex items-center gap-2"><button type="button" onClick={() => setIsShared((shared) => !shared)} className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-black transition-colors ${isShared ? "border-mint-dark/20 bg-mint text-mint-dark" : "border-forest/10 bg-cream text-forest hover:bg-forest/5"}`}>{isShared ? <Check className="size-4" strokeWidth={3} /> : <MessageSquareText className="size-4" />} {isShared ? "Ready to show" : "Show a grown-up"}</button><button type="button" onClick={() => setReviewed([])} className="inline-flex h-11 items-center gap-2 rounded-xl bg-forest px-4 text-sm font-black text-cream shadow-[0_4px_0_#0c241e] transition-transform hover:-translate-y-0.5"><Plus className="size-4" /> Start over</button></div>

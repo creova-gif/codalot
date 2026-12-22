@@ -1,5 +1,5 @@
 /**
- * Storage adapter interface for LittleMinds Room and Project persistence.
+ * Storage adapter interface for Codalot Room and Project persistence.
  * Pluggable for local file/memory dev vs serverless cloud backends.
  */
 

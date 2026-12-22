@@ -1,15 +1,15 @@
 /**
  * Service Worker Registration and Offline Asset Cache Controller
- * Manages client-side PWA lifecycle for LittleMinds studio.
+ * Manages client-side PWA lifecycle for Codalot studio.
  */
 
-export const CACHE_NAME = "littleminds-pwa-v1";
+export const CACHE_NAME = "codalot-pwa-v1";
 
 export const CORE_STATIC_ASSETS = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/littleminds-mark.svg",
+  "/codalot-mark.svg",
   "/favicon.ico",
   "/placeholder.svg",
   "/msimbo",
@@ -50,7 +50,7 @@ export async function registerServiceWorker(
             navigator.serviceWorker.controller
           ) {
             console.log(
-              "[LittleMinds PWA] New version available for offline use."
+              "[Codalot PWA] New version available for offline use."
             );
           }
         });
@@ -59,7 +59,7 @@ export async function registerServiceWorker(
 
     return { registered: true, registration };
   } catch (error: any) {
-    console.warn("[LittleMinds PWA] Service worker registration failed:", error);
+    console.warn("[Codalot PWA] Service worker registration failed:", error);
     return { registered: false, error };
   }
 }
@@ -94,7 +94,7 @@ export async function cacheStudioAssets(urls: string[]): Promise<boolean> {
     await Promise.allSettled(urls.map((url) => cache.add(url)));
     return true;
   } catch (err) {
-    console.warn("[LittleMinds PWA] Failed caching studio assets:", err);
+    console.warn("[Codalot PWA] Failed caching studio assets:", err);
     return false;
   }
 }
@@ -115,7 +115,7 @@ export async function isAssetCached(url: string): Promise<boolean> {
 }
 
 /**
- * Clear all LittleMinds offline caches
+ * Clear all Codalot offline caches
  */
 export async function clearAllCaches(): Promise<boolean> {
   if (typeof window === "undefined" || !("caches" in window)) {
@@ -124,7 +124,7 @@ export async function clearAllCaches(): Promise<boolean> {
   try {
     const keys = await caches.keys();
     const deletions = keys
-      .filter((k) => k.startsWith("littleminds-"))
+      .filter((k) => k.startsWith("codalot-"))
       .map((k) => caches.delete(k));
     await Promise.all(deletions);
     return true;

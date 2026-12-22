@@ -1,5 +1,5 @@
 /**
- * LittleMinds Blockly Audio & Musical Synthesis Blocks
+ * Codalot Blockly Audio & Musical Synthesis Blocks
  *
  * Integrates procedural 8-bit chiptune synthesis and drum loops into Blockly.
  * Emits JavaScript code invoking `playChiptuneNote` and `playChiptuneDrum`

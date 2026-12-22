@@ -1,8 +1,8 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="LittleMinds — Creative coding & spatial learning studio for kids ages 5–19" width="100%"/>
+  <img src=".github/assets/banner.svg" alt="Codalot — Creative coding & spatial learning studio for kids ages 5–19" width="100%"/>
 </p>
 
-# 🌟 LittleMinds: Creative Coding & Spatial Learning Studio for Kids
+# 🌟 Codalot: Creative Coding & Spatial Learning Studio for Kids
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-FFD66B.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-FFD66B.svg)](CONTRIBUTING.md)
@@ -14,7 +14,7 @@
 [![COPPA](https://img.shields.io/badge/Privacy-Zero--PII%20COPPA-emerald.svg)](#-zero-pii--coppa-compliance)
 [![Tests](https://img.shields.io/badge/Tests-24%2F24%20Passing-brightgreen.svg)](#-testing--quality-gates)
 
-**LittleMinds** transforms computer science education for kids (ages 5–12) from abstract electronic homework drills into an **authentic, living creative studio**. Every block of code immediately brings characters to life, generates living 3D voxel worlds, composes songs with Web Audio synthesis, and invites parents into active, joyful co-play.
+**Codalot** transforms computer science education for kids (ages 5–12) from abstract electronic homework drills into an **authentic, living creative studio**. Every block of code immediately brings characters to life, generates living 3D voxel worlds, composes songs with Web Audio synthesis, and invites parents into active, joyful co-play.
 
 ---
 
@@ -67,7 +67,7 @@
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                          LITTLEMINDS FRONTEND                          │
+│                          CODALOT FRONTEND                          │
 │                                                                        │
 │  ┌────────────────────┐   ┌────────────────────┐   ┌────────────────┐  │
 │  │    Auth Modal      │   │   Audio / Synth    │   │  Parent Gate   │  │
@@ -135,8 +135,8 @@
 
 ### Installation
 ```bash
-git clone https://github.com/creova-gif/littleminds.git
-cd littleminds
+git clone https://github.com/creova-gif/codalot.git
+cd codalot
 bun install # or pnpm install
 ```
 
@@ -185,8 +185,8 @@ The platform maintains 100% passing automated test coverage across all critical 
 
 ## 📄 License & Community
 
-LittleMinds is open source under the [MIT License](LICENSE) — free forever.  
+Codalot is open source under the [MIT License](LICENSE) — free forever.  
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to help, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community rules, and [GOVERNANCE.md](GOVERNANCE.md) for how decisions get made.
 
 Created with care for curious young minds. Imagine it. Make it. Solve it. Share it.  
-© 2026 LittleMinds / CREOVA Solutions.
+© 2026 Codalot / CREOVA Solutions.

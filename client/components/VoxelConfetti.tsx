@@ -37,7 +37,7 @@ export interface VoxelConfettiProps {
    */
   floorY?: number;
   /**
-   * Optional custom palette for the confetti cubes. Defaults to LittleMinds Safari Palette.
+   * Optional custom palette for the confetti cubes. Defaults to Codalot Safari Palette.
    */
   palette?: readonly string[];
   /**
@@ -50,7 +50,7 @@ export interface VoxelConfettiProps {
  * 3D Voxel Confetti Cannon
  *
  * A physics-driven Three.js / R3F particle burst of tumbling voxel cubes
- * rendered with high performance instanced geometry in the LittleMinds Safari palette
+ * rendered with high performance instanced geometry in the Codalot Safari palette
  * (mint, butter, coral, berry, lilac).
  */
 export function VoxelConfetti({

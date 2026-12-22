@@ -1,15 +1,15 @@
 /**
- * LittleMinds Progressive Web App Service Worker
+ * Codalot Progressive Web App Service Worker
  * Ensures 100% offline classroom, road trip, and travel readiness
  */
 
-const CACHE_NAME = "littleminds-pwa-v1";
+const CACHE_NAME = "codalot-pwa-v1";
 
 const CORE_STATIC_ASSETS = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/littleminds-mark.svg",
+  "/codalot-mark.svg",
   "/favicon.ico",
   "/placeholder.svg",
   "/msimbo",
@@ -47,7 +47,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("littleminds-") && key !== CACHE_NAME)
+            .filter((key) => key.startsWith("codalot-") && key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )

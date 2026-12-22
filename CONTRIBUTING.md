@@ -1,6 +1,6 @@
-# Contributing to LittleMinds
+# Contributing to Codalot
 
-LittleMinds is a free, open-source coding platform for children ages 5–19 —
+Codalot is a free, open-source coding platform for children ages 5–19 —
 phone-first, offline-first, English and Kiswahili — aligned to UN SDG 4
 (Quality Education). Contributions of every kind are welcome: code, lessons,
 translations, design, docs, and classroom feedback.

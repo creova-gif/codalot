@@ -48,26 +48,26 @@ describe("PWA Offline Resilience & Classroom Readiness", () => {
       const manifest = JSON.parse(raw);
 
       expect(manifest.name).toBe(
-        "LittleMinds - Creative Coding & 3D Voxel Studio for Kids"
+        "Codalot - Creative Coding & 3D Voxel Studio for Kids"
       );
-      expect(manifest.short_name).toBe("LittleMinds");
+      expect(manifest.short_name).toBe("Codalot");
       expect(manifest.start_url).toBe("/");
       expect(manifest.display).toBe("standalone");
       expect(manifest.background_color).toBe("#173E35");
       expect(manifest.theme_color).toBe("#173E35");
 
-      // Verify icon mappings using /littleminds-mark.svg
+      // Verify icon mappings using /codalot-mark.svg
       expect(Array.isArray(manifest.icons)).toBe(true);
       expect(manifest.icons.length).toBeGreaterThanOrEqual(1);
 
       const hasSvgIcon = manifest.icons.some(
         (icon: any) =>
-          icon.src === "/littleminds-mark.svg" && icon.type === "image/svg+xml"
+          icon.src === "/codalot-mark.svg" && icon.type === "image/svg+xml"
       );
       expect(hasSvgIcon).toBe(true);
 
-      // Verify littleminds-mark.svg actually exists in public/
-      const iconPath = path.resolve(process.cwd(), "public/littleminds-mark.svg");
+      // Verify codalot-mark.svg actually exists in public/
+      const iconPath = path.resolve(process.cwd(), "public/codalot-mark.svg");
       expect(fs.existsSync(iconPath)).toBe(true);
     });
   });
@@ -291,11 +291,11 @@ describe("PWA Offline Resilience & Classroom Readiness", () => {
   // -------------------------------------------------------------------------
   describe("Service Worker & Asset Cache Manifest", () => {
     it("defines standard cache name and essential studio routes", () => {
-      expect(CACHE_NAME).toBe("littleminds-pwa-v1");
+      expect(CACHE_NAME).toBe("codalot-pwa-v1");
       expect(CORE_STATIC_ASSETS).toContain("/");
       expect(CORE_STATIC_ASSETS).toContain("/index.html");
       expect(CORE_STATIC_ASSETS).toContain("/manifest.json");
-      expect(CORE_STATIC_ASSETS).toContain("/littleminds-mark.svg");
+      expect(CORE_STATIC_ASSETS).toContain("/codalot-mark.svg");
       expect(CORE_STATIC_ASSETS).toContain("/msimbo");
       expect(CORE_STATIC_ASSETS).toContain("/learn");
     });

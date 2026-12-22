@@ -83,7 +83,7 @@ export function EduViewDashboard({
             <div className="flex items-center gap-2">
               <span className="text-lg font-black tracking-tight text-white">EduView</span>
               <span className="rounded-full bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-300">
-                LittleMinds 3D
+                Codalot 3D
               </span>
             </div>
             <p className="text-xs font-semibold text-white/50">Creative Coding & STEM Studio</p>

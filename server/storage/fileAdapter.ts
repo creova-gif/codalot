@@ -35,7 +35,7 @@ export class FileStorageAdapter implements StorageAdapter {
   constructor(filePath?: string) {
     this.dataFilePath =
       filePath ||
-      path.resolve(process.cwd(), ".data", "littleminds-storage.json");
+      path.resolve(process.cwd(), ".data", "codalot-storage.json");
     this.load();
   }
 

@@ -5,7 +5,7 @@ import {
   ClassJoinResponse,
 } from "@shared/api";
 
-const TEACHER_KEY_PREFIX = "littleminds_teacher_key_";
+const TEACHER_KEY_PREFIX = "codalot_teacher_key_";
 
 export function getTeacherKey(code: string): string | null {
   try {

@@ -72,7 +72,7 @@ export function MilestoneCertificateModal({
         {/* Certificate Border & Header */}
         <div className="text-center">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-berry/15 px-4 py-1 text-xs font-black uppercase tracking-widest text-berry">
-            <Sparkles className="size-4" /> LittleMinds Academy · Hati ya Ushindi
+            <Sparkles className="size-4" /> Codalot Academy · Hati ya Ushindi
           </div>
           <h2 className="mt-3 text-3xl font-black tracking-tight text-forest sm:text-4xl">
             Certificate of Achievement

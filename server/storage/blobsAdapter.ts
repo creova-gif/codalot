@@ -22,7 +22,7 @@ export interface BlobStoreLike {
   list(options?: { prefix?: string }): Promise<{ blobs: { key: string }[] }>;
 }
 
-const STORE_NAME = "littleminds";
+const STORE_NAME = "codalot";
 
 const keys = {
   room: (id: string) => `rooms/${id}`,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * LittleMinds PWA Offline Manager
+ * Codalot PWA Offline Manager
  * Provides 100% offline classroom and travel readiness with:
  * - Real-time online/offline connection monitoring
  * - IndexedDB storage with localStorage & in-memory fallbacks
@@ -124,15 +124,15 @@ export function subscribeOfflineStatus(listener: StatusListener): () => void {
 // 2. Storage Tier: IndexedDB -> localStorage -> In-Memory Fallback
 // ---------------------------------------------------------------------------
 
-const DB_NAME = "LittleMindsOfflineDB";
+const DB_NAME = "CodalotOfflineDB";
 const DB_VERSION = 1;
 const STORE_PROJECTS = "projects";
 const STORE_ROOM = "roomState";
 const STORE_PENDING_SYNC = "pendingSync";
 
-const LS_PREFIX_PROJECT = "littleminds_offline_proj_";
-const LS_ROOM_KEY = "littleminds_offline_room";
-const LS_PENDING_KEY = "littleminds_offline_sync_queue";
+const LS_PREFIX_PROJECT = "codalot_offline_proj_";
+const LS_ROOM_KEY = "codalot_offline_room";
+const LS_PENDING_KEY = "codalot_offline_sync_queue";
 
 // In-memory fallback if IndexedDB and localStorage are both absent/failing
 const memoryStore = {

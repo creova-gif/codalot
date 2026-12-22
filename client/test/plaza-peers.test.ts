@@ -119,7 +119,7 @@ describe("Co-Op Plaza Client & Real-Time Multiplayer Sync", () => {
     });
 
     it("returns null for SSE comments, heartbeats, and invalid input", () => {
-      expect(parseSSEData(": welcome to littleminds real-time plaza\n\n")).toBeNull();
+      expect(parseSSEData(": welcome to codalot real-time plaza\n\n")).toBeNull();
       expect(parseSSEData(": heartbeat\n\n")).toBeNull();
       expect(parseSSEData("")).toBeNull();
       expect(parseSSEData("not-a-json")).toBeNull();

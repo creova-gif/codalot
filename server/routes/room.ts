@@ -15,7 +15,7 @@ import {
 import { getStorage } from "../storage";
 import { RoomRecord } from "../storage/adapter";
 
-const HASH_SALT = process.env.ROOM_HASH_SALT || "littleminds-coppa-salt-2026";
+const HASH_SALT = process.env.ROOM_HASH_SALT || "codalot-coppa-salt-2026";
 
 // In-memory sliding window IP rate limiter (max 5 failed attempts per min)
 const failedAttemptsByIp = new Map<string, number[]>();
@@ -622,7 +622,7 @@ export const handleRoomStream: RequestHandler = async (req, res) => {
     "X-Accel-Buffering": "no",
   });
 
-  res.write(": welcome to littleminds real-time plaza\n\n");
+  res.write(": welcome to codalot real-time plaza\n\n");
 
   // Send initial snapshot
   const storage = getStorage();

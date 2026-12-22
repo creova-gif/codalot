@@ -49,7 +49,7 @@ export function generateQrPath(payload: string): { path: string; size: number } 
 }
 
 /**
- * Official LittleMinds Gold Foil Seal Component
+ * Official Codalot Gold Foil Seal Component
  * Rendered with vector scallop teeth, metallic gold gradients, embossed laurels and ribbons.
  */
 export function GoldFoilSeal({ className = "size-28" }: { className?: string }) {
@@ -125,7 +125,7 @@ export function GoldFoilSeal({ className = "size-28" }: { className?: string }) 
         <path id="sealTextPath" d="M 28,70 A 42,42 0 1,1 112,70" fill="none" />
         <text fontSize="7.5" fontWeight="900" fill="#4B3304" letterSpacing="1.2">
           <textPath href="#sealTextPath" startOffset="50%" textAnchor="middle">
-            ★ LITTLEMINDS ACADEMY ★
+            ★ CODALOT ACADEMY ★
           </textPath>
         </text>
 
@@ -173,12 +173,12 @@ export function ExplorerCertificate({
     if (!shareUrl) {
       return typeof window !== "undefined"
         ? `${window.location.origin}/msimbo`
-        : "https://littleminds.app/msimbo";
+        : "https://codalot.app/msimbo";
     }
     if (shareUrl.startsWith("http")) return shareUrl;
     return typeof window !== "undefined"
       ? `${window.location.origin}${shareUrl}`
-      : `https://littleminds.app${shareUrl}`;
+      : `https://codalot.app${shareUrl}`;
   }, [shareUrl]);
 
   const qrData = useMemo(() => generateQrPath(fullShareUrl), [fullShareUrl]);
@@ -225,7 +225,7 @@ export function ExplorerCertificate({
       {/* Header Banner */}
       <div className="text-center pt-2">
         <div className="inline-flex items-center gap-2 rounded-full bg-butter/30 px-4 py-1 text-xs font-black uppercase tracking-[0.2em] text-forest">
-          <Sparkles className="size-3.5 text-berry" /> LittleMinds Safari Academy · Hati ya Ushindi
+          <Sparkles className="size-3.5 text-berry" /> Codalot Safari Academy · Hati ya Ushindi
         </div>
 
         <h1 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-black tracking-[-0.04em] text-forest uppercase font-serif">
@@ -256,7 +256,7 @@ export function ExplorerCertificate({
 
         <p className="mx-auto mt-4 max-w-2xl text-xs sm:text-sm font-semibold leading-relaxed text-forest/80">
           has demonstrated extraordinary curiosity, problem-solving, and creative persistence on the
-          LittleMinds coding safari—mastering fundamental algorithms, sequencing instructions, and
+          Codalot coding safari—mastering fundamental algorithms, sequencing instructions, and
           building original interactive projects!
         </p>
       </div>
@@ -324,7 +324,7 @@ export function ExplorerCertificate({
         <div className="text-center">
           <div className="inline-flex flex-col items-center gap-1 text-forest/70">
             <div className="border-t border-forest/30 pt-1 w-40 mx-auto">
-              <p className="font-serif italic text-xs font-bold text-forest/80">LittleMinds Code Council</p>
+              <p className="font-serif italic text-xs font-bold text-forest/80">Codalot Code Council</p>
               <p className="text-[9px] font-black uppercase tracking-wider text-forest/50">
                 Seal of Verification
               </p>

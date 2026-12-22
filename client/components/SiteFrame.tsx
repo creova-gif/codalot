@@ -18,32 +18,32 @@ const navigation = [
 
 const pageMetadata: Record<string, { title: string; description: string }> = {
   "/": {
-    title: "LittleMinds | Creative Learning, STEM & Activities for Kids",
+    title: "Codalot | Creative Learning, STEM & Activities for Kids",
     description: "A playful place for curious kids to imagine, explore, make, solve, and share their biggest ideas.",
   },
   "/onboarding": {
-    title: "Start Exploring | LittleMinds",
+    title: "Start Exploring | Codalot",
     description: "Choose a language, follow a spark, and start making something that feels like you.",
   },
   "/learn": {
-    title: "Explore & Make | LittleMinds",
+    title: "Explore & Make | Codalot",
     description: "Explore creative coding missions, maker projects, puzzles, and playful challenges for kids.",
   },
   "/audit": {
-    title: "App Checkup Studio | LittleMinds",
+    title: "App Checkup Studio | Codalot",
     description: "A kid-friendly way to find clues, improve an app, and build with care.",
   },
   "/msimbo": {
-    title: "Msimbo Arusha | LittleMinds",
+    title: "Msimbo Arusha | Codalot",
     description: "A bilingual Blockly adventure where young builders learn coding through Arusha stories and missions.",
   },
   "/parents": {
-    title: "For Parents | LittleMinds",
+    title: "For Parents | Codalot",
     description: "A privacy-first parent view for supporting a child's creative learning journey.",
   },
   "/about": {
-    title: "Our Story | LittleMinds",
-    description: "Meet LittleMinds, a creative learning playground for curious kids.",
+    title: "Our Story | Codalot",
+    description: "Meet Codalot, a creative learning playground for curious kids.",
   },
 };
 
@@ -52,7 +52,7 @@ function usePageMetadata() {
 
   useEffect(() => {
     const metadata = pageMetadata[pathname] ?? {
-      title: "LittleMinds | Little minds. Big ideas.",
+      title: "Codalot | Code a lot. Dream a lot.",
       description: "A creative learning playground for curious kids.",
     };
     document.title = metadata.title;
@@ -111,7 +111,7 @@ function SiteHeader() {
             <Lightbulb className="size-5" strokeWidth={2.8} />
           </span>
           <span className="text-[21px] font-black tracking-[-0.07em] text-forest">
-            Little<span className="text-berry">Minds</span>
+            Coda<span className="text-berry">lot</span>
           </span>
         </Link>
 
@@ -242,7 +242,7 @@ function SiteFooter() {
                 <Lightbulb className="size-5" strokeWidth={2.8} />
               </span>
               <span className="text-[21px] font-black tracking-[-0.07em]">
-                Little<span className="text-butter">Minds</span>
+                Coda<span className="text-butter">lot</span>
               </span>
             </Link>
             <p className="mt-5 text-sm font-semibold leading-6 text-cream/65">
@@ -258,7 +258,7 @@ function SiteFooter() {
           </div>
         </div>
         <div className="flex flex-col gap-3 pt-7 text-xs font-bold text-cream/45 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2025 LittleMinds. Made for big ideas.</p>
+          <p>© 2026 Codalot · by RIFT Labs</p>
           <p className="flex items-center gap-1.5"><Sparkles className="size-3" /> Imagine it. Make it. Solve it. Share it.</p>
         </div>
       </div>

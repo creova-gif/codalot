@@ -1,5 +1,5 @@
 /**
- * LittleMinds Storybook Quest & Animated Cutscene Engine
+ * Codalot Storybook Quest & Animated Cutscene Engine
  * Bilingual (English & Swahili) narrative quests across Serengeti & Kilimanjaro.
  * Web Speech API voice synthesis with graceful audio chime fallback.
  */

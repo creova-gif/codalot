@@ -255,7 +255,7 @@ export function PrintableCardSheet({
   isOpen,
   onClose,
   cards = PRINTABLE_CARDS,
-  title = "LittleMinds Tangible Code Cards Kit",
+  title = "Codalot Tangible Code Cards Kit",
 }: PrintableCardSheetProps) {
   if (isOpen === false) return null;
 
@@ -380,7 +380,7 @@ export function PrintableCardSheet({
               </span>
               <div>
                 <span className="text-[11px] font-black uppercase tracking-wider text-forest/80">
-                  LITTLEMINDS ACADEMY · KIT YA KADI ZA MSIMBO WA SAFARI
+                  CODALOT ACADEMY · KIT YA KADI ZA MSIMBO WA SAFARI
                 </span>
                 <h2 className="text-sm sm:text-base font-black text-forest">
                   Tangible Physical Code Cards · Kadi za Kushika na Kusoma
@@ -521,7 +521,7 @@ export function PrintableCardSheet({
 
         {/* Paper Sheet Footer (Visible on print & screen) */}
         <div className="mt-4 flex flex-wrap items-center justify-between border-t border-forest/10 pt-3 text-[10px] font-bold text-forest/60 print:mt-3 print:pt-2">
-          <span>© LittleMinds Tangible Learning Kit · Safe for Classrooms & Homes</span>
+          <span>© Codalot Tangible Learning Kit · Safe for Classrooms & Homes</span>
           <span className="font-mono">Payload Format: LM:&lt;step&gt;:&lt;action&gt;</span>
         </div>
       </div>

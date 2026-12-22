@@ -163,7 +163,7 @@ describe("Living Avatar Moods & 3D Voxel FX Engine", () => {
   /* ========================================================================
      3. Safari Color Palette Tokens
      ======================================================================== */
-  describe("LittleMinds Safari Color Palette", () => {
+  describe("Codalot Safari Color Palette", () => {
     it("contains all five signature safari tokens", () => {
       expect(SAFARI_PALETTE).toHaveProperty("mint");
       expect(SAFARI_PALETTE).toHaveProperty("butter");

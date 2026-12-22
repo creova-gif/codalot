@@ -1,5 +1,5 @@
 /**
- * LittleMinds - 3D Living Avatar Moods & Voxel FX Engine
+ * Codalot - 3D Living Avatar Moods & Voxel FX Engine
  *
  * Provides:
  * 1. Safari color palette tokens (mint, butter, coral, berry, lilac)
@@ -18,7 +18,7 @@ export const AVATAR_MOODS: readonly AvatarMood[] = [
 ] as const;
 
 /**
- * Signature LittleMinds Safari Color Palette
+ * Signature Codalot Safari Color Palette
  */
 export const SAFARI_PALETTE = {
   mint: "#B9E8CD",

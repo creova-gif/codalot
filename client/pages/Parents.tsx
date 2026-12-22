@@ -74,7 +74,7 @@ export default function Parents() {
   // Guards sensitive parent settings and certificate / export access to preserve Zero-PII COPPA standards
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    return sessionStorage.getItem("littleminds_parent_gate_unlocked") === "true";
+    return sessionStorage.getItem("codalot_parent_gate_unlocked") === "true";
   });
   const [challenge, setChallenge] = useState<MathChallenge>(generateParentGateChallenge);
   const [gateInput, setGateInput] = useState("");
@@ -156,7 +156,7 @@ export default function Parents() {
       playVictory();
       setIsUnlocked(true);
       if (typeof window !== "undefined") {
-        sessionStorage.setItem("littleminds_parent_gate_unlocked", "true");
+        sessionStorage.setItem("codalot_parent_gate_unlocked", "true");
       }
       setGateError(null);
       setIsGateModalOpen(false);
@@ -179,7 +179,7 @@ export default function Parents() {
     playSnap();
     setIsUnlocked(false);
     if (typeof window !== "undefined") {
-      sessionStorage.removeItem("littleminds_parent_gate_unlocked");
+      sessionStorage.removeItem("codalot_parent_gate_unlocked");
     }
     nextChallenge();
     if (activeTab === "settings") {
@@ -1036,7 +1036,7 @@ export default function Parents() {
             </div>
 
             <p className="mt-5 text-sm font-semibold leading-6 text-forest/60">
-              LittleMinds gives grown-ups peace of mind without turning learning into surveillance.
+              Codalot gives grown-ups peace of mind without turning learning into surveillance.
             </p>
 
             <div className="mt-5 space-y-3 text-xs font-bold text-forest/55">
