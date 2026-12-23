@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Award,
   BookOpen,
-  Calendar,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -16,7 +15,6 @@ import {
   Heart,
   Home,
   Layers,
-  Lock,
   Music,
   Play,
   RotateCcw,
@@ -45,30 +43,39 @@ export function EduViewDashboard({
   onOpenArScanner,
   onOpenPasscodeModal,
 }: EduViewDashboardProps) {
-  const [activeTimeframe, setActiveTimeframe] = useState<"weekly" | "monthly">("weekly");
   const [activeSubject, setActiveSubject] = useState<string>("All subjects");
 
   const kidIconObj = PASSCODE_ICONS.find((i) => i.id === activeRoom?.avatar);
   const avatarEmoji = kidIconObj ? kidIconObj.emoji : "🐯";
   const studentName = activeRoom ? activeRoom.roomSlug : "Riley";
 
-  const weeklyBars = [
-    { day: "Mon", lessons: 39, height: "65%" },
-    { day: "Tue", lessons: 14, height: "30%" },
-    { day: "Wed", lessons: 48, height: "90%", isCurrent: true },
-    { day: "Thr", lessons: 24, height: "45%" },
-    { day: "Fri", lessons: 22, height: "42%" },
-  ];
+  // Real progress derived from the persisted room session
+  const done = activeRoom?.completedMissions ?? [];
+  const missionsDone = done.filter((m) => m.startsWith("msimbo-")).length;
+  const lessonsDone = done.filter((m) => m.startsWith("lesson:")).length;
+  const makesDone = done.filter((m) => m.startsWith("make:")).length;
+  const quizzesDone = done.filter((m) => m.startsWith("quiz:")).length;
+  const totalDone = done.length;
+  const stars = activeRoom?.stars ?? 0;
+  const doneMissionIds = new Set(
+    done.filter((m) => m.startsWith("msimbo-")).map((m) => Number(m.slice(7)))
+  );
 
-  const calendarDays = [
-    { day: "Mon", date: 20, done: true },
-    { day: "Tue", date: 21, done: true },
-    { day: "Wed", date: 22, done: true },
-    { day: "Thr", date: 23, done: true },
-    { day: "Fri", date: 24, done: true },
-    { day: "Sat", date: 25, done: false },
-    { day: "Sun", date: 26, done: false },
-  ];
+  const missionGroups = [
+    { title: "Karibu basics", range: [1, 4], icon: Compass, color: "bg-sky-100 text-sky-700" },
+    { title: "Loops & patterns", range: [5, 10], icon: Layers, color: "bg-purple-100 text-purple-700" },
+    { title: "Decisions & combos", range: [11, 16], icon: Zap, color: "bg-rose-100 text-rose-700" },
+    { title: "Maker showcase", range: [17, 20], icon: Award, color: "bg-amber-100 text-amber-700" },
+  ] as const;
+
+  const today = new Date();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  const weekDays = ["Mon", "Tue", "Wed", "Thr", "Fri", "Sat", "Sun"].map((day, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return { day, date: d.getDate(), isToday: i === (today.getDay() + 6) % 7 };
+  });
 
   return (
     <div className="relative mx-auto max-w-[1320px] space-y-6 pb-28">
@@ -257,131 +264,113 @@ export function EduViewDashboard({
                 </span>
                 <h3 className="text-lg font-black text-forest">Progress</h3>
               </div>
-              <div className="flex items-center rounded-full bg-black/10 p-1 text-xs font-bold text-forest">
-                <button
-                  type="button"
-                  onClick={() => setActiveTimeframe("weekly")}
-                  className={`rounded-full px-3 py-1 ${activeTimeframe === "weekly" ? "bg-white text-forest shadow-sm" : ""}`}
-                >
-                  Weekly
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTimeframe("monthly")}
-                  className={`rounded-full px-3 py-1 ${activeTimeframe === "monthly" ? "bg-white text-forest shadow-sm" : ""}`}
-                >
-                  Month
-                </button>
-              </div>
+              <span className="rounded-full bg-black/10 px-3 py-1 text-xs font-bold text-forest">
+                {missionsDone}/20
+              </span>
             </div>
 
             <div className="mt-4 flex items-baseline gap-6">
               <div>
-                <span className="text-3xl font-black text-forest">48</span>
-                <span className="ml-1 text-xs font-bold text-forest/70">lessons</span>
+                <span className="text-3xl font-black text-forest">{missionsDone}</span>
+                <span className="ml-1 text-xs font-bold text-forest/70">missions</span>
               </div>
               <div>
-                <span className="text-3xl font-black text-forest">12</span>
-                <span className="ml-1 text-xs font-bold text-forest/70">hours</span>
+                <span className="text-3xl font-black text-forest">{stars}</span>
+                <span className="ml-1 text-xs font-bold text-forest/70">stars</span>
               </div>
             </div>
 
-            {/* Vertical Bar Chart (Mon-Fri) with striped highlight */}
-            <div className="mt-6 flex items-end justify-between gap-3 h-36 px-2">
-              {weeklyBars.map((bar) => (
-                <div key={bar.day} className="flex flex-col items-center gap-2 flex-1 h-full justify-end">
+            {/* Mission progress strip — one tick per journey mission */}
+            <div className="mt-6 px-2">
+              <div className="grid grid-cols-10 gap-1.5">
+                {Array.from({ length: 20 }, (_, i) => i + 1).map((id) => (
                   <div
-                    className={`w-full rounded-2xl transition-all duration-500 relative flex items-center justify-center ${
-                      bar.isCurrent
-                        ? "bg-forest shadow-md border-2 border-white/40"
-                        : "bg-[#7A3E26]/40 hover:bg-[#7A3E26]/60"
+                    key={id}
+                    title={`Mission ${id}${doneMissionIds.has(id) ? " · done" : ""}`}
+                    className={`flex h-8 items-center justify-center rounded-xl text-[10px] font-black transition-all duration-500 ${
+                      doneMissionIds.has(id)
+                        ? "bg-forest text-white shadow-sm"
+                        : "bg-[#7A3E26]/15 text-forest/40"
                     }`}
-                    style={{ height: bar.height }}
                   >
-                    <span className="text-[11px] font-black text-white">{bar.lessons}</span>
+                    {doneMissionIds.has(id) ? "★" : id}
                   </div>
-                  <span className="text-[11px] font-extrabold text-forest">{bar.day}</span>
-                </div>
-              ))}
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] font-bold text-forest/50">
+                Each star is a mission you finished on the Msimbo trail.
+              </p>
             </div>
           </div>
 
-          {/* Rating of Students (Top 10 Coders) */}
+          {/* Your explorer card */}
           <div className="flex items-center justify-between rounded-[24px] bg-white p-4 shadow-sm border border-forest/8">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-2xl bg-amber-100 text-amber-700">
                 <Award className="size-5" />
               </span>
               <div>
-                <p className="text-sm font-black text-forest">Rating of students</p>
-                <p className="text-xs font-bold text-forest/50">10 best safari creators</p>
+                <p className="text-sm font-black text-forest">Your explorer rank</p>
+                <p className="text-xs font-bold text-forest/50">
+                  {missionsDone === 0
+                    ? "Finish a mission to earn your first star"
+                    : missionsDone < 5
+                      ? "Trail Beginner"
+                      : missionsDone < 12
+                        ? "Safari Coder"
+                        : "Msimbo Champion"}
+                </p>
               </div>
             </div>
-            <div className="flex -space-x-2">
-              <span className="grid size-8 place-items-center rounded-full bg-mint text-forest font-black text-xs border-2 border-white">
-                M
-              </span>
-              <span className="grid size-8 place-items-center rounded-full bg-butter text-forest font-black text-xs border-2 border-white">
-                K
-              </span>
-              <span className="grid size-8 place-items-center rounded-full bg-coral text-white font-black text-xs border-2 border-white">
-                Z
-              </span>
-            </div>
+            <span className="grid size-10 place-items-center rounded-full bg-mint text-lg border-2 border-white shadow-sm">
+              {avatarEmoji}
+            </span>
           </div>
 
           {/* Structured Lesson Steps List */}
           <div className="rounded-[28px] bg-white p-5 shadow-sm border border-forest/8 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-black text-forest">Current Safari Modules</h4>
-              <span className="text-xs font-bold text-purple-600">3 Parts</span>
+              <h4 className="text-sm font-black text-forest">Msimbo trail</h4>
+              <span className="text-xs font-bold text-purple-600">{missionsDone} done</span>
             </div>
 
-            {/* Item 1 */}
-            <div className="flex items-center justify-between rounded-2xl bg-[#F8F9FE] p-3 border border-forest/5">
-              <div className="flex items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-xl bg-sky-100 text-sky-700">
-                  <Compass className="size-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-black text-forest">Introduction</p>
-                  <p className="text-[10px] font-bold text-forest/50">1 lesson · Basics</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 text-xs font-bold text-forest/60">
-                <Clock className="size-3.5" /> 4:54
-              </div>
-            </div>
-
-            {/* Item 2 */}
-            <div className="flex items-center justify-between rounded-2xl bg-[#F8F9FE] p-3 border border-forest/5">
-              <div className="flex items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-xl bg-purple-100 text-purple-700">
-                  <Layers className="size-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-black text-forest">Base part: Kilimanjaro</p>
-                  <p className="text-[10px] font-bold text-forest/50">4 lessons · Loops</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 text-xs font-bold text-forest/60">
-                <Clock className="size-3.5" /> 3:00
-              </div>
-            </div>
-
-            {/* Item 3 */}
-            <div className="flex items-center justify-between rounded-2xl bg-[#F8F9FE] p-3 border border-forest/5 opacity-70">
-              <div className="flex items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-xl bg-rose-100 text-rose-700">
-                  <Award className="size-4" />
-                </span>
-                <div>
-                  <p className="text-xs font-black text-forest">Arcade Test Mission</p>
-                  <p className="text-[10px] font-bold text-forest/50">1 mission · Complete prior</p>
-                </div>
-              </div>
-              <Lock className="size-4 text-rose-400" />
-            </div>
+            {missionGroups.map((group) => {
+              const [start, end] = group.range;
+              const total = end - start + 1;
+              const groupDone = Array.from(
+                { length: total },
+                (_, i) => start + i
+              ).filter((id) => doneMissionIds.has(id)).length;
+              const allDone = groupDone === total;
+              return (
+                <Link
+                  key={group.title}
+                  to="/msimbo"
+                  className={`flex items-center justify-between rounded-2xl bg-[#F8F9FE] p-3 border border-forest/5 hover:border-forest/15 transition-colors ${
+                    allDone ? "opacity-70" : ""
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={`grid size-9 place-items-center rounded-xl ${group.color}`}>
+                      <group.icon className="size-4" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-black text-forest">{group.title}</p>
+                      <p className="text-[10px] font-bold text-forest/50">
+                        Missions {start}–{end}
+                      </p>
+                    </div>
+                  </div>
+                  {allDone ? (
+                    <CheckCircle2 className="size-4 text-emerald-500" />
+                  ) : (
+                    <span className="text-xs font-bold text-forest/60">
+                      {groupDone}/{total}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
           </div>
         </div>
 
@@ -394,40 +383,81 @@ export function EduViewDashboard({
               <Sparkles className="size-3" /> Charge your mind
             </p>
 
-            {/* Calendar Tracker */}
+            {/* This week — real dates, today highlighted */}
             <div className="mt-4 flex items-center justify-between">
-              {calendarDays.slice(0, 5).map((d) => (
+              {weekDays.map((d) => (
                 <div key={d.day} className="flex flex-col items-center gap-1 text-center">
                   <span className="text-[10px] font-extrabold text-forest/50">{d.day}</span>
-                  <span className="text-xs font-black text-forest">{d.date}</span>
-                  <span className="grid size-5 place-items-center rounded-full bg-emerald-100 text-emerald-600 mt-0.5">
-                    <CheckCircle2 className="size-3" />
+                  <span
+                    className={`grid size-6 place-items-center rounded-full text-xs font-black ${
+                      d.isToday ? "bg-forest text-white" : "text-forest"
+                    }`}
+                  >
+                    {d.date}
                   </span>
+                  {d.isToday ? (
+                    <span className="text-[9px] font-black text-emerald-600 mt-0.5">today</span>
+                  ) : (
+                    <span className="mt-0.5 text-[9px] text-transparent">·</span>
+                  )}
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Progress Performance Stacked Bar */}
+          {/* Progress mix — real counts by activity type */}
           <div className="rounded-[28px] bg-white p-5 shadow-sm border border-forest/8">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-black uppercase tracking-wider text-forest/70">
-                Progress performance
+                Your progress mix
               </h4>
             </div>
 
-            {/* Stacked multi-color meter */}
-            <div className="flex h-4 w-full rounded-full overflow-hidden bg-forest/5 gap-0.5">
-              <div className="bg-[#FFA066] w-1/3" title="June: 23 lessons" />
-              <div className="bg-[#6C5CE7] w-1/2" title="July: 43 lessons" />
-              <div className="bg-emerald-400 w-1/6" title="August: 12 lessons" />
-            </div>
+            {totalDone === 0 ? (
+              <p className="text-xs font-bold text-forest/50">
+                Finish a mission, lesson or quiz and this chart fills up.
+              </p>
+            ) : (
+              <>
+                <div className="flex h-4 w-full rounded-full overflow-hidden bg-forest/5 gap-0.5">
+                  {missionsDone > 0 && (
+                    <div
+                      className="bg-[#6C5CE7]"
+                      style={{ width: `${(missionsDone / totalDone) * 100}%` }}
+                      title={`${missionsDone} missions`}
+                    />
+                  )}
+                  {lessonsDone > 0 && (
+                    <div
+                      className="bg-[#FFA066]"
+                      style={{ width: `${(lessonsDone / totalDone) * 100}%` }}
+                      title={`${lessonsDone} lessons`}
+                    />
+                  )}
+                  {makesDone > 0 && (
+                    <div
+                      className="bg-emerald-400"
+                      style={{ width: `${(makesDone / totalDone) * 100}%` }}
+                      title={`${makesDone} makes`}
+                    />
+                  )}
+                  {quizzesDone > 0 && (
+                    <div
+                      className="bg-rose-400"
+                      style={{ width: `${(quizzesDone / totalDone) * 100}%` }}
+                      title={`${quizzesDone} quizzes`}
+                    />
+                  )}
+                </div>
 
-            <div className="mt-3 flex justify-between text-[11px] font-bold text-forest/60">
-              <span>June · 23</span>
-              <span>July · 43</span>
-              <span>Aug · 12</span>
-            </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold text-forest/60">
+                  {missionsDone > 0 && <span>Missions · {missionsDone}</span>}
+                  {lessonsDone > 0 && <span>Lessons · {lessonsDone}</span>}
+                  {makesDone > 0 && <span>Makes · {makesDone}</span>}
+                  {quizzesDone > 0 && <span>Quizzes · {quizzesDone}</span>}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Reading / Coding Habit Card */}
@@ -435,7 +465,7 @@ export function EduViewDashboard({
             <span className="text-2xl">📖</span>
             <h4 className="mt-2 text-sm font-black">Daily routine increases memory</h4>
             <p className="text-xs font-medium text-white/80 mt-1">
-              Active learning streak: 7 days in a row!
+              Every star you earn stays forever — come back tomorrow for the next one.
             </p>
           </div>
 
