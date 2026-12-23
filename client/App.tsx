@@ -17,6 +17,7 @@ import Onboarding from "./pages/Onboarding";
 import Parents from "./pages/Parents";
 import Share from "./pages/Share";
 import Teach from "./pages/Teach";
+import TeachPrint from "./pages/TeachPrint";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +58,7 @@ const App = () => (
             <Route path="/join" element={<Join />} />
             <Route path="/join/:code" element={<Join />} />
             <Route path="/teach" element={<Teach />} />
+            <Route path="/teach/print" element={<TeachPrint />} />
             <Route path="/parents" element={<Parents />} />
             <Route path="/share/:token" element={<Share />} />
             <Route path="/about" element={<About />} />

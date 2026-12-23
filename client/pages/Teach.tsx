@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   BookOpen, Bot, Check, ChevronDown, Copy, ExternalLink, FolderOpen,
-  KeyRound, RefreshCw, School, Sparkles, Star, Trophy, Users,
+  KeyRound, Printer, RefreshCw, School, Sparkles, Star, Trophy, Users,
 } from "lucide-react";
 import {
   createClass, getClassDashboard, getTeacherKey, listTeacherClasses,
@@ -223,6 +224,13 @@ export default function Teach() {
           {/* Lesson plans */}
           <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
             <BookOpen className="size-5" /> Lesson plans <span className="text-sm font-bold text-forest/50">(first three sessions)</span>
+            <Link
+              to="/teach/print"
+              className="ml-auto flex items-center gap-1.5 rounded-full bg-forest/8 px-3.5 py-1.5 text-xs font-black text-forest hover:bg-forest/15"
+              data-testid="open-print-handout"
+            >
+              <Printer className="size-3.5" /> Print handouts
+            </Link>
           </h2>
           <div className="mt-4 space-y-3">
             {lessonPlans.map((lesson, i) => (
