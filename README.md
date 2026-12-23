@@ -1,3 +1,5 @@
+> **Creova studio venture** — a venture-studio project by [Creova](https://github.com/creova-gif), not an open-source product launch.
+
 <p align="center">
   <img src=".github/assets/banner.svg" alt="Codalot — Creative coding & spatial learning studio for kids ages 5–19" width="100%"/>
 </p>
