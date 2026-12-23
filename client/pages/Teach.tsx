@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import {
   createClass, getClassDashboard, getTeacherKey, listTeacherClasses,
-  saveTeacherKey, updateClassSettings,
+  resetMemberPasscode, saveTeacherKey, updateClassSettings,
 } from "@/lib/classSession";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { lessonPlans } from "@/lib/lessonPlans";
@@ -37,6 +37,8 @@ export default function Teach() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [openLesson, setOpenLesson] = useState<string | null>(lessonPlans[0].id);
+  const [newPasses, setNewPasses] = useState<Record<string, [string, string, string]>>({});
+  const [resetting, setResetting] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const refresh = useCallback(async (code: string) => {
@@ -298,6 +300,33 @@ export default function Teach() {
                     <span className="flex items-center gap-1"><Trophy className="size-3.5 text-berry" /> {m.missionsCompleted} missions</span>
                     <span className="flex items-center gap-1"><FolderOpen className="size-3.5 text-forest/50" /> {m.projectCount}</span>
                   </div>
+                  {newPasses[m.roomSlug] ? (
+                    <div className="mt-3 rounded-2xl bg-butter/30 px-3 py-2.5" data-testid={`new-pass-${m.roomSlug}`}>
+                      <p className="text-[10px] font-black uppercase text-forest/60">New pass — tell {m.displayName}</p>
+                      <p className="mt-1 text-2xl tracking-wider">
+                        {newPasses[m.roomSlug].map((id) => avatarEmoji(id)).join(" ")}
+                      </p>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={resetting === m.roomSlug}
+                      onClick={async () => {
+                        setResetting(m.roomSlug);
+                        try {
+                          const res = await resetMemberPasscode(dashboard.code, m.roomSlug);
+                          setNewPasses((curr) => ({ ...curr, [m.roomSlug]: res.passcode }));
+                          playSnap();
+                        } catch {} finally {
+                          setResetting(null);
+                        }
+                      }}
+                      className="mt-3 flex items-center gap-1.5 rounded-full bg-forest/8 px-3 py-1.5 text-[10px] font-black text-forest/70 hover:bg-forest/15 disabled:opacity-50"
+                      data-testid={`reset-pass-${m.roomSlug}`}
+                    >
+                      <KeyRound className="size-3" /> {resetting === m.roomSlug ? "Resetting…" : "New pass"}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

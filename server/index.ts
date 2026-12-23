@@ -6,6 +6,7 @@ import {
   handleGetClassDashboard,
   handleGetClassInfo,
   handleGetClassRoster,
+  handleResetMemberPasscode,
   handleJoinClass,
   handleUpdateClass,
 } from "./routes/class";
@@ -64,6 +65,7 @@ export function createServer() {
   app.post("/api/class/:code/join", handleJoinClass);
   app.get("/api/class/:code/dashboard", handleGetClassDashboard);
   app.get("/api/class/:code/roster", handleGetClassRoster);
+  app.post("/api/class/:code/members/:slug/reset-passcode", handleResetMemberPasscode);
   app.patch("/api/class/:code", handleUpdateClass);
 
   // Family Game Night Remote Gamepad APIs

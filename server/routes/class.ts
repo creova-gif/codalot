@@ -8,12 +8,14 @@ import {
   ClassJoinRequest,
   ClassJoinResponse,
   ClassMemberView,
+  ClassPasscodeResetResponse,
   ClassRosterMember,
   ClassRosterResponse,
   ClassSettingsRequest,
 } from "@shared/api";
+import { PASSCODE_ICONS } from "../../shared/lib/icons";
 import { getStorage } from "../storage";
-import { extractRoomToken, getActivePeersForRoom } from "./room";
+import { computePasscodeHash, extractRoomToken, getActivePeersForRoom } from "./room";
 
 // Friendly, whiteboard-safe class code words (East African flavor)
 const CLASS_CODE_WORDS = [
@@ -296,5 +298,50 @@ export const handleGetClassRoster: RequestHandler = async (req, res) => {
   members.sort((a, b) => b.stars - a.stars || a.roomSlug.localeCompare(b.roomSlug));
 
   const response: ClassRosterResponse = { className: cls.name, members };
+  res.json(response);
+};
+
+function randomPasscode(): [string, string, string] {
+  const ids = PASSCODE_ICONS.map((i) => i.id);
+  const pick: string[] = [];
+  while (pick.length < 3) {
+    const id = ids[crypto.randomInt(ids.length)];
+    if (!pick.includes(id)) pick.push(id);
+  }
+  return pick as [string, string, string];
+}
+
+/**
+ * POST /api/class/:code/members/:slug/reset-passcode
+ * Teacher-only: a kid who forgot their 3-icon pass gets a fresh one.
+ * The room keeps its stable id — stars, missions and projects survive;
+ * only the login hash rotates, so the old passcode stops working.
+ */
+export const handleResetMemberPasscode: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+  const storage = getStorage();
+  const cls = await storage.findClassByCode(code);
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code." });
+    return;
+  }
+  if (!checkTeacherKey(req, cls.teacherKeyHash)) {
+    res.status(401).json({ error: "Teacher key required to reset passcodes." });
+    return;
+  }
+
+  const room = await storage.findRoomBySlug(slug);
+  if (!room || !cls.memberRoomIds.includes(room.id)) {
+    res.status(404).json({ error: "That explorer is not in this class." });
+    return;
+  }
+
+  const passcode = randomPasscode();
+  room.passcode = passcode;
+  room.loginHash = computePasscodeHash(passcode);
+  await storage.updateRoom(room);
+
+  const response: ClassPasscodeResetResponse = { passcode, roomSlug: room.slug };
   res.json(response);
 };

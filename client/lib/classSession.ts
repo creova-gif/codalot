@@ -3,6 +3,7 @@ import {
   ClassDashboardResponse,
   ClassInfoResponse,
   ClassJoinResponse,
+  ClassPasscodeResetResponse,
   ClassRosterResponse,
 } from "@shared/api";
 
@@ -81,6 +82,17 @@ export async function getClassRoster(code: string, roomToken: string): Promise<C
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Could not load your classmates.");
   return data as ClassRosterResponse;
+}
+
+export async function resetMemberPasscode(code: string, slug: string): Promise<ClassPasscodeResetResponse> {
+  const teacherKey = getTeacherKey(code);
+  const res = await fetch(`/api/class/${encodeURIComponent(code)}/members/${encodeURIComponent(slug)}/reset-passcode`, {
+    method: "POST",
+    headers: teacherKey ? { "x-teacher-key": teacherKey } : {},
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Could not reset the passcode.");
+  return data as ClassPasscodeResetResponse;
 }
 
 export async function updateClassSettings(code: string, aiHints: boolean): Promise<boolean> {

@@ -5,6 +5,7 @@ import {
   handleGetClassInfo,
   handleGetClassRoster,
   handleJoinClass,
+  handleResetMemberPasscode,
   handleUpdateClass,
   classPlazaSlug,
 } from "../routes/class";
@@ -320,5 +321,55 @@ describe("Classroom Mode API (/api/class)", () => {
     const { res: anonRes, promise: anonPromise } = createMockRes();
     await handleGetClassRoster(anonReq, anonRes, () => {});
     expect((await anonPromise).status).toBe(401);
+  });
+
+  it("teacher can reset a member's passcode; old one dies, new one keeps the room", async () => {
+    const created = await createClass();
+    const kid = await createRoom(["rocket", "tiger", "pizza"]);
+
+    const joinReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: kid.body.token },
+    });
+    const { res: joinRes, promise: joinPromise } = createMockRes();
+    await handleJoinClass(joinReq, joinRes, () => {});
+    await joinPromise;
+
+    // Teacher resets the kid's passcode
+    const resetReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code, slug: kid.body.roomSlug },
+      headers: { "x-teacher-key": created.body.teacherKey },
+    });
+    const { res: resetRes, promise: resetPromise } = createMockRes();
+    await handleResetMemberPasscode(resetReq, resetRes, () => {});
+    const reset = await resetPromise;
+
+    expect(reset.status).toBe(200);
+    expect(reset.body.passcode).toHaveLength(3);
+    expect(reset.body.roomSlug).toBe(kid.body.roomSlug);
+
+    // Old passcode no longer logs in
+    const oldReq = createMockReq({
+      method: "POST",
+      body: { mode: "login", passcode: ["rocket", "tiger", "pizza"] },
+    });
+    const { res: oldRes, promise: oldPromise } = createMockRes();
+    handleRoomAuth(oldReq, oldRes, () => {});
+    expect((await oldPromise).status).toBe(404);
+
+    // New passcode logs into the SAME room (same token, same slug)
+    const newReq = createMockReq({
+      method: "POST",
+      body: { mode: "login", passcode: reset.body.passcode },
+    });
+    const { res: newRes, promise: newPromise } = createMockRes();
+    handleRoomAuth(newReq, newRes, () => {});
+    const newLogin = await newPromise;
+
+    expect(newLogin.status).toBe(200);
+    expect(newLogin.body.token).toBe(kid.body.token);
+    expect(newLogin.body.roomSlug).toBe(kid.body.roomSlug);
   });
 });

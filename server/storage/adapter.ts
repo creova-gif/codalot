@@ -8,7 +8,8 @@ import type { PeerPlayer } from "@shared/api";
 export type PeerRecord = PeerPlayer;
 
 export interface RoomRecord {
-  id: string; // SHA-256 hash of the 3-icon passcode
+  id: string; // SHA-256 hash of the ORIGINAL 3-icon passcode (stable identity)
+  loginHash?: string; // Current valid login hash after a passcode reset; defaults to id
   passcode: [string, string, string];
   slug: string; // e.g. "curious-tiger-42"
   avatar: string;

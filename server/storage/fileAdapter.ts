@@ -66,7 +66,13 @@ export class FileStorageAdapter implements StorageAdapter {
 
   async findRoomByHash(hash: string): Promise<RoomRecord | null> {
     this.load();
-    return this.data.rooms[hash] || null;
+    const direct = this.data.rooms[hash];
+    if (direct) {
+      // If the passcode was reset, the original hash no longer logs in
+      return direct.loginHash && direct.loginHash !== hash ? null : direct;
+    }
+    const aliased = Object.values(this.data.rooms).find((r) => r.loginHash === hash);
+    return aliased || null;
   }
 
   async findRoomBySlug(slug: string): Promise<RoomRecord | null> {

@@ -224,6 +224,11 @@ export interface ClassRosterResponse {
   members: ClassRosterMember[];
 }
 
+export interface ClassPasscodeResetResponse {
+  passcode: [string, string, string]; // New 3-icon ids, shown once to the teacher
+  roomSlug: string;
+}
+
 export interface RoomProgressRequest {
   starsDelta?: number;         // Stars earned since last report
   completedMission?: string;   // Mission id, e.g. "msimbo-3" or "lesson:quest-4"

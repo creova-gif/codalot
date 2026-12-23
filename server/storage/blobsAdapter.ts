@@ -27,6 +27,7 @@ const STORE_NAME = "codalot";
 const keys = {
   room: (id: string) => `rooms/${id}`,
   roomSlugIndex: (slug: string) => `idx/room-slug/${slug}`,
+  roomLoginIndex: (hash: string) => `idx/room-login/${hash}`,
   project: (roomId: string, projectId: string) => `projects/${roomId}/${projectId}`,
   projectsPrefix: (roomId: string) => `projects/${roomId}/`,
   share: (token: string) => `shares/${token}`,
@@ -55,7 +56,14 @@ export class BlobsStorageAdapter implements StorageAdapter {
   }
 
   async findRoomByHash(hash: string): Promise<RoomRecord | null> {
-    return this.getJSON(keys.room(hash));
+    const direct = await this.getJSON(keys.room(hash));
+    if (direct) {
+      return direct.loginHash && direct.loginHash !== hash ? null : direct;
+    }
+    const roomId = await this.getJSON(keys.roomLoginIndex(hash));
+    if (!roomId) return null;
+    const room = await this.getJSON(keys.room(roomId));
+    return room?.loginHash === hash ? room : null;
   }
 
   async findRoomBySlug(slug: string): Promise<RoomRecord | null> {
@@ -73,6 +81,9 @@ export class BlobsStorageAdapter implements StorageAdapter {
       ...room,
       updatedAt: new Date().toISOString(),
     });
+    if (room.loginHash && room.loginHash !== room.id) {
+      await this.store.setJSON(keys.roomLoginIndex(room.loginHash), room.id);
+    }
   }
 
   async getProject(roomId: string, projectId: string): Promise<ProjectRecord | null> {
