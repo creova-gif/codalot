@@ -207,6 +207,7 @@ export default function Msimbo() {
   const [completedMissions, setCompletedMissions] = useState<number[]>([]);
   const [guideOpen, setGuideOpen] = useState(true);
   const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
+  const [journeyOpen, setJourneyOpen] = useState(false);
 
   // Room Session State
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(getActiveRoom());
@@ -473,6 +474,18 @@ export default function Msimbo() {
       setPlazaPeers([]);
     };
   }, [activeRoom?.classCode, activeRoom?.roomSlug, activeRoom?.avatar]);
+
+  // Hydrate completed missions from the persisted room session
+  useEffect(() => {
+    if (!activeRoom?.completedMissions?.length) return;
+    const done = activeRoom.completedMissions
+      .filter((m) => m.startsWith("msimbo-"))
+      .map((m) => Number(m.slice(7)))
+      .filter((n) => !Number.isNaN(n));
+    if (done.length) {
+      setCompletedMissions((curr) => Array.from(new Set([...curr, ...done])));
+    }
+  }, [activeRoom?.completedMissions]);
 
   // Broadcast sprite position to classmates (grid units)
   useEffect(() => {
@@ -1084,6 +1097,16 @@ export default function Msimbo() {
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            className="msimbo-button ghost"
+            onClick={() => { playPop(); setJourneyOpen(true); }}
+            title={ui.journeyTitle}
+          >
+            <Compass size={13} />
+            <span>{ui.map}</span>
+          </button>
 
           <button
             type="button"
@@ -2190,6 +2213,50 @@ export default function Msimbo() {
           runBlocks();
         }}
       />
+
+      {/* Journey Map — the whole Arusha trail */}
+      {journeyOpen && (
+        <div className="msimbo-journey" role="dialog" aria-label={ui.journeyTitle}>
+          <div className="msimbo-journey-card">
+            <div className="msimbo-journey-head">
+              <div>
+                <p className="msimbo-journey-kicker">{ui.journeySub}</p>
+                <h2 className="msimbo-journey-title">{ui.journeyTitle} · {completionLabel}</h2>
+              </div>
+              <button
+                type="button"
+                className="msimbo-guide-close"
+                onClick={() => { playPop(); setJourneyOpen(false); }}
+                aria-label="Close map"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="msimbo-journey-trail">
+              {msimboMissions.map((m, i) => {
+                const done = completedMissions.includes(m.id);
+                const current = i === missionIndex;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`msimbo-journey-stop ${done ? "done" : ""} ${current ? "current" : ""}`}
+                    onClick={() => {
+                      playSnap();
+                      setMissionIndex(i);
+                      setJourneyOpen(false);
+                    }}
+                  >
+                    <span className="msimbo-journey-emoji">{done ? "⭐" : m.emoji}</span>
+                    <span className="msimbo-journey-num">{m.id}</span>
+                    <span className="msimbo-journey-name">{m[language].title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

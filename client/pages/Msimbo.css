@@ -489,3 +489,99 @@
   .msimbo-stage { height: 180px; }
   .msimbo-blockly { min-height: 52vh; }
 }
+
+/* Journey map overlay */
+.msimbo-journey {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(9, 21, 18, 0.72);
+  backdrop-filter: blur(4px);
+}
+.msimbo-journey-card {
+  width: min(720px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 24px;
+  background: rgba(9, 21, 18, 0.97);
+  border: 1px solid rgba(255, 214, 107, 0.35);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  padding: 22px 24px;
+}
+.msimbo-journey-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 16px;
+}
+.msimbo-journey-kicker {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(255, 214, 107, 0.7);
+  margin: 0;
+}
+.msimbo-journey-title {
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffd66b;
+  margin: 4px 0 0;
+}
+.msimbo-journey-trail {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+}
+.msimbo-journey-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px 12px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  font: inherit;
+}
+.msimbo-journey-stop:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 214, 107, 0.5);
+  background: rgba(255, 214, 107, 0.08);
+}
+.msimbo-journey-stop.done {
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(74, 222, 128, 0.1);
+}
+.msimbo-journey-stop.current {
+  border-color: #ffd66b;
+  background: rgba(255, 214, 107, 0.14);
+  box-shadow: 0 0 0 3px rgba(255, 214, 107, 0.2);
+}
+.msimbo-journey-emoji { font-size: 26px; line-height: 1; }
+.msimbo-journey-num {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  font-family: var(--font-mono, monospace);
+  color: rgba(255, 255, 255, 0.45);
+}
+.msimbo-journey-stop.done .msimbo-journey-num { color: #4ade80; }
+.msimbo-journey-name {
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.25;
+}

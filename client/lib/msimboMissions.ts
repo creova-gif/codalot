@@ -38,6 +38,9 @@ export const msimboUi = {
     aiOffLabel: "AI off",
     guideTitle: "How to build it",
     guideDone: "All steps ticked? Press Run!",
+    map: "Map",
+    journeyTitle: "Njia ya Msimbo",
+    journeySub: "Pick a mission to visit",
   },
   sw: {
     hint: "Kidokezo",
@@ -51,6 +54,9 @@ export const msimboUi = {
     aiOffLabel: "AI imezimwa",
     guideTitle: "Jinsi ya kujenga",
     guideDone: "Hatua zimekwisha? Bonyeza Endesha!",
+    map: "Ramani",
+    journeyTitle: "Njia ya Msimbo",
+    journeySub: "Chagua safari ya kwenda",
   },
 } as const;
 
