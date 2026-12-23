@@ -223,7 +223,7 @@ export default function Teach() {
 
           {/* Lesson plans */}
           <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
-            <BookOpen className="size-5" /> Lesson plans <span className="text-sm font-bold text-forest/50">(first three sessions)</span>
+            <BookOpen className="size-5" /> Lesson plans <span className="text-sm font-bold text-forest/50">(first six sessions)</span>
             <Link
               to="/teach/print"
               className="ml-auto flex items-center gap-1.5 rounded-full bg-forest/8 px-3.5 py-1.5 text-xs font-black text-forest hover:bg-forest/15"

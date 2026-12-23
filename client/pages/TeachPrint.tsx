@@ -33,7 +33,7 @@ export default function TeachPrint() {
           <p className="text-[11px] font-black uppercase tracking-[0.25em] text-berry">Codalot · by RIFT Labs</p>
           <h1 className="mt-1 text-3xl font-black">Teacher handout — first sessions</h1>
           <p className="mt-1 text-sm font-semibold text-forest/60">
-            Three ready-to-run lessons for Msimbo Studio. The on-screen step guides do the demos — you walk the room.
+            Six ready-to-run lessons for Msimbo Studio. The on-screen step guides do the demos — you walk the room.
           </p>
           <div className="mt-4 flex gap-8 text-sm font-bold text-forest/70">
             <span>Class: ______________________</span>
