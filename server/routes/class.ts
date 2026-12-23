@@ -8,10 +8,12 @@ import {
   ClassJoinRequest,
   ClassJoinResponse,
   ClassMemberView,
+  ClassRosterMember,
+  ClassRosterResponse,
   ClassSettingsRequest,
 } from "@shared/api";
 import { getStorage } from "../storage";
-import { getActivePeersForRoom } from "./room";
+import { extractRoomToken, getActivePeersForRoom } from "./room";
 
 // Friendly, whiteboard-safe class code words (East African flavor)
 const CLASS_CODE_WORDS = [
@@ -254,4 +256,45 @@ export const handleUpdateClass: RequestHandler = async (req, res) => {
   }
 
   res.json({ success: true, aiHints: cls.aiHints });
+};
+
+/**
+ * GET /api/class/:code/roster
+ * Kid-facing: a class member (authenticated by room token) can see
+ * classmates' display names + progress for the Friend Cheer board.
+ */
+export const handleGetClassRoster: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const token = extractRoomToken(req);
+  const storage = getStorage();
+  const [cls, room] = await Promise.all([
+    storage.findClassByCode(code),
+    token ? storage.findRoomByHash(token) : Promise.resolve(null),
+  ]);
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code." });
+    return;
+  }
+  if (!room || !cls.memberRoomIds.includes(room.id)) {
+    res.status(401).json({ error: "Join this class first to see your classmates." });
+    return;
+  }
+
+  const rooms = await storage.listClassRooms(code);
+  const onlineIds = new Set(
+    (await getActivePeersForRoom(classPlazaSlug(code))).map((p) => p.id)
+  );
+
+  const members: ClassRosterMember[] = rooms.map((r) => ({
+    roomSlug: r.slug,
+    avatar: r.avatar,
+    displayName: displayNameFromSlug(r.slug),
+    stars: r.stars,
+    missionsCompleted: r.completedMissions.length,
+    online: onlineIds.has(r.id) || onlineIds.has(r.slug),
+  }));
+  members.sort((a, b) => b.stars - a.stars || a.roomSlug.localeCompare(b.roomSlug));
+
+  const response: ClassRosterResponse = { className: cls.name, members };
+  res.json(response);
 };

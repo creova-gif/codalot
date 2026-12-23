@@ -50,7 +50,7 @@ export function computePasscodeHash(passcode: [string, string, string]): string 
     .digest("hex");
 }
 
-function extractRoomToken(req: any): string | null {
+export function extractRoomToken(req: any): string | null {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {
     return authHeader.substring(7);

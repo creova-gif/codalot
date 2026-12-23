@@ -3,6 +3,7 @@ import {
   ClassDashboardResponse,
   ClassInfoResponse,
   ClassJoinResponse,
+  ClassRosterResponse,
 } from "@shared/api";
 
 const TEACHER_KEY_PREFIX = "codalot_teacher_key_";
@@ -71,6 +72,15 @@ export async function getClassDashboard(code: string): Promise<ClassDashboardRes
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Could not load this class.");
   return data as ClassDashboardResponse;
+}
+
+export async function getClassRoster(code: string, roomToken: string): Promise<ClassRosterResponse> {
+  const res = await fetch(`/api/class/${encodeURIComponent(code)}/roster`, {
+    headers: { "x-room-token": roomToken },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Could not load your classmates.");
+  return data as ClassRosterResponse;
 }
 
 export async function updateClassSettings(code: string, aiHints: boolean): Promise<boolean> {

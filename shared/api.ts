@@ -210,6 +210,20 @@ export interface ClassSettingsRequest {
   aiHints?: boolean;
 }
 
+export interface ClassRosterMember {
+  roomSlug: string;
+  avatar: string;
+  displayName: string;   // Procedural, zero-PII
+  stars: number;
+  missionsCompleted: number;
+  online: boolean;
+}
+
+export interface ClassRosterResponse {
+  className: string;
+  members: ClassRosterMember[];
+}
+
 export interface RoomProgressRequest {
   starsDelta?: number;         // Stars earned since last report
   completedMission?: string;   // Mission id, e.g. "msimbo-3" or "lesson:quest-4"

@@ -33,6 +33,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getActiveRoom, reportRoomProgress, subscribeRoom, ActiveRoomState } from "@/lib/roomSession";
+import { getClassRoster } from "@/lib/classSession";
+import type { ClassRosterResponse } from "@shared/api";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { EduViewDashboard } from "@/components/EduViewDashboard";
@@ -216,6 +218,7 @@ export default function Learn() {
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [quizFinished, setQuizFinished] = useState(false);
   const [leaderboardMode, setLeaderboardMode] = useState<"improvement" | "mastery">("improvement");
+  const [classRoster, setClassRoster] = useState<ClassRosterResponse | null>(null);
   const [challengeSentTo, setChallengeSentTo] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [runResult, setRunResult] = useState<string>("");
@@ -223,6 +226,23 @@ export default function Learn() {
 
   // Room Session State
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(() => getActiveRoom());
+
+  useEffect(() => {
+    const room = getActiveRoom();
+    if (!room?.classCode) {
+      setClassRoster(null);
+      return;
+    }
+    let cancelled = false;
+    const load = () => {
+      getClassRoster(room.classCode!, room.token)
+        .then((data) => { if (!cancelled) setClassRoster(data); })
+        .catch(() => { if (!cancelled) setClassRoster(null); });
+    };
+    load();
+    const timer = setInterval(load, 15000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [activeRoom?.classCode]);
   const [isPasscodeModalOpen, setIsPasscodeModalOpen] = useState(false);
   const [isSoundStudioOpen, setIsSoundStudioOpen] = useState(false);
   const [isArScannerOpen, setIsArScannerOpen] = useState(false);
@@ -390,7 +410,23 @@ export default function Learn() {
   ];
 
   const sortedFriends = useMemo(() => {
+    if (classRoster && classRoster.members.length > 0) {
+      const palette = ["bg-mint", "bg-butter", "bg-coral/30", "bg-berry/30", "bg-forest/10"];
+      return classRoster.members.map((m, i) => ({
+        roomSlug: m.roomSlug,
+        name: m.displayName,
+        initials: m.avatar || m.displayName.charAt(0),
+        color: m.roomSlug === activeRoom?.roomSlug ? "bg-berry" : palette[i % palette.length],
+        level: 1 + Math.floor(m.missionsCompleted / 4),
+        xp: m.stars * 10,
+        improvement: Math.min(99, 50 + m.missionsCompleted * 7),
+        mastery: Math.min(99, 45 + m.missionsCompleted * 5 + m.stars),
+        focus: classRoster.className,
+        online: m.online,
+      }));
+    }
     const currentLearner = {
+      roomSlug: activeRoom?.roomSlug || "riley",
       name: activeRoom?.roomSlug || "Riley",
       initials: "R",
       color: "bg-berry",
@@ -399,9 +435,11 @@ export default function Learn() {
       improvement: Math.min(99, 62 + Math.round(xp / 12)),
       mastery: Math.min(99, 58 + Math.round(xp / 14)),
       focus: languageLabel,
+      online: false,
     };
-    return [currentLearner, ...friendScores].sort((a, b) => b[leaderboardMode] - a[leaderboardMode]);
-  }, [activeRoom?.roomSlug, currentLevel.level, languageLabel, leaderboardMode, xp]);
+    const mockFriends = friendScores.map((f) => ({ ...f, roomSlug: f.name.toLowerCase(), online: false }));
+    return [currentLearner, ...mockFriends].sort((a, b) => b[leaderboardMode] - a[leaderboardMode]);
+  }, [activeRoom?.roomSlug, classRoster, currentLevel.level, languageLabel, leaderboardMode, xp]);
 
   return (
     <div className="min-h-screen bg-[#F7F6EE] px-4 py-6 sm:px-6 lg:px-8 pb-24">
@@ -957,7 +995,9 @@ export default function Learn() {
             <div className="flex items-center justify-between pb-4 border-b border-forest/8 mb-4">
               <div>
                 <p className="text-xs font-black uppercase text-berry">Peer Cheer</p>
-                <h3 className="text-xl font-black text-forest">Growing Coders Circle</h3>
+                <h3 className="text-xl font-black text-forest">
+                  {classRoster ? `${classRoster.className} Circle` : "Growing Coders Circle"}
+                </h3>
               </div>
               <span className="grid size-10 place-items-center rounded-2xl bg-butter text-forest">
                 <Trophy size={18} />
@@ -967,17 +1007,20 @@ export default function Learn() {
             <div className="space-y-2.5">
               {sortedFriends.map((f, i) => (
                 <div
-                  key={f.name}
+                  key={f.roomSlug}
                   className={`flex items-center justify-between p-3.5 rounded-2xl border ${
-                    f.name === (activeRoom?.roomSlug || "Riley")
+                    f.roomSlug === (activeRoom?.roomSlug || "riley")
                       ? "border-berry bg-berry/10 text-forest font-black"
                       : "border-forest/8 bg-forest/5 text-forest/80"
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-xs font-black text-forest/40">#{i + 1}</span>
-                    <span className={`grid size-9 place-items-center rounded-xl ${f.color} text-xs font-black`}>
+                    <span className={`relative grid size-9 place-items-center rounded-xl ${f.color} text-xs font-black`}>
                       {f.initials}
+                      {f.online && (
+                        <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-mint-dark border-2 border-white" />
+                      )}
                     </span>
                     <div>
                       <p className="text-sm font-black">{f.name}</p>

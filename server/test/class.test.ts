@@ -3,6 +3,7 @@ import {
   handleCreateClass,
   handleGetClassDashboard,
   handleGetClassInfo,
+  handleGetClassRoster,
   handleJoinClass,
   handleUpdateClass,
   classPlazaSlug,
@@ -273,5 +274,51 @@ describe("Classroom Mode API (/api/class)", () => {
     expect(dash.body.gallery).toHaveLength(1);
     expect(dash.body.gallery[0].title).toBe("Mission 1: Karibu Arusha");
     expect(dash.body.gallery[0].shareUrl).toMatch(/^\/share\/[a-f0-9]{12}$/);
+  });
+
+  it("roster endpoint serves classmates to members, rejects non-members", async () => {
+    const created = await createClass("Coding Club");
+    const kid = await createRoom(["rocket", "tiger", "pizza"]);
+    const outsider = await createRoom(["moon", "star", "cake"]);
+
+    // Kid joins the class
+    const joinReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: kid.body.token },
+    });
+    const { res: joinRes, promise: joinPromise } = createMockRes();
+    await handleJoinClass(joinReq, joinRes, () => {});
+    await joinPromise;
+
+    // Member can read the roster
+    const req = createMockReq({
+      params: { code: created.body.code },
+      headers: { "x-room-token": kid.body.token },
+    });
+    const { res, promise } = createMockRes();
+    await handleGetClassRoster(req, res, () => {});
+    const result = await promise;
+
+    expect(result.status).toBe(200);
+    expect(result.body.className).toBe("Coding Club");
+    expect(result.body.members).toHaveLength(1);
+    expect(result.body.members[0].displayName).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+ \d+$/);
+    expect(result.body.members[0].stars).toBe(0);
+
+    // Non-member room is rejected
+    const badReq = createMockReq({
+      params: { code: created.body.code },
+      headers: { "x-room-token": outsider.body.token },
+    });
+    const { res: badRes, promise: badPromise } = createMockRes();
+    await handleGetClassRoster(badReq, badRes, () => {});
+    expect((await badPromise).status).toBe(401);
+
+    // No token at all is rejected
+    const anonReq = createMockReq({ params: { code: created.body.code } });
+    const { res: anonRes, promise: anonPromise } = createMockRes();
+    await handleGetClassRoster(anonReq, anonRes, () => {});
+    expect((await anonPromise).status).toBe(401);
   });
 });
