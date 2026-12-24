@@ -30,3 +30,7 @@ server/bin/
 # Local Netlify folder
 .netlify
 app/desktopApp/bin/
+
+# Agent tool installs (Impeccable)
+.impeccable/
+.claude/

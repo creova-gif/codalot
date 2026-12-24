@@ -38,7 +38,7 @@ import { getClassRoster } from "@/lib/classSession";
 import type { ClassRosterResponse } from "@shared/api";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { PasscodeModal } from "@/components/PasscodeModal";
-import { EduViewDashboard } from "@/components/EduViewDashboard";
+import { StudioDashboard } from "@/components/StudioDashboard";
 import { SoundStudioModal } from "@/components/SoundStudioModal";
 import { ArScannerModal } from "@/components/ArScannerModal";
 import { playPop, playSnap, playCoin, playVictory, playBoing } from "@/lib/soundFx";
@@ -75,8 +75,8 @@ const pathways: {
     lessons: "8 missions",
     badge: "Beginner",
     emoji: "🚀",
-    gradient: "from-indigo-600 via-purple-600 to-indigo-800",
-    color: "bg-indigo-50 border-indigo-200 text-indigo-700",
+    gradient: "from-leaf-deep to-forest",
+    color: "bg-mint/60 border-mint text-leaf-deep",
   },
   {
     id: "games",
@@ -85,8 +85,8 @@ const pathways: {
     lessons: "10 missions",
     badge: "Interactive",
     emoji: "🎮",
-    gradient: "from-amber-500 to-orange-600",
-    color: "bg-amber-50 border-amber-200 text-amber-700",
+    gradient: "from-coral to-[#B44A3C]",
+    color: "bg-coral/10 border-coral/25 text-coral",
   },
   {
     id: "web",
@@ -95,8 +95,8 @@ const pathways: {
     lessons: "12 missions",
     badge: "Creative",
     emoji: "🌐",
-    gradient: "from-sky-500 to-blue-600",
-    color: "bg-sky-50 border-sky-200 text-sky-700",
+    gradient: "from-berry to-berry-deep",
+    color: "bg-lilac/50 border-lilac text-berry-deep",
   },
   {
     id: "python",
@@ -105,8 +105,8 @@ const pathways: {
     lessons: "9 missions",
     badge: "Real Code",
     emoji: "🐍",
-    gradient: "from-emerald-600 to-teal-700",
-    color: "bg-emerald-50 border-emerald-200 text-emerald-700",
+    gradient: "from-[#E3A72F] to-[#A87B1B]",
+    color: "bg-butter/40 border-butter text-[#8A6A14]",
   },
   {
     id: "logic",
@@ -115,8 +115,8 @@ const pathways: {
     lessons: "7 missions",
     badge: "Problem Solving",
     emoji: "🧩",
-    gradient: "from-rose-500 to-pink-600",
-    color: "bg-rose-50 border-rose-200 text-rose-700",
+    gradient: "from-forest to-forest-deep",
+    color: "bg-fog border-rule text-forest",
   },
   {
     id: "creative",
@@ -125,8 +125,8 @@ const pathways: {
     lessons: "8 missions",
     badge: "Art & Sound",
     emoji: "🎨",
-    gradient: "from-violet-600 to-fuchsia-600",
-    color: "bg-violet-50 border-violet-200 text-violet-700",
+    gradient: "from-berry-deep to-[#5B2B57]",
+    color: "bg-lilac/40 border-lilac/60 text-berry-deep",
   },
 ];
 
@@ -480,7 +480,7 @@ export default function Learn() {
           {/* View mode toggle banner */}
           <div className="mx-auto max-w-[1320px] mb-4 flex items-center justify-between">
             <span className="text-xs font-bold text-forest/60">
-              Welcome to Codalot EduView Studio · 3D Voxel & Creative Coding
+              Welcome to Codalot Studio · 3D Voxel & Creative Coding
             </span>
             <button
               type="button"
@@ -490,11 +490,11 @@ export default function Learn() {
               }}
               className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-forest/5 hover:-translate-y-0.5 transition-all"
             >
-              <Code2 className="size-3.5 text-purple-600" /> Open Code Missions & IDE ➔
+              <Code2 className="size-3.5 text-leaf-deep" /> Open Code Missions & IDE ➔
             </button>
           </div>
 
-          <EduViewDashboard
+          <StudioDashboard
             activeRoom={activeRoom}
             xp={xp}
             onOpenSoundStudio={() => setIsSoundStudioOpen(true)}
@@ -504,7 +504,7 @@ export default function Learn() {
         </div>
       ) : (
         <div className="mx-auto max-w-[1240px]">
-          {/* Back to EduView Dashboard banner */}
+          {/* Back to Studio Dashboard banner */}
           <div className="mb-4">
             <button
               type="button"
@@ -514,11 +514,11 @@ export default function Learn() {
               }}
               className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-forest/5 hover:-translate-y-0.5 transition-all"
             >
-              ⬅ Back to EduView Dashboard
+              ⬅ Back to Studio Dashboard
             </button>
           </div>
 
-          {/* Top Header Capsule Bar (EduView Style) */}
+          {/* Top Header Capsule Bar */}
           <div className="mb-6 flex flex-col justify-between gap-4 rounded-3xl border border-forest/10 bg-white/90 p-4 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-3">
             <span className="grid size-12 place-items-center rounded-2xl bg-forest text-2xl shadow-inner">
@@ -543,7 +543,7 @@ export default function Learn() {
           <div className="flex flex-wrap items-center gap-2.5">
             {activeRoom ? (
               <div className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-cream px-3 py-1.5 text-xs font-black text-forest">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="size-2 rounded-full bg-leaf-deep animate-pulse" />
                 <span className="font-mono text-[11px]">{activeRoom.roomSlug}</span>
               </div>
             ) : (
@@ -572,7 +572,7 @@ export default function Learn() {
 
         {/* Bento Row 1: Spotlight Hero Banner & Weekly Progress Calendar */}
         <div className="mb-8 grid gap-5 lg:grid-cols-12">
-          {/* Spotlight Hero Banner (EduView / Laptop Hero Style) */}
+          {/* Spotlight Hero Banner */}
           <div className={`relative overflow-hidden rounded-[32px] bg-gradient-to-br ${pathway.gradient} p-6 sm:p-8 text-white shadow-card lg:col-span-8 flex flex-col justify-between`}>
             <div className="absolute right-4 -top-6 text-9xl opacity-20 pointer-events-none select-none">
               {pathway.emoji}
@@ -622,7 +622,7 @@ export default function Learn() {
             </div>
           </div>
 
-          {/* Weekly Progress Tracker Card (EduView Calendar & Bar Pillar) */}
+          {/* Weekly Progress Tracker Card */}
           <div className="rounded-[32px] border border-forest/10 bg-white p-6 shadow-card lg:col-span-4 flex flex-col justify-between">
             <div className="flex items-center justify-between pb-3 border-b border-forest/8">
               <div>
@@ -869,7 +869,7 @@ export default function Learn() {
                   <h3 className="mt-2 text-2xl font-black text-forest">{activeLesson.title}</h3>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-butter/40 px-3 py-1 text-xs font-black text-forest">
-                  <Star size={14} className="fill-current text-amber-500" />
+                  <Star size={14} className="fill-current text-butter" />
                   <span>+15 Stars</span>
                 </div>
               </div>
@@ -891,7 +891,7 @@ export default function Learn() {
                 <textarea
                   value={activeCode}
                   onChange={(e) => updateCode(e.target.value)}
-                  className="w-full h-36 bg-transparent p-4 font-mono text-xs text-emerald-300 outline-none resize-none leading-relaxed"
+                  className="w-full h-36 bg-transparent p-4 font-mono text-xs text-mint outline-none resize-none leading-relaxed"
                   aria-label="Code editor"
                 />
                 <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 bg-black/20">
@@ -899,7 +899,7 @@ export default function Learn() {
                   <button
                     type="button"
                     onClick={runCode}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-emerald-400"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-mint px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-mint/80"
                   >
                     <Play size={13} className="fill-current" /> Run Code
                   </button>
