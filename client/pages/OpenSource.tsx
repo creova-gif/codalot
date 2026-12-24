@@ -29,7 +29,7 @@ export default function OpenSource() {
     },
     {
       kicker: t("FOR DESIGNERS & DOCS", "KWA WABUNIFU & NYARAKA"),
-      kickerColor: "text-coral",
+      kickerColor: "text-berry",
       title: t("Shape the kit", "Unda kifurushi"),
       body: t(
         "Icon sets, printable worksheets, the brand kit itself. Everything a school needs to run a club — free to print.",

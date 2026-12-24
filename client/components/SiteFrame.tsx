@@ -128,7 +128,7 @@ function LangToggle() {
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
           className={`rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide transition-colors focus-visible:ring-2 focus-visible:ring-berry ${
-            lang === l ? "bg-forest text-cream" : "text-forest/70 hover:text-forest"
+            lang === l ? "bg-forest text-cream" : "text-forest/80 hover:text-forest"
           }`}
         >
           {l}
@@ -186,7 +186,7 @@ function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Main navigation">
           {navigation.map((item) => (
             <Link
               key={item.to}
@@ -201,7 +201,7 @@ function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-3 xl:flex">
           {isMarketing && <LangToggle />}
           {isAppRoute && (
             <button
@@ -240,7 +240,7 @@ function SiteHeader() {
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           {isMarketing && <LangToggle />}
           {isAppRoute && (
             <button
@@ -271,9 +271,9 @@ function SiteHeader() {
             aria-hidden="true"
             tabIndex={-1}
             onClick={() => setIsOpen(false)}
-            className="fixed inset-0 top-[76px] z-40 cursor-default bg-forest/20 lg:hidden"
+            className="fixed inset-0 top-[76px] z-40 cursor-default bg-forest/20 xl:hidden"
           />
-          <div className="relative z-50 border-t border-forest/7 bg-cream px-5 py-4 shadow-lg lg:hidden">
+          <div className="relative z-50 border-t border-forest/7 bg-cream px-5 py-4 shadow-lg xl:hidden">
             <nav className="mx-auto flex max-w-[1240px] flex-col gap-1" aria-label="Mobile navigation">
               {navigation.map((item) => (
                 <Link

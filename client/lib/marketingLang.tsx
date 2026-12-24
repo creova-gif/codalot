@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -20,6 +21,10 @@ export function MarketingLangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<MarketingLang>(() =>
     typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY) === "sw" ? "sw" : "en"
   );
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "sw" ? "sw" : "en";
+  }, [lang]);
 
   const setLang = useCallback((next: MarketingLang) => {
     try {

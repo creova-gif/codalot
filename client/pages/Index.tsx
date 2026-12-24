@@ -3,6 +3,7 @@ import { Eyebrow, GITHUB_URL, Kicker, PillLink } from "@/components/Marketing";
 import { useLang } from "@/lib/marketingLang";
 
 function PhoneMock() {
+  const { t } = useLang();
   return (
     <div className="flex w-[300px] shrink-0 flex-col items-center gap-4" aria-hidden="true">
       <div className="h-[560px] w-[300px] rounded-[44px] border-[3px] border-forest bg-forest-deep p-3.5">
@@ -44,7 +45,7 @@ function PhoneMock() {
           </div>
         </div>
       </div>
-      <Kicker className="tracking-[0.1em] text-slate">BLOCK STUDIO · LIVE MISSION</Kicker>
+      <Kicker className="tracking-[0.1em] text-slate">{t("BLOCK STUDIO · PREVIEW", "STUDIO YA VIZUIZI · HAKIKISHO")}</Kicker>
     </div>
   );
 }

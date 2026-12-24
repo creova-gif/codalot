@@ -154,7 +154,7 @@ export default function ForParents() {
 
       {/* FAQ */}
       <section className="mx-auto flex max-w-[1240px] flex-col gap-10 px-6 pb-12 md:flex-row lg:px-12">
-        <div className="flex w-[300px] shrink-0 flex-col gap-1.5">
+        <div className="flex w-full shrink-0 sm:w-[300px] flex-col gap-1.5">
           <Kicker className="tracking-[0.12em] text-slate">{t("QUESTIONS PARENTS ASK", "MASWALI YA WAZAZI")}</Kicker>
           <h2 className="font-sans text-[26px] font-black leading-[115%] tracking-[-0.02em] text-forest">
             {t("Honest answers, no fine print.", "Majibu ya kweli, bila maandishi madogo.")}

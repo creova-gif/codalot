@@ -84,8 +84,7 @@
   }
 
   :where(p, li, td) {
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    overflow-wrap: break-word;
   }
 
   pre, code {

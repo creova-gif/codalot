@@ -94,7 +94,7 @@ export default function Mission() {
 
       {/* Public roadmap */}
       <section className="mx-6 mb-14 flex max-w-[1240px] flex-col gap-10 rounded-[28px] border border-mint/20 bg-[#0A1F1A] p-8 sm:p-12 lg:mx-auto lg:flex-row lg:gap-12">
-        <div className="flex w-[240px] shrink-0 flex-col gap-1.5">
+        <div className="flex w-full shrink-0 sm:w-[240px] flex-col gap-1.5">
           <Kicker className="tracking-[0.12em] text-mint">{t("PUBLIC ROADMAP", "RAMANI YA UMMA")}</Kicker>
           <h2 className="font-sans text-[26px] font-black leading-[115%] tracking-[-0.02em] text-white">
             {t("Built in the open, shipped by the community.", "Inajengwa hadharani, inasafirishwa na jamii.")}
