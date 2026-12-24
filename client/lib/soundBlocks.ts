@@ -138,7 +138,7 @@ export const DRUM_DROPDOWN_OPTIONS: [string, string][] = [
 /**
  * Toolbox category XML string for Music synthesis blocks.
  */
-export const MUSIC_TOOLBOX_CATEGORY = `<category name="Music" colour="#8B5CF6">
+export const MUSIC_TOOLBOX_CATEGORY = `<category name="Music" colour="#B751A9">
   <block type="ms_play_melody"></block>
   <block type="ms_set_bpm"></block>
   <block type="ms_play_drum_beat"></block>
@@ -159,7 +159,7 @@ export function registerSoundBlocks(): void {
         .appendField(new Blockly.FieldDropdown(MELODY_DROPDOWN_OPTIONS), "MELODY");
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#8B5CF6");
+      this.setColour("#B751A9");
       this.setTooltip("Play a preset chiptune melody or a custom pentatonic note");
     },
   };
@@ -208,7 +208,7 @@ export function registerSoundBlocks(): void {
         .appendField(new Blockly.FieldDropdown(BPM_OPTIONS), "BPM");
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#8B5CF6");
+      this.setColour("#B751A9");
       this.setTooltip("Set music playback tempo (BPM: 90, 120, 140)");
     },
   };
@@ -231,7 +231,7 @@ export function registerSoundBlocks(): void {
         .appendField(new Blockly.FieldDropdown(DRUM_DROPDOWN_OPTIONS), "BEAT");
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#8B5CF6");
+      this.setColour("#B751A9");
       this.setTooltip("Play an 8-bit drum pattern or single percussion hit");
     },
   };

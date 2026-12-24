@@ -70,8 +70,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "motion",
     iconName: "arrow-up",
     iconEmoji: "⬆️",
-    accentColor: "#059669", // Emerald
-    badgeBg: "#D1FAE5",
+    accentColor: "#287359", // Mint dark
+    badgeBg: "#B9E8CD",
     summaryEn: "Move 1 step ahead",
     summarySw: "Piga hatua 1 mbele",
   },
@@ -85,8 +85,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "motion",
     iconName: "arrow-right",
     iconEmoji: "➡️",
-    accentColor: "#0284C7", // Sky
-    badgeBg: "#E0F2FE",
+    accentColor: "#2E806B", // Leaf deep
+    badgeBg: "#CFE9DB",
     summaryEn: "Slide 1 step to the right",
     summarySw: "Pinda upande wa kulia",
   },
@@ -100,8 +100,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "motion",
     iconName: "arrow-left",
     iconEmoji: "⬅️",
-    accentColor: "#D97706", // Amber
-    badgeBg: "#FEF3C7",
+    accentColor: "#E3A72F", // Sunflower deep
+    badgeBg: "#FFF1D0",
     summaryEn: "Turn 90° towards left",
     summarySw: "Pinda kushoto kwa nyuzi 90",
   },
@@ -115,8 +115,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "loop",
     iconName: "repeat",
     iconEmoji: "🔁",
-    accentColor: "#7C3AED", // Violet
-    badgeBg: "#EDE9FE",
+    accentColor: "#823A7B", // Berry deep
+    badgeBg: "#E9C5F3",
     summaryEn: "Loop code sequence 3x",
     summarySw: "Rudia maagizo haya mara 3",
   },
@@ -130,8 +130,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "speech",
     iconName: "message-circle",
     iconEmoji: "💬",
-    accentColor: "#E11D48", // Rose
-    badgeBg: "#FFE4E6",
+    accentColor: "#E86755", // Clay
+    badgeBg: "#FFD9D0",
     summaryEn: "Greet friends: 'Jambo!'",
     summarySw: "Salimia kwa furaha: 'Jambo!'",
   },
@@ -145,8 +145,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "speech",
     iconName: "sparkles",
     iconEmoji: "🌟",
-    accentColor: "#C45C26", // Savanna Terracotta
-    badgeBg: "#FFEDD5",
+    accentColor: "#A83818", // Terracotta
+    badgeBg: "#FFE1CC",
     summaryEn: "Express thanks: 'Asante!'",
     summarySw: "Toa shukrani: 'Asante sana!'",
   },
@@ -160,8 +160,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "motion",
     iconName: "arrow-up",
     iconEmoji: "⬆️",
-    accentColor: "#0D9488", // Teal
-    badgeBg: "#CCFBF1",
+    accentColor: "#173E35", // Forest
+    badgeBg: "#CFE9DB",
     summaryEn: "Continue safari forward",
     summarySw: "Endelea safari mbele",
   },
@@ -175,8 +175,8 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "loop",
     iconName: "repeat",
     iconEmoji: "🔁",
-    accentColor: "#9333EA", // Purple
-    badgeBg: "#F3E8FF",
+    accentColor: "#B751A9", // Pressed berry
+    badgeBg: "#E9C5F3",
     summaryEn: "Loop next safari routine 3x",
     summarySw: "Rudia mlolongo huu mara 3",
   },

@@ -83,7 +83,7 @@ export function StoryQuestModal({
         </p>
 
         {/* Comic Dialogue Frame */}
-        <div className="mt-5 rounded-2xl bg-[#0D151D] p-5 border border-white/10 relative">
+        <div className="mt-5 rounded-2xl bg-[#0C241E] p-5 border border-white/10 relative">
           {/* Character Header */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">

@@ -86,7 +86,7 @@ export function SoundStudioModal({ isOpen, onClose }: SoundStudioModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in">
-      <div className="relative w-full max-w-2xl rounded-3xl border-4 border-forest bg-[#161B26] p-6 text-white shadow-2xl">
+      <div className="relative w-full max-w-2xl rounded-3xl border-4 border-forest bg-[#0C241E] p-6 text-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">

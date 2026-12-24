@@ -74,7 +74,7 @@ function VoxelObstacle({ position }: { position: [number, number, number] }) {
     <group position={position}>
       <mesh position={[0, 0.3, 0]} castShadow>
         <boxGeometry args={[0.55, 0.6, 0.55]} />
-        <meshStandardMaterial color="#E04038" roughness={0.4} />
+        <meshStandardMaterial color="#E86755" roughness={0.4} />
       </mesh>
       <mesh position={[0, 0.3, 0]}>
         <boxGeometry args={[0.58, 0.18, 0.58]} />
@@ -157,7 +157,7 @@ function VoxelCharacter({
     bajaj: { body: "#F1C40F", head: "#F39C12", accent: "#2C3E50", ears: "#E67E22" },
     giraffe: { body: "#F5B041", head: "#F39C12", accent: "#FDEBD0", ears: "#B9770E" },
     elephant: { body: "#7F8C8D", head: "#95A5A6", accent: "#BDC3C7", ears: "#566573" },
-    rocket: { body: "#E74C3C", head: "#ECF0F1", accent: "#3498DB", ears: "#C0392B" },
+    rocket: { body: "#E86755", head: "#ECF0F1", accent: "#2E806B", ears: "#A83818" },
   }[skin];
 
   // Update target position when prop changes
@@ -526,7 +526,7 @@ export function VoxelWorld({
   const timerMinutes = Math.floor(vrTimerSeconds / 60);
 
   return (
-    <div className="relative size-full min-h-[220px] rounded-2xl overflow-hidden bg-gradient-to-b from-[#A4D7F4] via-[#D3EDFD] to-[#E9F6FE] transition-colors duration-1000">
+    <div className="relative size-full min-h-[220px] rounded-2xl overflow-hidden bg-gradient-to-b from-[#CFE9DB] via-[#E6F8F0] to-[#FFFDF7] transition-colors duration-1000">
       {/* Top Floating Spatial HUD Bar */}
       <div className="absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-auto">
         <div className="flex items-center gap-1 bg-forest/80 backdrop-blur-md p-1 rounded-xl text-white text-[11px] font-black shadow-md">

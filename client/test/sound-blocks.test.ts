@@ -41,8 +41,8 @@ describe("Blockly Sound Blocks & Chiptune Presets", () => {
       expect(drumBlock.type).toBe("ms_play_drum_beat");
     });
 
-    it("exports valid XML toolbox category for Music with #8B5CF6 colour", () => {
-      expect(MUSIC_TOOLBOX_CATEGORY).toContain('<category name="Music" colour="#8B5CF6">');
+    it("exports valid XML toolbox category for Music with pressed-berry colour", () => {
+      expect(MUSIC_TOOLBOX_CATEGORY).toContain('<category name="Music" colour="#B751A9">');
       expect(MUSIC_TOOLBOX_CATEGORY).toContain('<block type="ms_play_melody"></block>');
       expect(MUSIC_TOOLBOX_CATEGORY).toContain('<block type="ms_set_bpm"></block>');
       expect(MUSIC_TOOLBOX_CATEGORY).toContain('<block type="ms_play_drum_beat"></block>');
