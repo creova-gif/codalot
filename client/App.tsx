@@ -10,7 +10,11 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import About from "./pages/About";
 import Audit from "./pages/Audit";
+import ForParents from "./pages/ForParents";
 import Index from "./pages/Index";
+import Mission from "./pages/Mission";
+import OpenSource from "./pages/OpenSource";
+import Schools from "./pages/Schools";
 import Join from "./pages/Join";
 import Learn from "./pages/Learn";
 import Onboarding from "./pages/Onboarding";
@@ -60,6 +64,10 @@ const App = () => (
             <Route path="/teach" element={<Teach />} />
             <Route path="/teach/print" element={<TeachPrint />} />
             <Route path="/parents" element={<Parents />} />
+            <Route path="/for-parents" element={<ForParents />} />
+            <Route path="/schools" element={<Schools />} />
+            <Route path="/open-source" element={<OpenSource />} />
+            <Route path="/mission" element={<Mission />} />
             <Route path="/share/:token" element={<Share />} />
             <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />

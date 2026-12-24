@@ -7,19 +7,41 @@ import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { OfflineBanner } from "@/components/OfflineBanner";
 
 const navigation = [
-  { label: "Explore", to: "/learn" },
+  { label: "For kids", to: "/learn" },
+  { label: "For parents", to: "/for-parents" },
+  { label: "For schools", to: "/schools" },
+  { label: "Open source", to: "/open-source" },
+  { label: "Our mission", to: "/mission" },
+];
+
+const appNavigation = [
   { label: "Msimbo Studio", to: "/msimbo" },
   { label: "Join class", to: "/join" },
+  { label: "Parent view", to: "/parents" },
+  { label: "Teacher console", to: "/teach" },
   { label: "App checkup", to: "/audit" },
-  { label: "For parents", to: "/parents" },
-  { label: "For teachers", to: "/teach" },
-  { label: "Our story", to: "/about" },
 ];
 
 const pageMetadata: Record<string, { title: string; description: string }> = {
   "/": {
-    title: "Codalot | Creative Learning, STEM & Activities for Kids",
-    description: "A playful place for curious kids to imagine, explore, make, solve, and share their biggest ideas.",
+    title: "Codalot | Every kid can build the world they live in",
+    description: "Free, open-source coding for kids 5–19 — offline-first, in English and Kiswahili, on the phone your family already has.",
+  },
+  "/schools": {
+    title: "For Schools & Districts | Codalot",
+    description: "Coding that every kid can reach and every school can trust — zero-PII class codes, live teacher console, free forever.",
+  },
+  "/for-parents": {
+    title: "For Parents | Codalot",
+    description: "Screen time that sends home a report card — no ads, no strangers, no accounts. See what your child builds and learns.",
+  },
+  "/open-source": {
+    title: "Open Source | Codalot",
+    description: "MIT-licensed and built in public — fork it, teach it, ship fixes back upstream.",
+  },
+  "/mission": {
+    title: "Our Mission — SDG 4 | Codalot",
+    description: "Every child, a builder of their digital world. Aligned to UN SDG 4 — quality education.",
   },
   "/onboarding": {
     title: "Start Exploring | Codalot",
@@ -163,7 +185,7 @@ function SiteHeader() {
             to="/msimbo"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream shadow-[0_4px_0_#0c241e] transition-all hover:-translate-y-0.5 hover:bg-forest-light hover:shadow-[0_6px_0_#0c241e] focus-visible:ring-2 focus-visible:ring-berry"
           >
-            Open Studio <ArrowUpRight className="size-4" strokeWidth={2.8} />
+            Start coding — free <ArrowUpRight className="size-4" strokeWidth={2.8} />
           </Link>
         </div>
 
@@ -204,6 +226,21 @@ function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <div className="mt-2 border-t border-forest/10 pt-2">
+              {appNavigation.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={isCurrent(item.to) ? "page" : undefined}
+                  onClick={() => setIsOpen(false)}
+                  className={`block rounded-2xl px-4 py-2.5 text-sm font-extrabold ${
+                    isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/55"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
             {activeRoom && (
               <Link
                 to="/msimbo"
@@ -222,7 +259,7 @@ function SiteHeader() {
               onClick={() => setIsOpen(false)}
               className="mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream"
             >
-              Open Studio <ArrowUpRight className="size-4" />
+              Start coding — free <ArrowUpRight className="size-4" />
             </Link>
           </nav>
         </div>
@@ -250,11 +287,12 @@ function SiteFooter() {
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm font-bold sm:flex sm:gap-8">
-            <Link to="/learn" className="transition-colors hover:text-butter">Explore ideas</Link>
-            <Link to="/parents" className="transition-colors hover:text-butter">For parents</Link>
-            <Link to="/about" className="transition-colors hover:text-butter">Our story</Link>
-            <Link to="/audit" className="transition-colors hover:text-butter">Build with care</Link>
-            <Link to="/onboarding" className="transition-colors hover:text-butter">Start exploring</Link>
+            <Link to="/learn" className="transition-colors hover:text-butter">For kids</Link>
+            <Link to="/for-parents" className="transition-colors hover:text-butter">For parents</Link>
+            <Link to="/schools" className="transition-colors hover:text-butter">For schools</Link>
+            <Link to="/open-source" className="transition-colors hover:text-butter">Open source</Link>
+            <Link to="/mission" className="transition-colors hover:text-butter">Our mission</Link>
+            <Link to="/msimbo" className="transition-colors hover:text-butter">Start coding</Link>
           </div>
         </div>
         <div className="flex flex-col gap-3 pt-7 text-xs font-bold text-cream/45 sm:flex-row sm:items-center sm:justify-between">
