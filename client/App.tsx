@@ -14,6 +14,7 @@ import ForParents from "./pages/ForParents";
 import Index from "./pages/Index";
 import Mission from "./pages/Mission";
 import OpenSource from "./pages/OpenSource";
+import Privacy from "./pages/Privacy";
 import Schools from "./pages/Schools";
 import Join from "./pages/Join";
 import Learn from "./pages/Learn";
@@ -68,6 +69,7 @@ const App = () => (
             <Route path="/schools" element={<Schools />} />
             <Route path="/open-source" element={<OpenSource />} />
             <Route path="/mission" element={<Mission />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/share/:token" element={<Share />} />
             <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />

@@ -10,7 +10,7 @@ export function Eyebrow({ children, dark, className }: { children: ReactNode; da
   return (
     <span
       className={cn(
-        "inline-flex w-fit items-center rounded-full border px-4 py-[7px] font-mono text-[11px] tracking-[0.12em]",
+        "inline-flex w-fit items-center rounded-full border px-4 py-[7px] font-mono text-xs tracking-[0.12em]",
         dark ? "border-mint/25 bg-mint/10 text-butter" : "border-rule bg-white text-mint-dark",
         className,
       )}
@@ -63,5 +63,5 @@ export function PillLink({
 
 /** Small mono kicker label (no pill). */
 export function Kicker({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("font-mono text-[10px] tracking-[0.12em]", className)}>{children}</span>;
+  return <span className={cn("font-mono text-[11px] tracking-[0.12em]", className)}>{children}</span>;
 }

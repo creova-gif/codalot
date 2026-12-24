@@ -1,25 +1,28 @@
-import { ArrowUpRight, Lightbulb, Menu, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowUpRight, Languages, Lightbulb, Menu, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { ActiveRoomState, getActiveRoom, subscribeRoom } from "@/lib/roomSession";
 import { isSoundMuted, toggleSoundMuted } from "@/lib/soundFx";
+import { MarketingLangProvider, useLang } from "@/lib/marketingLang";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { OfflineBanner } from "@/components/OfflineBanner";
 
+const MARKETING_ROUTES = ["/", "/schools", "/for-parents", "/open-source", "/mission", "/about", "/privacy"];
+
 const navigation = [
-  { label: "For kids", to: "/learn" },
-  { label: "For parents", to: "/for-parents" },
-  { label: "For schools", to: "/schools" },
-  { label: "Open source", to: "/open-source" },
-  { label: "Our mission", to: "/mission" },
+  { label: "For kids", sw: "Kwa watoto", to: "/learn" },
+  { label: "For parents", sw: "Kwa wazazi", to: "/for-parents" },
+  { label: "For schools", sw: "Kwa shule", to: "/schools" },
+  { label: "Open source", sw: "Chanzo wazi", to: "/open-source" },
+  { label: "Our mission", sw: "Dhamira yetu", to: "/mission" },
 ];
 
 const appNavigation = [
-  { label: "Msimbo Studio", to: "/msimbo" },
-  { label: "Join class", to: "/join" },
-  { label: "Parent view", to: "/parents" },
-  { label: "Teacher console", to: "/teach" },
-  { label: "App checkup", to: "/audit" },
+  { label: "Msimbo Studio", sw: "Msimbo Studio", to: "/msimbo" },
+  { label: "Join class", sw: "Jiunge na darasa", to: "/join" },
+  { label: "Parent dashboard", sw: "Dashibodi ya mzazi", to: "/parents" },
+  { label: "Teacher console", sw: "Konsoli ya mwalimu", to: "/teach" },
+  { label: "App checkup", sw: "Ukaguzi wa app", to: "/audit" },
 ];
 
 const pageMetadata: Record<string, { title: string; description: string }> = {
@@ -43,6 +46,10 @@ const pageMetadata: Record<string, { title: string; description: string }> = {
     title: "Our Mission — SDG 4 | Codalot",
     description: "Every child, a builder of their digital world. Aligned to UN SDG 4 — quality education.",
   },
+  "/privacy": {
+    title: "Privacy & Safety | Codalot",
+    description: "Zero-PII by design — no names, no emails, no ads, no tracking. How Codalot keeps kids safe.",
+  },
   "/onboarding": {
     title: "Start Exploring | Codalot",
     description: "Choose a language, follow a spark, and start making something that feels like you.",
@@ -60,7 +67,7 @@ const pageMetadata: Record<string, { title: string; description: string }> = {
     description: "A bilingual Blockly adventure where young builders learn coding through Arusha stories and missions.",
   },
   "/parents": {
-    title: "For Parents | Codalot",
+    title: "Parent Dashboard | Codalot",
     description: "A privacy-first parent view for supporting a child's creative learning journey.",
   },
   "/about": {
@@ -105,17 +112,59 @@ function usePageMetadata() {
   }, [pathname]);
 }
 
+function LangToggle() {
+  const { lang, setLang } = useLang();
+  return (
+    <div
+      className="flex items-center rounded-full border border-forest/10 bg-cream/90 p-1"
+      role="group"
+      aria-label="Language / Lugha"
+    >
+      <Languages className="ml-1 size-3.5 text-forest/60" aria-hidden="true" />
+      {(["en", "sw"] as const).map((l) => (
+        <button
+          key={l}
+          type="button"
+          onClick={() => setLang(l)}
+          aria-pressed={lang === l}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide transition-colors focus-visible:ring-2 focus-visible:ring-berry ${
+            lang === l ? "bg-forest text-cream" : "text-forest/70 hover:text-forest"
+          }`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeRoom, setActiveRoom] = useState<ActiveRoomState | null>(() => getActiveRoom());
   const [soundMuted, setSoundMutedState] = useState(() => isSoundMuted());
   const location = useLocation();
+  const { t } = useLang();
 
   useEffect(() => {
     return subscribeRoom((room) => setActiveRoom(room));
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
+
   const isCurrent = (to: string) => location.pathname === to;
+  const isMarketing = MARKETING_ROUTES.includes(location.pathname);
+  const isAppRoute = !isMarketing;
 
   const handleToggleSound = () => {
     const next = toggleSoundMuted();
@@ -137,36 +186,38 @@ function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
           {navigation.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               aria-current={isCurrent(item.to) ? "page" : undefined}
               className={`rounded-full px-4 py-2 text-sm font-extrabold transition-colors focus-visible:ring-2 focus-visible:ring-berry ${
-                isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/65 hover:bg-forest/5 hover:text-forest"
+                isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/80 hover:bg-forest/5 hover:text-forest"
               }`}
             >
-              {item.label}
+              {t(item.label, item.sw)}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
-          {/* Accessible Sound FX Toggle */}
-          <button
-            type="button"
-            onClick={handleToggleSound}
-            aria-label={soundMuted ? "Sound effects currently muted. Click to turn on." : "Sound effects active. Click to mute."}
-            title={soundMuted ? "Sound muted (click to unmute)" : "Sound on (click to mute)"}
-            className="grid size-10 place-items-center rounded-full border border-forest/10 bg-cream/90 text-forest/75 transition-all hover:bg-forest/5 hover:text-forest focus-visible:ring-2 focus-visible:ring-berry active:scale-95"
-          >
-            {soundMuted ? (
-              <VolumeX className="size-4 text-coral" aria-hidden="true" />
-            ) : (
-              <Volume2 className="size-4 text-forest" aria-hidden="true" />
-            )}
-          </button>
+        <div className="hidden items-center gap-3 lg:flex">
+          {isMarketing && <LangToggle />}
+          {isAppRoute && (
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-label={soundMuted ? "Sound effects currently muted. Click to turn on." : "Sound effects active. Click to mute."}
+              title={soundMuted ? "Sound muted (click to unmute)" : "Sound on (click to mute)"}
+              className="grid size-10 place-items-center rounded-full border border-forest/10 bg-cream/90 text-forest/80 transition-all hover:bg-forest/5 hover:text-forest focus-visible:ring-2 focus-visible:ring-berry active:scale-95"
+            >
+              {soundMuted ? (
+                <VolumeX className="size-4 text-berry-deep" aria-hidden="true" />
+              ) : (
+                <Volume2 className="size-4 text-forest" aria-hidden="true" />
+              )}
+            </button>
+          )}
 
           {activeRoom && (
             <Link
@@ -178,30 +229,33 @@ function SiteHeader() {
               <span className="max-w-[110px] truncate font-mono">{activeRoom.roomSlug}</span>
             </Link>
           )}
-          <Link to="/parents" className="text-sm font-extrabold text-forest/75 transition-colors hover:text-forest focus-visible:ring-2 focus-visible:ring-berry rounded-lg px-2 py-1">
-            Parent corner
+          <Link to="/parents" className="text-sm font-extrabold text-forest/80 transition-colors hover:text-forest focus-visible:ring-2 focus-visible:ring-berry rounded-lg px-2 py-1">
+            {t("Parent dashboard", "Dashibodi ya mzazi")}
           </Link>
           <Link
             to="/msimbo"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream shadow-[0_4px_0_#0c241e] transition-all hover:-translate-y-0.5 hover:bg-forest-light hover:shadow-[0_6px_0_#0c241e] focus-visible:ring-2 focus-visible:ring-berry"
           >
-            Start coding — free <ArrowUpRight className="size-4" strokeWidth={2.8} />
+            {t("Start coding — free", "Anza kuandika — bure")} <ArrowUpRight className="size-4" strokeWidth={2.8} />
           </Link>
         </div>
 
-        <div className="flex items-center gap-2 md:hidden">
-          <button
-            type="button"
-            onClick={handleToggleSound}
-            aria-label={soundMuted ? "Sound muted. Tap to turn on." : "Sound on. Tap to mute."}
-            className="grid size-10 place-items-center rounded-full border border-forest/10 bg-cream/90 text-forest/75"
-          >
-            {soundMuted ? <VolumeX className="size-4 text-coral" /> : <Volume2 className="size-4 text-forest" />}
-          </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          {isMarketing && <LangToggle />}
+          {isAppRoute && (
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-label={soundMuted ? "Sound muted. Tap to turn on." : "Sound on. Tap to mute."}
+              className="grid size-10 place-items-center rounded-full border border-forest/10 bg-cream/90 text-forest/80"
+            >
+              {soundMuted ? <VolumeX className="size-4 text-berry-deep" /> : <Volume2 className="size-4 text-forest" />}
+            </button>
+          )}
           <button
             type="button"
             className="grid size-11 place-items-center rounded-full text-forest transition-colors hover:bg-forest/7 focus-visible:ring-2 focus-visible:ring-berry"
-            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-label={isOpen ? t("Close menu", "Funga menyu") : t("Open menu", "Fungua menyu")}
             aria-expanded={isOpen}
             onClick={() => setIsOpen((open) => !open)}
           >
@@ -211,64 +265,79 @@ function SiteHeader() {
       </div>
 
       {isOpen && (
-        <div className="border-t border-forest/7 bg-cream px-5 py-4 shadow-lg md:hidden">
-          <nav className="mx-auto flex max-w-[1240px] flex-col gap-1" aria-label="Mobile navigation">
-            {navigation.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                aria-current={isCurrent(item.to) ? "page" : undefined}
-                onClick={() => setIsOpen(false)}
-                className={`rounded-2xl px-4 py-3 text-base font-extrabold ${
-                  isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/70"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="mt-2 border-t border-forest/10 pt-2">
-              {appNavigation.map((item) => (
+        <>
+          <button
+            type="button"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={() => setIsOpen(false)}
+            className="fixed inset-0 top-[76px] z-40 cursor-default bg-forest/20 lg:hidden"
+          />
+          <div className="relative z-50 border-t border-forest/7 bg-cream px-5 py-4 shadow-lg lg:hidden">
+            <nav className="mx-auto flex max-w-[1240px] flex-col gap-1" aria-label="Mobile navigation">
+              {navigation.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
                   aria-current={isCurrent(item.to) ? "page" : undefined}
                   onClick={() => setIsOpen(false)}
-                  className={`block rounded-2xl px-4 py-2.5 text-sm font-extrabold ${
-                    isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/55"
+                  className={`rounded-2xl px-4 py-3 text-base font-extrabold ${
+                    isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/80"
                   }`}
                 >
-                  {item.label}
+                  {t(item.label, item.sw)}
                 </Link>
               ))}
-            </div>
-            {activeRoom && (
+              <div className="mt-2 border-t border-forest/10 pt-2">
+                <p className="px-4 pb-1 pt-1 text-[11px] font-black uppercase tracking-[0.15em] text-forest/60">
+                  {t("Open the app", "Fungua app")}
+                </p>
+                {appNavigation.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={isCurrent(item.to) ? "page" : undefined}
+                    onClick={() => setIsOpen(false)}
+                    className={`block rounded-2xl px-4 py-2.5 text-sm font-extrabold ${
+                      isCurrent(item.to) ? "bg-forest/8 text-forest" : "text-forest/75"
+                    }`}
+                  >
+                    {t(item.label, item.sw)}
+                  </Link>
+                ))}
+              </div>
+              {activeRoom && (
+                <Link
+                  to="/msimbo"
+                  onClick={() => setIsOpen(false)}
+                  className="mt-2 flex items-center gap-2 rounded-2xl border border-forest/15 bg-white p-3 text-sm font-black text-forest"
+                >
+                  <span className="text-xl">{avatarEmoji}</span>
+                  <div className="text-left">
+                    <span className="block text-[11px] font-normal text-forest/70">
+                      {t("Active kid room", "Chumba cha mtoto")}
+                    </span>
+                    <span className="font-mono">{activeRoom.roomSlug}</span>
+                  </div>
+                </Link>
+              )}
               <Link
                 to="/msimbo"
                 onClick={() => setIsOpen(false)}
-                className="mt-2 flex items-center gap-2 rounded-2xl border border-forest/15 bg-white p-3 text-sm font-black text-forest"
+                className="mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream"
               >
-                <span className="text-xl">{avatarEmoji}</span>
-                <div className="text-left">
-                  <span className="block text-[10px] text-forest/50 font-normal">Active Kid Room</span>
-                  <span className="font-mono">{activeRoom.roomSlug}</span>
-                </div>
+                {t("Start coding — free", "Anza kuandika — bure")} <ArrowUpRight className="size-4" />
               </Link>
-            )}
-            <Link
-              to="/msimbo"
-              onClick={() => setIsOpen(false)}
-              className="mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-forest px-5 text-sm font-extrabold text-cream"
-            >
-              Start coding — free <ArrowUpRight className="size-4" />
-            </Link>
-          </nav>
-        </div>
+            </nav>
+          </div>
+        </>
       )}
     </header>
   );
 }
 
 function SiteFooter() {
+  const { t } = useLang();
   return (
     <footer className="bg-forest px-5 pb-8 pt-14 text-cream sm:px-8">
       <div className="mx-auto max-w-[1240px]">
@@ -282,22 +351,26 @@ function SiteFooter() {
                 Coda<span className="text-butter">lot</span>
               </span>
             </Link>
-            <p className="mt-5 text-sm font-semibold leading-6 text-cream/65">
-              A creative learning playground for curious kids to imagine, make, solve, and share big ideas.
+            <p className="mt-5 text-sm font-semibold leading-6 text-cream/75">
+              {t(
+                "A creative learning playground for curious kids to imagine, make, solve, and share big ideas.",
+                "Uwanja wa kujifunza kwa ubunifu ambako watoto wanachangamka, kutengeneza, kutatua, na kushiriki mawazo makubwa."
+              )}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-12 gap-y-3 text-sm font-bold sm:flex sm:gap-8">
-            <Link to="/learn" className="transition-colors hover:text-butter">For kids</Link>
-            <Link to="/for-parents" className="transition-colors hover:text-butter">For parents</Link>
-            <Link to="/schools" className="transition-colors hover:text-butter">For schools</Link>
-            <Link to="/open-source" className="transition-colors hover:text-butter">Open source</Link>
-            <Link to="/mission" className="transition-colors hover:text-butter">Our mission</Link>
-            <Link to="/msimbo" className="transition-colors hover:text-butter">Start coding</Link>
+            <Link to="/learn" className="transition-colors hover:text-butter">{t("For kids", "Kwa watoto")}</Link>
+            <Link to="/for-parents" className="transition-colors hover:text-butter">{t("For parents", "Kwa wazazi")}</Link>
+            <Link to="/schools" className="transition-colors hover:text-butter">{t("For schools", "Kwa shule")}</Link>
+            <Link to="/open-source" className="transition-colors hover:text-butter">{t("Open source", "Chanzo wazi")}</Link>
+            <Link to="/mission" className="transition-colors hover:text-butter">{t("Our mission", "Dhamira yetu")}</Link>
+            <Link to="/privacy" className="transition-colors hover:text-butter">{t("Privacy & safety", "Faragha na usalama")}</Link>
+            <Link to="/msimbo" className="transition-colors hover:text-butter">{t("Start coding", "Anza kuandika")}</Link>
           </div>
         </div>
-        <div className="flex flex-col gap-3 pt-7 text-xs font-bold text-cream/45 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Codalot · by RIFT Labs</p>
-          <p className="flex items-center gap-1.5"><Sparkles className="size-3" /> Imagine it. Make it. Solve it. Share it.</p>
+        <div className="flex flex-col gap-3 pt-7 text-xs font-bold text-cream/70 sm:flex-row sm:items-center sm:justify-between">
+          <p>© 2026 Codalot · by RIFT Labs · MIT</p>
+          <p className="flex items-center gap-1.5"><Sparkles className="size-3" /> {t("Imagine it. Make it. Solve it. Share it.", "Waza. Tengeneza. Tatua. Shiriki.")}</p>
         </div>
       </div>
     </footer>
@@ -308,21 +381,23 @@ export default function SiteFrame() {
   usePageMetadata();
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-cream text-forest">
-      {/* WCAG 2.4.1 Skip Link */}
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-2xl focus:bg-forest focus:px-6 focus:py-3 focus:text-cream focus:font-black focus:shadow-float focus:outline-none focus:ring-4 focus:ring-berry"
-      >
-        Skip to main content
-      </a>
+    <MarketingLangProvider>
+      <div className="min-h-screen overflow-x-clip bg-cream text-forest">
+        {/* WCAG 2.4.1 Skip Link */}
+        <a
+          href="#main-content"
+          className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-2xl bg-forest px-6 py-3 font-black text-cream shadow-float outline-none transition-transform duration-200 focus:translate-y-0 focus:ring-4 focus:ring-berry"
+        >
+          Skip to main content
+        </a>
 
-      <SiteHeader />
-      <main id="main-content" tabIndex={-1} className="outline-none focus:outline-none">
-        <Outlet />
-      </main>
-      <SiteFooter />
-      <OfflineBanner />
-    </div>
+        <SiteHeader />
+        <main id="main-content" tabIndex={-1} className="outline-none focus:outline-none">
+          <Outlet />
+        </main>
+        <SiteFooter />
+        <OfflineBanner />
+      </div>
+    </MarketingLangProvider>
   );
 }
