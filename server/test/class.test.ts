@@ -309,6 +309,24 @@ describe("Classroom Mode API (/api/class)", () => {
     expect(result.body.members[0].displayName).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+ \d+$/);
     expect(result.body.members[0].stars).toBe(0);
 
+    // Kid saves a project → it appears in the kid-facing gallery
+    await getStorage().saveProject({
+      id: "msimbo-1",
+      roomId: kid.body.token,
+      title: "Mission 1: Karibu Arusha",
+      workspaceXml: "<xml/>",
+      revision: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    const { res: res2, promise: promise2 } = createMockRes();
+    await handleGetClassRoster(req, res2, () => {});
+    const withGallery = await promise2;
+    expect(withGallery.body.gallery).toHaveLength(1);
+    expect(withGallery.body.gallery[0].title).toBe("Mission 1: Karibu Arusha");
+    expect(withGallery.body.gallery[0].shareUrl).toMatch(/^\/share\//);
+    expect(withGallery.body.gallery[0].displayName).toBe(withGallery.body.members[0].displayName);
+
     // Non-member room is rejected
     const badReq = createMockReq({
       params: { code: created.body.code },

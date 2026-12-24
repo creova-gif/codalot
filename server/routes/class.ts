@@ -31,6 +31,36 @@ export function classPlazaSlug(code: string): string {
   return `class-${code.toLowerCase()}`;
 }
 
+/** Build gallery items for the class' rooms, newest first. */
+async function buildClassGallery(
+  rooms: { id: string; slug: string; avatar: string }[],
+  limit: number
+): Promise<ClassGalleryItem[]> {
+  const storage = getStorage();
+  const gallery: ClassGalleryItem[] = [];
+  for (const room of rooms) {
+    const projects = await storage.listProjects(room.id);
+    const shares = await storage.getSharesForRoom(room.id);
+    for (const project of projects) {
+      let shareToken = shares[project.id];
+      if (!shareToken) {
+        shareToken = await storage.createShareToken(room.id, project.id);
+      }
+      gallery.push({
+        projectId: project.id,
+        roomSlug: room.slug,
+        avatar: room.avatar,
+        displayName: displayNameFromSlug(room.slug),
+        title: project.title,
+        updatedAt: project.updatedAt,
+        shareUrl: `/share/${shareToken}`,
+      });
+    }
+  }
+  gallery.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return gallery.slice(0, limit);
+}
+
 /** Live progress on the class goal, computed from members' real mission ids. */
 function goalView(cls: { goal?: { missionId: string; at: string } | null }, rooms: { completedMissions: string[] }[]): ClassGoalView | undefined {
   if (!cls.goal?.missionId) return undefined;
@@ -231,6 +261,7 @@ export const handleGetClassDashboard: RequestHandler = async (req, res) => {
         projectId: project.id,
         roomSlug: room.slug,
         avatar: room.avatar,
+        displayName: displayNameFromSlug(room.slug),
         title: project.title,
         updatedAt: project.updatedAt,
         shareUrl: `/share/${shareToken}`,
@@ -327,6 +358,7 @@ export const handleGetClassRoster: RequestHandler = async (req, res) => {
   }
   const goal = goalView(cls, rooms);
   if (goal) response.goal = goal;
+  response.gallery = await buildClassGallery(rooms, 24);
   res.json(response);
 };
 

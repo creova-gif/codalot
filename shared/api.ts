@@ -191,6 +191,7 @@ export interface ClassGalleryItem {
   projectId: string;
   roomSlug: string;
   avatar: string;
+  displayName?: string;  // Procedural, zero-PII — set when served to kids
   title: string;
   updatedAt: string;
   shareUrl?: string;
@@ -240,6 +241,7 @@ export interface ClassRosterResponse {
   members: ClassRosterMember[];
   announce?: ClassAnnounce;
   goal?: ClassGoalView;
+  gallery?: ClassGalleryItem[]; // Classmates' shared projects (kid-facing)
 }
 
 export interface ClassAnnounceRequest {

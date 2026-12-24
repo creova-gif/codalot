@@ -12,6 +12,7 @@ import {
   Eye,
   FileText,
   Flame,
+  FolderOpen,
   Gamepad2,
   GraduationCap,
   HeartHandshake,
@@ -1113,6 +1114,41 @@ export default function Learn() {
                     <span className="text-[10px] text-mint-dark font-black">+{f.improvement}% growth</span>
                   </div>
                 </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Class gallery — classmates' shared projects, from the roster poll */}
+        {hubTab === "leaderboard" && classRoster?.gallery && classRoster.gallery.length > 0 && (
+          <div className="mx-auto mt-6 max-w-2xl rounded-[28px] border border-forest/10 bg-white p-6 shadow-card" data-testid="class-gallery">
+            <div className="flex items-center justify-between pb-4 border-b border-forest/8 mb-4">
+              <div>
+                <p className="text-xs font-black uppercase text-berry">Class Gallery</p>
+                <h3 className="text-xl font-black text-forest">What your class built</h3>
+              </div>
+              <span className="grid size-10 place-items-center rounded-2xl bg-mint/50 text-forest">
+                <FolderOpen size={18} />
+              </span>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {classRoster.gallery.map((g) => (
+                <Link
+                  key={`${g.roomSlug}-${g.projectId}`}
+                  to={g.shareUrl ?? "#"}
+                  className="flex items-center gap-3 rounded-2xl border border-forest/8 bg-forest/5 p-3.5 transition-all hover:-translate-y-0.5 hover:border-berry/40"
+                  data-testid={`gallery-item-${g.projectId}`}
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-xl shadow-sm">
+                    {PASSCODE_ICONS.find((i) => i.id === g.avatar)?.emoji ?? g.avatar}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-black text-forest">{g.title}</p>
+                    <p className="truncate text-[11px] font-bold text-forest/50">
+                      by {g.displayName ?? g.roomSlug} · {new Date(g.updatedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                </Link>
               ))}
             </div>
           </div>
