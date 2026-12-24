@@ -247,6 +247,7 @@ export const handleGetClassDashboard: RequestHandler = async (req, res) => {
       displayName: displayNameFromSlug(room.slug),
       stars: room.stars,
       missionsCompleted: room.completedMissions.length,
+      msimboDone: room.completedMissions.filter((id) => id.startsWith("msimbo-")).length,
       projectCount: projects.length,
       lastActive: lastProject?.updatedAt || room.updatedAt,
       online: onlineIds.has(room.id) || onlineIds.has(room.slug),

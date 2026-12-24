@@ -59,3 +59,16 @@ export function completedMissionIds(completedMissions: string[]): number[] {
     .filter((n) => Number.isFinite(n) && MISSION_INDEX[n] !== undefined)
     .sort((a, b) => a - b);
 }
+
+/** Difficulty bands for the 20-mission trail — used in teacher pickers + dashboards. */
+export const MISSION_TIERS = [
+  { min: 1, max: 4, label: "First steps" },
+  { min: 5, max: 11, label: "Core skills" },
+  { min: 12, max: 17, label: "Problem solving" },
+  { min: 18, max: 20, label: "Challenge" },
+] as const;
+
+export function missionTier(missionId: string | number): string {
+  const n = typeof missionId === "number" ? missionId : Number(missionId.replace("msimbo-", ""));
+  return MISSION_TIERS.find((t) => n >= t.min && n <= t.max)?.label ?? "Challenge";
+}

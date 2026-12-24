@@ -8,7 +8,7 @@ import {
   createClass, getClassDashboard, getTeacherKey, listTeacherClasses,
   postClassAnnouncement, resetMemberPasscode, saveTeacherKey, setClassGoal, updateClassSettings,
 } from "@/lib/classSession";
-import { MISSION_INDEX } from "@shared/missionIndex";
+import { MISSION_INDEX, missionTier } from "@shared/missionIndex";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { lessonPlans } from "@/lib/lessonPlans";
 import { playPop, playSnap, playVictory } from "@/lib/soundFx";
@@ -333,7 +333,7 @@ export default function Teach() {
               >
                 {Object.entries(MISSION_INDEX).map(([n, m]) => (
                   <option key={n} value={`msimbo-${n}`}>
-                    Mission {n} — {m.title}
+                    Mission {n} — {m.title} · {missionTier(Number(n))}
                   </option>
                 ))}
               </select>
@@ -424,10 +424,31 @@ export default function Teach() {
             <Users className="size-5" /> Explorers <span className="text-sm font-bold text-forest/50">(auto-refreshes every 5s)</span>
           </h2>
           {dashboard.members.length === 0 ? (
-            <div className="mt-4 rounded-[28px] bg-white p-10 text-center shadow-sm">
-              <p className="text-4xl">🌱</p>
-              <p className="mt-3 text-sm font-bold text-forest/70">No explorers yet — share the class code and watch them roll in.</p>
-            </div>
+            <>
+              {/* Pilot quick-start — the first five minutes */}
+              <div className="mt-4 rounded-[28px] border-2 border-mint-dark/25 bg-mint/15 p-6 shadow-sm" data-testid="pilot-quickstart">
+                <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Sparkles className="size-4" /> FIRST-SESSION CHECKLIST</p>
+                <ol className="mt-3 space-y-2.5">
+                  {[
+                    "Share the join link or write the class code on the board — kids open it, pick 3 icons, done.",
+                    "Open Lesson 1 below and walk the room — the on-screen step guides do the Blockly demo.",
+                    "Set a class goal (mission 1 or 2) so kids see a shared target on their screens.",
+                    "Stuck kid? They tap Run and watch the step guide — passcode resets are under each explorer's card.",
+                  ].map((step, i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm font-bold text-forest/85">
+                      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-forest text-[11px] font-black text-cream">
+                        {i + 1}
+                      </span>
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="mt-4 rounded-[28px] bg-white p-10 text-center shadow-sm">
+                <p className="text-4xl">🌱</p>
+                <p className="mt-3 text-sm font-bold text-forest/70">No explorers yet — share the class code and watch them roll in.</p>
+              </div>
+            </>
           ) : (
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="roster-grid">
               {dashboard.members.map((m) => (
@@ -446,6 +467,9 @@ export default function Teach() {
                     <span className="flex items-center gap-1"><Trophy className="size-3.5 text-berry" /> {m.missionsCompleted} missions</span>
                     <span className="flex items-center gap-1"><FolderOpen className="size-3.5 text-forest/50" /> {m.projectCount}</span>
                   </div>
+                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-wider text-forest/45">
+                    {m.msimboDone === 0 ? "Not started" : `${missionTier(`msimbo-${m.msimboDone}`)} zone`}
+                  </p>
                   {newPasses[m.roomSlug] ? (
                     <div className="mt-3 rounded-2xl bg-butter/30 px-3 py-2.5" data-testid={`new-pass-${m.roomSlug}`}>
                       <p className="text-[10px] font-black uppercase text-forest/60">New pass — tell {m.displayName}</p>

@@ -182,6 +182,7 @@ export interface ClassMemberView {
   displayName: string;   // Procedural, zero-PII
   stars: number;
   missionsCompleted: number;
+  msimboDone: number;      // Count of completed msimbo-N missions specifically
   projectCount: number;
   lastActive: string;    // ISO timestamp
   online: boolean;
