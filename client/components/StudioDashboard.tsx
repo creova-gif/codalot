@@ -124,7 +124,7 @@ export function StudioDashboard({
         <div className="flex items-center justify-end gap-3">
           <div className="text-right">
             <p className="text-xs font-black text-forest">Hello, {studentName}</p>
-            <p className="flex items-center justify-end gap-1 text-[11px] font-bold text-leaf-deep">
+            <p className="flex items-center justify-end gap-1 text-[11px] font-bold text-mint-dark">
               <Sparkles className="size-3 text-butter" /> Progress: {progressPct}%
             </p>
           </div>
@@ -177,7 +177,7 @@ export function StudioDashboard({
           {/* Quick stats pair — real counters */}
           <div className="grid grid-cols-2 gap-3.5">
             <div className="flex items-center gap-3 rounded-[24px] border border-forest/8 bg-white p-4 shadow-sm">
-              <span className="grid size-11 place-items-center rounded-2xl bg-mint text-leaf-deep">
+              <span className="grid size-11 place-items-center rounded-2xl bg-mint text-mint-dark">
                 <BookOpen className="size-5" />
               </span>
               <div>
@@ -341,7 +341,7 @@ export function StudioDashboard({
           <div className="space-y-3 rounded-[28px] border border-forest/8 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-black text-forest">Msimbo trail</h4>
-              <span className="text-xs font-bold text-leaf-deep">{missionsDone} done</span>
+              <span className="text-xs font-bold text-mint-dark">{missionsDone} done</span>
             </div>
 
             {missionGroups.map((group) => {
@@ -372,7 +372,7 @@ export function StudioDashboard({
                     </div>
                   </div>
                   {allDone ? (
-                    <CheckCircle2 className="size-4 text-leaf-deep" />
+                    <CheckCircle2 className="size-4 text-mint-dark" />
                   ) : (
                     <span className="text-xs font-bold text-forest/60">
                       {groupDone}/{total}
@@ -389,7 +389,7 @@ export function StudioDashboard({
           {/* This week — real dates, today highlighted */}
           <div className="rounded-[28px] border border-forest/8 bg-white p-5 shadow-sm">
             <h4 className="text-sm font-black text-forest">Today’s mission is ready 📚</h4>
-            <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-leaf-deep">
+            <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-mint-dark">
               <Sparkles className="size-3" /> Charge your mind
             </p>
 
@@ -405,7 +405,7 @@ export function StudioDashboard({
                     {d.date}
                   </span>
                   {d.isToday ? (
-                    <span className="mt-0.5 text-[9px] font-black text-leaf-deep">today</span>
+                    <span className="mt-0.5 text-[9px] font-black text-mint-dark">today</span>
                   ) : (
                     <span className="mt-0.5 text-[9px] text-transparent">·</span>
                   )}
@@ -431,7 +431,7 @@ export function StudioDashboard({
                 <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-forest/5">
                   {missionsDone > 0 && (
                     <div
-                      className="bg-leaf-deep"
+                      className="bg-mint-dark"
                       style={{ width: `${(missionsDone / totalDone) * 100}%` }}
                       title={`${missionsDone} missions`}
                     />
@@ -486,13 +486,13 @@ export function StudioDashboard({
 
             <Link
               to="/msimbo"
-              className="flex items-center justify-between rounded-2xl border border-mint bg-mint/40 p-3.5 transition-colors hover:border-leaf-deep/40"
+              className="flex items-center justify-between rounded-2xl border border-mint bg-mint/40 p-3.5 transition-colors hover:border-mint-dark/40"
             >
               <div>
                 <p className="text-xs font-black text-forest">
                   {nextMissionId ? `Mission ${nextMissionId}` : "Trail complete!"}
                 </p>
-                <p className="text-[10px] font-bold text-leaf-deep">
+                <p className="text-[10px] font-bold text-mint-dark">
                   {nextMissionId ? "Continue the Msimbo trail" : "Replay a favorite mission"}
                 </p>
               </div>

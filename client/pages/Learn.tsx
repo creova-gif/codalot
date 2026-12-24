@@ -75,8 +75,8 @@ const pathways: {
     lessons: "8 missions",
     badge: "Beginner",
     emoji: "🚀",
-    gradient: "from-leaf-deep to-forest",
-    color: "bg-mint/60 border-mint text-leaf-deep",
+    gradient: "from-mint-dark to-forest",
+    color: "bg-mint/60 border-mint text-mint-dark",
   },
   {
     id: "games",
@@ -490,7 +490,7 @@ export default function Learn() {
               }}
               className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-forest/5 hover:-translate-y-0.5 transition-all"
             >
-              <Code2 className="size-3.5 text-leaf-deep" /> Open Code Missions & IDE ➔
+              <Code2 className="size-3.5 text-mint-dark" /> Open Code Missions & IDE ➔
             </button>
           </div>
 
@@ -543,7 +543,7 @@ export default function Learn() {
           <div className="flex flex-wrap items-center gap-2.5">
             {activeRoom ? (
               <div className="inline-flex items-center gap-2 rounded-full border border-forest/15 bg-cream px-3 py-1.5 text-xs font-black text-forest">
-                <span className="size-2 rounded-full bg-leaf-deep animate-pulse" />
+                <span className="size-2 rounded-full bg-mint-dark animate-pulse" />
                 <span className="font-mono text-[11px]">{activeRoom.roomSlug}</span>
               </div>
             ) : (

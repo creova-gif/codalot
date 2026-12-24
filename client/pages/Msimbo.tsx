@@ -96,7 +96,7 @@ function registerBlocks() {
     init() {
       this.appendDummyInput().appendField("when run / anza");
       this.setNextStatement(true);
-      this.setColour("#C45C26");
+      this.setColour("#E86755");
     },
   };
   javascriptGenerator.forBlock.ms_when_run = () => "";
@@ -106,7 +106,7 @@ function registerBlocks() {
       this.appendValueInput("TEXT").setCheck("String").appendField("say / sema");
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#C4A35A");
+      this.setColour("#E3A72F");
     },
   };
   javascriptGenerator.forBlock.ms_say = (block) => `say(${javascriptGenerator.valueToCode(block, "TEXT", 0) || "''"});\n`;
@@ -119,7 +119,7 @@ function registerBlocks() {
       this.appendValueInput("N").setCheck("Number");
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#4E8FA8");
+      this.setColour("#2E806B");
     },
   };
   javascriptGenerator.forBlock.ms_move = (block) => `move(${JSON.stringify(block.getFieldValue("DIR"))}, ${javascriptGenerator.valueToCode(block, "N", 0) || "1"});\n`;
@@ -140,7 +140,7 @@ function registerBlocks() {
         );
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#E06D53");
+      this.setColour("#E86755");
     },
   };
   javascriptGenerator.forBlock.ms_play_sound = (block) =>
@@ -165,7 +165,7 @@ function registerBlocks() {
         );
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#9368B7");
+      this.setColour("#B751A9");
     },
   };
   javascriptGenerator.forBlock.ms_play_tone = (block) =>
@@ -662,12 +662,12 @@ export default function Msimbo() {
 
     const toolbox = Blockly.utils.xml.textToDom(`
       <xml>
-        <category name="Start" colour="#C45C26"><block type="ms_when_run"></block></category>
-        <category name="Say" colour="#C4A35A"><block type="ms_say"><value name="TEXT"><shadow type="text"><field name="TEXT">Habari Arusha!</field></shadow></value></block></category>
-        <category name="Move" colour="#4E8FA8"><block type="ms_move"><field name="DIR">right</field><value name="N"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block></category>
-        <category name="Loops" colour="#3D4A38"><block type="controls_repeat_ext"><value name="TIMES"><shadow type="math_number"><field name="NUM">3</field></shadow></value></block></category>
-        <category name="Sound" colour="#E06D53"><block type="ms_play_sound"></block><block type="ms_play_tone"></block></category>
-        <category name="Logic" colour="#1A2744"><block type="controls_if"></block><block type="logic_boolean"></block></category>
+        <category name="Start" colour="#E86755"><block type="ms_when_run"></block></category>
+        <category name="Say" colour="#E3A72F"><block type="ms_say"><value name="TEXT"><shadow type="text"><field name="TEXT">Habari Arusha!</field></shadow></value></block></category>
+        <category name="Move" colour="#2E806B"><block type="ms_move"><field name="DIR">right</field><value name="N"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block></category>
+        <category name="Loops" colour="#173E35"><block type="controls_repeat_ext"><value name="TIMES"><shadow type="math_number"><field name="NUM">3</field></shadow></value></block></category>
+        <category name="Sound" colour="#E86755"><block type="ms_play_sound"></block><block type="ms_play_tone"></block></category>
+        <category name="Logic" colour="#0C241E"><block type="controls_if"></block><block type="logic_boolean"></block></category>
       </xml>
     `);
 
@@ -1179,7 +1179,7 @@ export default function Msimbo() {
 
       {/* Real-Time Parent Encouragement Cheer Stamp Toast */}
       {activeCheer && (
-        <div className="bg-gradient-to-r from-amber-400 via-rose-400 to-amber-300 text-forest border-b-2 border-forest/20 px-4 py-2.5 shadow-lg animate-in slide-in-from-top duration-300 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-butter via-coral to-butter text-forest border-b-2 border-forest/20 px-4 py-2.5 shadow-lg animate-in slide-in-from-top duration-300 flex items-center justify-between">
           <div className="flex items-center gap-3 mx-auto">
             <span className="text-2xl animate-bounce">{activeCheer.emoji}</span>
             <div className="text-left">
@@ -1412,7 +1412,7 @@ export default function Msimbo() {
                 }}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-black transition-colors ${
                   isGamepadConnected
-                    ? "bg-emerald-500 text-forest shadow-sm ring-1 ring-emerald-300"
+                    ? "bg-butter text-forest shadow-sm ring-1 ring-mint"
                     : "bg-white/10 text-cream/90 hover:bg-white/20"
                 }`}
                 title="Connect Phone Gamepad Remote"
@@ -1488,7 +1488,7 @@ export default function Msimbo() {
 
               {/* Campfire Screen-Time Wind-Down Diorama Overlay */}
               {isCampfireActive && (
-                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-indigo-950/70 to-slate-900/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
+                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-forest-deep/70 to-forest/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
                   <div className="flex items-center justify-between text-xs font-black">
                     <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
                       <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
@@ -1561,7 +1561,7 @@ export default function Msimbo() {
 
               {/* Campfire Screen-Time Wind-Down Diorama Overlay */}
               {isCampfireActive && (
-                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-indigo-950/70 to-slate-900/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
+                <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-forest-deep/70 to-forest/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
                   <div className="flex items-center justify-between text-xs font-black">
                     <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
                       <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
@@ -1665,7 +1665,7 @@ export default function Msimbo() {
             {/* Tab 1: Live Dual-Code Inspector */}
             {activeDevTab === "code" && (
               <div className="flex-1 flex flex-col p-2.5 font-mono text-[11px] overflow-hidden">
-                <pre className="flex-1 overflow-auto text-emerald-300 selection:bg-berry selection:text-white leading-5">
+                <pre className="flex-1 overflow-auto text-mint selection:bg-berry selection:text-white leading-5">
                   {dualCodeLang === "python" ? livePythonCode : liveJsCode}
                 </pre>
                 <div className="border-t border-white/10 pt-1.5 text-[10px] text-white/50 flex items-center justify-between">
@@ -1686,11 +1686,11 @@ export default function Msimbo() {
                         log.type === "ast"
                           ? "text-butter"
                           : log.type === "move"
-                          ? "text-sky-300"
+                          ? "text-mint"
                           : log.type === "sound"
                           ? "text-lilac"
                           : log.type === "say"
-                          ? "text-emerald-300"
+                          ? "text-mint"
                           : log.type === "error"
                           ? "text-coral"
                           : "text-mint"
@@ -1726,7 +1726,7 @@ export default function Msimbo() {
             <button
               type="button"
               onClick={runBlocks}
-              className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 font-black text-forest shadow-[0_4px_0_#065f46] transition-all hover:bg-emerald-400 hover:-translate-y-0.5 active:translate-y-0 active:shadow-none"
+              className="col-span-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-butter font-black text-forest shadow-[0_4px_0_#A87B1B] transition-all hover:bg-butter/90 hover:-translate-y-0.5 active:translate-y-0 active:shadow-none"
               title="Run Code (Spacebar)"
             >
               <Play size={15} className="fill-current" />
@@ -1840,7 +1840,7 @@ export default function Msimbo() {
               {/* Hearts */}
               <div className="flex items-center gap-1 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10" title="Player Health">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <span key={i} className={`text-sm ${i < arcadeHearts ? "text-rose-400 animate-pulse" : "opacity-30"}`}>
+                  <span key={i} className={`text-sm ${i < arcadeHearts ? "text-coral animate-pulse" : "opacity-30"}`}>
                     ❤️
                   </span>
                 ))}
@@ -1859,7 +1859,7 @@ export default function Msimbo() {
               </div>
 
               {/* Speedrun Timer */}
-              <div className="flex items-center gap-1.5 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10 text-xs font-mono font-black text-sky-300">
+              <div className="flex items-center gap-1.5 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10 text-xs font-mono font-black text-mint">
                 <Timer size={13} />
                 <span>
                   {Math.floor(arcadeTimer / 60)}:{(arcadeTimer % 60).toString().padStart(2, "0")}
@@ -1996,7 +1996,7 @@ export default function Msimbo() {
                     </div>
                     <div>
                       <span className="text-[10px] text-cream/60 block">Time</span>
-                      <span className="text-base font-black text-sky-300">
+                      <span className="text-base font-black text-mint">
                         {Math.floor(arcadeTimer / 60)}:{(arcadeTimer % 60).toString().padStart(2, "0")}
                       </span>
                     </div>
@@ -2006,7 +2006,7 @@ export default function Msimbo() {
                     <button
                       type="button"
                       onClick={handleNextMission}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 font-black text-forest shadow-[0_3px_0_#065f46] hover:bg-emerald-400 active:translate-y-0.5 transition-all text-xs"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-butter font-black text-forest shadow-[0_3px_0_#A87B1B] hover:bg-butter/90 active:translate-y-0.5 transition-all text-xs"
                     >
                       <span>Next Mission</span>
                       <ChevronRight size={15} />
@@ -2040,7 +2040,7 @@ export default function Msimbo() {
                     <button
                       type="button"
                       onClick={() => resetArcadeLevel()}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-coral font-black text-white shadow-[0_3px_0_#7f1d1d] hover:bg-coral-dark active:translate-y-0.5 transition-all text-xs"
+                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-coral font-black text-white shadow-[0_3px_0_#A03B2C] hover:bg-coral-dark active:translate-y-0.5 transition-all text-xs"
                     >
                       <RotateCcw size={14} /> Retry Mission
                     </button>
@@ -2102,7 +2102,7 @@ export default function Msimbo() {
             <div className="flex items-center gap-2 text-xs font-bold text-white/60">
               <span className="hidden sm:inline">⌨️ Steer with Arrow Keys or W-A-S-D · Space to Jump</span>
               {isGamepadConnected ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-black text-emerald-300 border border-emerald-400/30">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-3 py-1 text-[11px] font-black text-mint border border-mint/30">
                   <Gamepad2 size={13} className="animate-pulse" /> Phone Gamepad Connected!
                 </span>
               ) : (
@@ -2126,14 +2126,14 @@ export default function Msimbo() {
                   setBubbleVisible(true);
                   setTimeout(() => setBubbleVisible(false), 1200);
                 }}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-rose-500 px-4 text-xs font-black text-white hover:bg-rose-400 active:scale-95 transition-all shadow-sm"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-coral px-4 text-xs font-black text-white hover:bg-coral/90 active:scale-95 transition-all shadow-sm"
               >
                 🦘 JUMP
               </button>
               <button
                 type="button"
                 onClick={runBlocks}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-500 px-5 text-xs font-black text-forest hover:bg-emerald-400 active:scale-95 transition-all shadow-sm"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-butter px-5 text-xs font-black text-forest hover:bg-butter/90 active:scale-95 transition-all shadow-sm"
               >
                 <Play size={13} className="fill-current" /> RUN CODE <span className="kbd-badge text-[9px]">Space</span>
               </button>
@@ -2145,10 +2145,10 @@ export default function Msimbo() {
       {/* 2-Player Family Phone Gamepad Pairing Modal */}
       {isGamepadModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md rounded-[28px] border-4 border-emerald-500/40 bg-[#0d221c] p-6 text-cream shadow-2xl">
+          <div className="w-full max-w-md rounded-[28px] border-4 border-mint/40 bg-[#0d221c] p-6 text-cream shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <div className="flex items-center gap-2.5">
-                <span className="grid size-9 place-items-center rounded-xl bg-emerald-500 text-forest font-black">
+                <span className="grid size-9 place-items-center rounded-xl bg-butter text-forest font-black">
                   🎮
                 </span>
                 <div>
@@ -2187,7 +2187,7 @@ export default function Msimbo() {
                       setCopiedGamepadUrl(true);
                       setTimeout(() => setCopiedGamepadUrl(false), 2500);
                     }}
-                    className="inline-flex items-center gap-1 bg-emerald-500 text-forest font-black px-3 py-1.5 rounded-lg text-xs hover:bg-emerald-400 transition-colors"
+                    className="inline-flex items-center gap-1 bg-butter text-forest font-black px-3 py-1.5 rounded-lg text-xs hover:bg-butter/90 transition-colors"
                   >
                     {copiedGamepadUrl ? <Check size={12} /> : <Copy size={12} />}
                     {copiedGamepadUrl ? "Copied!" : "Copy"}
@@ -2201,14 +2201,14 @@ export default function Msimbo() {
                   <p className="text-[10px] text-cream/60 mt-1">Steer Nova up, down, left, right in real time.</p>
                 </div>
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                  <p className="text-rose-400 font-black">🎉 Cheer & Turbo</p>
+                  <p className="text-coral font-black">🎉 Cheer & Turbo</p>
                   <p className="text-[10px] text-cream/60 mt-1">Cheer on your kid's code or speed up runs!</p>
                 </div>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
                 <span className="flex items-center gap-1.5 text-cream/70">
-                  <span className={`size-2.5 rounded-full ${isGamepadConnected ? "bg-emerald-400 animate-ping" : "bg-white/30"}`} />
+                  <span className={`size-2.5 rounded-full ${isGamepadConnected ? "bg-mint animate-ping" : "bg-white/30"}`} />
                   {isGamepadConnected ? "Phone Gamepad Connected!" : "Waiting for phone connection..."}
                 </span>
                 <Link
