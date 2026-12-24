@@ -38,7 +38,7 @@ export default {
         forest: { DEFAULT: "#173E35", light: "#24574B", deep: "#0C241E" },
         mint: { DEFAULT: "#B9E8CD", dark: "#287359" },
         butter: "#FFD66B",
-        coral: "#EF705E",
+        coral: { DEFAULT: "#EF705E", dark: "#D4573F", light: "#F8A08D" },
         berry: { DEFAULT: "#B751A9", deep: "#823A7B" },
         lilac: "#E9C5F3",
         fog: "#EEF3F0",

@@ -59,7 +59,7 @@ export function OfflineBanner({ className }: OfflineBannerProps = {}) {
         role="status"
         aria-live="polite"
         data-testid="reconnected-banner"
-        className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex max-w-[90vw] items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-600 px-5 py-2.5 text-xs font-black text-white shadow-float transition-all duration-300 sm:text-sm ${className || ""}`}
+        className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex max-w-[90vw] items-center gap-2 rounded-full border border-mint/30 bg-mint-dark px-5 py-2.5 text-xs font-black text-white shadow-float transition-all duration-300 sm:text-sm ${className || ""}`}
       >
         <span>Back online! ⚡ All creations synced.</span>
       </aside>

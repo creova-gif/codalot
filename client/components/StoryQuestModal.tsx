@@ -87,11 +87,11 @@ export function StoryQuestModal({
           {/* Character Header */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <span className="grid size-12 place-items-center rounded-2xl bg-amber-500/20 text-3xl border border-amber-500/30 shadow-inner">
+              <span className="grid size-12 place-items-center rounded-2xl bg-butter/20 text-3xl border border-butter/30 shadow-inner">
                 {currentDialogue.avatarEmoji}
               </span>
               <div>
-                <h3 className="text-base font-black text-amber-400">
+                <h3 className="text-base font-black text-butter">
                   {currentDialogue.characterName[language]}
                 </h3>
                 <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/60 uppercase">
@@ -106,7 +106,7 @@ export function StoryQuestModal({
               onClick={handleSpeak}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
                 isSpeaking
-                  ? "bg-purple-600 text-white animate-pulse"
+                  ? "bg-berry text-white animate-pulse"
                   : "bg-white/10 text-white/80 hover:bg-white/20"
               }`}
             >

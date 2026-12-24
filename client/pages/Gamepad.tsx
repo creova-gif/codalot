@@ -74,7 +74,7 @@ export default function Gamepad() {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-mint">Family Gamepad</span>
-              <span className={`inline-block size-2 rounded-full ${stats.connected ? "bg-emerald-400 animate-pulse" : "bg-coral"}`} />
+              <span className={`inline-block size-2 rounded-full ${stats.connected ? "bg-mint animate-pulse" : "bg-coral"}`} />
             </div>
             <p className="text-[11px] font-mono text-white/50 truncate max-w-[170px]">#{roomSlug}</p>
           </div>

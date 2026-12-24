@@ -343,7 +343,7 @@ export function PrintableCardSheet({
             </span>
             <div>
               <h1 className="text-xl font-black tracking-tight text-forest sm:text-2xl flex items-center gap-2">
-                {title} <Sparkles className="size-5 text-amber-500" />
+                {title} <Sparkles className="size-5 text-coral" />
               </h1>
               <p className="text-xs font-semibold text-forest/70">
                 Printable DIY Cutouts for Standard Paper (Letter / A4) · Bilingual English & Swahili

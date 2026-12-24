@@ -296,7 +296,7 @@ export default function Parents() {
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black ${
                   isUnlocked
                     ? "bg-mint text-forest"
-                    : "bg-amber-100 text-amber-900 border border-amber-300"
+                    : "bg-butter/30 text-forest border border-butter"
                 }`}
               >
                 {isUnlocked ? (
@@ -305,7 +305,7 @@ export default function Parents() {
                   </>
                 ) : (
                   <>
-                    <Lock className="size-3 text-amber-700" /> Gate Locked (COPPA)
+                    <Lock className="size-3 text-forest" /> Gate Locked (COPPA)
                   </>
                 )}
               </span>
@@ -372,10 +372,10 @@ export default function Parents() {
                   setPendingGateAction(null);
                   setIsGateModalOpen(true);
                 }}
-                className="inline-flex h-11 items-center gap-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 px-3 text-xs font-black text-amber-900 transition-colors hover:bg-amber-100"
+                className="inline-flex h-11 items-center gap-1.5 rounded-xl border-2 border-butter bg-butter/15 px-3 text-xs font-black text-forest transition-colors hover:bg-butter/30"
                 title="Solve arithmetic challenge to unlock settings and exports"
               >
-                <LockOpen className="size-3.5 text-amber-700" /> Unlock Adult Gate
+                <LockOpen className="size-3.5 text-forest" /> Unlock Adult Gate
               </button>
             )}
           </div>
@@ -595,7 +595,7 @@ export default function Parents() {
                   >
                     <Icon className="size-4" />
                     <span>{tab.label}</span>
-                    {isTabGated && <Lock className="size-3 text-amber-600 ml-1" />}
+                    {isTabGated && <Lock className="size-3 text-coral ml-1" />}
                   </button>
                 );
               })}
@@ -684,7 +684,7 @@ export default function Parents() {
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="text-xs font-black uppercase tracking-[0.12em] text-berry">Two-Player Co-Play</p>
-                    <span className="rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5">
+                    <span className="rounded-full bg-mint text-forest text-[10px] font-black px-2 py-0.5">
                       Live Telemetry
                     </span>
                   </div>
@@ -820,8 +820,8 @@ export default function Parents() {
                     </div>
 
                     {/* Live Preview Card */}
-                    <div className="rounded-2xl border border-amber-300 bg-amber-100/60 p-3.5">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-amber-900/60 mb-1.5">
+                    <div className="rounded-2xl border border-butter bg-butter/25 p-3.5">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-forest/60 mb-1.5">
                         Live Preview on Kid's Screen:
                       </p>
                       <div className="inline-flex items-center gap-2.5 rounded-full bg-forest px-4 py-2 text-xs font-black text-cream shadow-sm">
@@ -939,9 +939,9 @@ export default function Parents() {
                 {!isUnlocked ? (
                   <div
                     data-testid="settings-gate-locked-banner"
-                    className="mt-6 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50 p-6 text-center"
+                    className="mt-6 rounded-2xl border-2 border-dashed border-butter bg-butter/15 p-6 text-center"
                   >
-                    <Lock className="size-8 mx-auto text-amber-700" />
+                    <Lock className="size-8 mx-auto text-forest" />
                     <h3 className="mt-2 text-base font-black text-forest">
                       Parent Controls Guarded
                     </h3>

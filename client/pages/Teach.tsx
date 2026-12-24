@@ -465,7 +465,7 @@ export default function Teach() {
                   <div className="flex items-center justify-between">
                     <span className="text-3xl">{avatarEmoji(m.avatar)}</span>
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black ${m.online ? "bg-mint/50 text-forest" : "bg-forest/5 text-forest/40"}`}>
-                      <span className={`size-2 rounded-full ${m.online ? "bg-emerald-500" : "bg-forest/20"}`} />
+                      <span className={`size-2 rounded-full ${m.online ? "bg-mint-dark" : "bg-forest/20"}`} />
                       {m.online ? "IN THE PLAZA" : "OFFLINE"}
                     </span>
                   </div>

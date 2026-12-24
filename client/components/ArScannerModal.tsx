@@ -98,7 +98,7 @@ export function ArScannerModal({ isOpen, onClose, onImportBlocks }: ArScannerMod
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-tr from-mint to-emerald-600 text-forest shadow-md">
+            <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-tr from-mint to-mint-dark text-forest shadow-md">
               <Camera size={20} />
             </span>
             <div>

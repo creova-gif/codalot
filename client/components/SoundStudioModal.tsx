@@ -90,7 +90,7 @@ export function SoundStudioModal({ isOpen, onClose }: SoundStudioModalProps) {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-tr from-purple-500 to-indigo-500 text-white shadow-md">
+            <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-tr from-berry to-berry-deep text-white shadow-md">
               <Music size={20} />
             </span>
             <div>
@@ -115,7 +115,7 @@ export function SoundStudioModal({ isOpen, onClose }: SoundStudioModalProps) {
         <div className="mt-6 space-y-4">
           {/* Melody Rows */}
           <div>
-            <div className="mb-2 text-xs font-black uppercase tracking-wider text-purple-400">
+            <div className="mb-2 text-xs font-black uppercase tracking-wider text-berry">
               Melody Synthesizer (Pentatonic)
             </div>
             <div className="space-y-1.5">
@@ -135,7 +135,7 @@ export function SoundStudioModal({ isOpen, onClose }: SoundStudioModalProps) {
                           onClick={() => handleNoteCellClick(stepIdx, note)}
                           className={`h-7 rounded-lg transition-all ${
                             isActive
-                              ? "bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.6)]"
+                              ? "bg-berry shadow-[0_0_10px_rgba(183,81,169,0.6)]"
                               : "bg-white/5 hover:bg-white/10"
                           } ${isCurrent ? "ring-2 ring-butter scale-105" : ""}`}
                         />
@@ -149,7 +149,7 @@ export function SoundStudioModal({ isOpen, onClose }: SoundStudioModalProps) {
 
           {/* Drum Rows */}
           <div className="pt-2 border-t border-white/10">
-            <div className="mb-2 text-xs font-black uppercase tracking-wider text-amber-400">
+            <div className="mb-2 text-xs font-black uppercase tracking-wider text-butter">
               8-Bit Drums & Noise
             </div>
             <div className="space-y-1.5">
@@ -169,7 +169,7 @@ export function SoundStudioModal({ isOpen, onClose }: SoundStudioModalProps) {
                           onClick={() => handleDrumCellClick(stepIdx, drum)}
                           className={`h-7 rounded-lg transition-all ${
                             isActive
-                              ? "bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.6)]"
+                              ? "bg-butter shadow-[0_0_10px_rgba(255,214,107,0.6)]"
                               : "bg-white/5 hover:bg-white/10"
                           } ${isCurrent ? "ring-2 ring-butter scale-105" : ""}`}
                         />
@@ -190,8 +190,8 @@ export function SoundStudioModal({ isOpen, onClose }: SoundStudioModalProps) {
               onClick={togglePlay}
               className={`inline-flex items-center gap-2 rounded-2xl px-6 py-2.5 text-sm font-black text-white shadow-lg transition-transform active:scale-95 ${
                 isPlaying
-                  ? "bg-rose-500 hover:bg-rose-600"
-                  : "bg-emerald-500 hover:bg-emerald-600"
+                  ? "bg-coral hover:bg-coral/90"
+                  : "bg-mint-dark hover:bg-mint-dark/90"
               }`}
             >
               {isPlaying ? <Square size={16} /> : <Play size={16} />}

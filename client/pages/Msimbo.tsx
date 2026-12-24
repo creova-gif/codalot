@@ -1428,12 +1428,12 @@ export default function Msimbo() {
                 onClick={toggleCampfire}
                 className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-black transition-colors ${
                   isCampfireActive
-                    ? "bg-amber-500 text-forest shadow-sm ring-1 ring-amber-300 animate-pulse"
+                    ? "bg-butter text-forest shadow-sm ring-1 ring-butter animate-pulse"
                     : "bg-white/10 text-cream/90 hover:bg-white/20"
                 }`}
                 title="Campfire Screen-Time Wind-Down (Crackle audio & twilight)"
               >
-                <Flame size={12} className={isCampfireActive ? "text-forest" : "text-amber-400"} />
+                <Flame size={12} className={isCampfireActive ? "text-forest" : "text-butter"} />
                 <span>Campfire</span>
               </button>
 
@@ -1490,21 +1490,21 @@ export default function Msimbo() {
               {isCampfireActive && (
                 <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-forest-deep/70 to-forest/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
                   <div className="flex items-center justify-between text-xs font-black">
-                    <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
-                      <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
+                    <span className="flex items-center gap-1.5 rounded-full bg-butter/20 px-2.5 py-0.5 text-butter border border-butter/30">
+                      <Flame size={12} className="text-butter animate-pulse" /> Campfire Wind-Down
                     </span>
-                    <span className="text-[10px] font-bold text-amber-200/80">✨ Twinkling Night Skies</span>
+                    <span className="text-[10px] font-bold text-butter/80">✨ Twinkling Night Skies</span>
                   </div>
                   <div className="text-center my-auto">
                     <div className="text-3xl animate-bounce">🏕️ 🔥 🌌</div>
-                    <p className="mt-1 text-xs font-black text-amber-200 drop-shadow">
+                    <p className="mt-1 text-xs font-black text-butter drop-shadow">
                       Screen-Time Wind-Down Active
                     </p>
-                    <p className="text-[10px] font-semibold text-amber-100/70 max-w-xs mx-auto">
+                    <p className="text-[10px] font-semibold text-butter/70 max-w-xs mx-auto">
                       Gentle crackle sound · Good night, Nova!
                     </p>
                   </div>
-                  <div className="flex justify-center text-[9px] font-mono text-amber-300/60">
+                  <div className="flex justify-center text-[9px] font-mono text-butter/60">
                     Rest Cycle · Web Audio
                   </div>
                 </div>
@@ -1563,21 +1563,21 @@ export default function Msimbo() {
               {isCampfireActive && (
                 <div className="absolute inset-0 z-20 pointer-events-none bg-gradient-to-t from-black/85 via-forest-deep/70 to-forest/60 flex flex-col justify-between p-3 backdrop-blur-[1px] animate-in fade-in duration-500">
                   <div className="flex items-center justify-between text-xs font-black">
-                    <span className="flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-amber-300 border border-amber-400/30">
-                      <Flame size={12} className="text-amber-400 animate-pulse" /> Campfire Wind-Down
+                    <span className="flex items-center gap-1.5 rounded-full bg-butter/20 px-2.5 py-0.5 text-butter border border-butter/30">
+                      <Flame size={12} className="text-butter animate-pulse" /> Campfire Wind-Down
                     </span>
-                    <span className="text-[10px] font-bold text-amber-200/80">✨ Twinkling Night Skies</span>
+                    <span className="text-[10px] font-bold text-butter/80">✨ Twinkling Night Skies</span>
                   </div>
                   <div className="text-center my-auto">
                     <div className="text-3xl animate-bounce">🏕️ 🔥 🌌</div>
-                    <p className="mt-1 text-xs font-black text-amber-200 drop-shadow">
+                    <p className="mt-1 text-xs font-black text-butter drop-shadow">
                       Screen-Time Wind-Down Active
                     </p>
-                    <p className="text-[10px] font-semibold text-amber-100/70 max-w-xs mx-auto">
+                    <p className="text-[10px] font-semibold text-butter/70 max-w-xs mx-auto">
                       Gentle crackle sound · Good night, Nova!
                     </p>
                   </div>
-                  <div className="flex justify-center text-[9px] font-mono text-amber-300/60">
+                  <div className="flex justify-center text-[9px] font-mono text-butter/60">
                     Rest Cycle · Web Audio
                   </div>
                 </div>
@@ -1847,7 +1847,7 @@ export default function Msimbo() {
               </div>
 
               {/* Stars */}
-              <div className="flex items-center gap-1.5 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10 text-xs font-black text-amber-300">
+              <div className="flex items-center gap-1.5 rounded-xl bg-black/40 px-3 py-1.5 border border-white/10 text-xs font-black text-butter">
                 <span>⭐</span>
                 <span>{collectedStarsCount} / {Math.max(1, totalStarsCount)}</span>
               </div>
@@ -1988,7 +1988,7 @@ export default function Msimbo() {
                   <div className="my-4 grid grid-cols-3 gap-2 rounded-2xl bg-black/30 p-3 border border-white/10 text-xs">
                     <div>
                       <span className="text-[10px] text-cream/60 block">Stars</span>
-                      <span className="text-base font-black text-amber-300">⭐ {collectedStarsCount}</span>
+                      <span className="text-base font-black text-butter">⭐ {collectedStarsCount}</span>
                     </div>
                     <div>
                       <span className="text-[10px] text-cream/60 block">Score</span>
