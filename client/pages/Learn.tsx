@@ -665,11 +665,13 @@ export default function Learn() {
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-forest/8 text-center">
               <div className="rounded-xl bg-forest/5 p-2.5">
                 <p className="text-[10px] font-black uppercase text-forest/50">Missions</p>
-                <p className="text-xl font-black text-forest">{completedLessons.length}</p>
+                <p className="text-xl font-black text-forest">
+                  {(getActiveRoom()?.completedMissions ?? []).filter((m) => m.startsWith("msimbo-")).length}
+                </p>
               </div>
               <div className="rounded-xl bg-butter/40 p-2.5">
                 <p className="text-[10px] font-black uppercase text-forest/50">Stars Earned</p>
-                <p className="text-xl font-black text-forest">⭐ {completedLessons.length * 15}</p>
+                <p className="text-xl font-black text-forest">⭐ {getActiveRoom()?.stars ?? 0}</p>
               </div>
             </div>
           </div>
