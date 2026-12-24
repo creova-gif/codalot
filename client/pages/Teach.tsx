@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  BookOpen, Bot, Check, ChevronDown, Copy, ExternalLink, FolderOpen,
+  BookOpen, Bot, Check, ChevronDown, ClipboardList, Copy, ExternalLink, FolderOpen,
   KeyRound, Megaphone, Printer, RefreshCw, School, Sparkles, Star, Target, Trophy, Users,
 } from "lucide-react";
 import {
@@ -377,6 +377,15 @@ export default function Teach() {
                 data-testid="open-print-certs"
               >
                 <Trophy className="size-3.5" /> Certificates
+              </Link>
+            )}
+            {activeCode && (
+              <Link
+                to={`/teach/print?report=${activeCode}`}
+                className="flex items-center gap-1.5 rounded-full bg-mint/30 px-3.5 py-1.5 text-xs font-black text-forest hover:bg-mint/50"
+                data-testid="open-print-report"
+              >
+                <ClipboardList className="size-3.5" /> Class report
               </Link>
             )}
           </h2>
