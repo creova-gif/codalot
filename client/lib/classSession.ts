@@ -1,4 +1,5 @@
 import {
+  ClassAnnounceResponse,
   ClassCreateResponse,
   ClassDashboardResponse,
   ClassInfoResponse,
@@ -108,4 +109,16 @@ export async function updateClassSettings(code: string, aiHints: boolean): Promi
   } catch {
     return false;
   }
+}
+
+export async function postClassAnnouncement(code: string, text: string): Promise<ClassAnnounceResponse> {
+  const teacherKey = getTeacherKey(code);
+  const res = await fetch(`/api/class/${encodeURIComponent(code)}/announce`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(teacherKey ? { "x-teacher-key": teacherKey } : {}) },
+    body: JSON.stringify({ text }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Could not post the announcement.");
+  return data as ClassAnnounceResponse;
 }

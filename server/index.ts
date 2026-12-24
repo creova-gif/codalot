@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
 import {
+  handleAnnounceClass,
   handleCreateClass,
   handleGetClassDashboard,
   handleGetClassInfo,
@@ -65,6 +66,7 @@ export function createServer() {
   app.post("/api/class/:code/join", handleJoinClass);
   app.get("/api/class/:code/dashboard", handleGetClassDashboard);
   app.get("/api/class/:code/roster", handleGetClassRoster);
+  app.post("/api/class/:code/announce", handleAnnounceClass);
   app.post("/api/class/:code/members/:slug/reset-passcode", handleResetMemberPasscode);
   app.patch("/api/class/:code", handleUpdateClass);
 

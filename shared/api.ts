@@ -204,6 +204,12 @@ export interface ClassDashboardResponse {
   joinPath: string;
   members: ClassMemberView[];
   gallery: ClassGalleryItem[];
+  announce?: ClassAnnounce;
+}
+
+export interface ClassAnnounce {
+  text: string;
+  at: string; // ISO timestamp
 }
 
 export interface ClassSettingsRequest {
@@ -222,6 +228,16 @@ export interface ClassRosterMember {
 export interface ClassRosterResponse {
   className: string;
   members: ClassRosterMember[];
+  announce?: ClassAnnounce;
+}
+
+export interface ClassAnnounceRequest {
+  text: string; // Empty clears the announcement
+}
+
+export interface ClassAnnounceResponse {
+  success: boolean;
+  announce?: ClassAnnounce;
 }
 
 export interface ClassPasscodeResetResponse {

@@ -249,6 +249,7 @@ export default function Learn() {
   );
   const [leaderboardMode, setLeaderboardMode] = useState<"improvement" | "mastery">("improvement");
   const [classRoster, setClassRoster] = useState<ClassRosterResponse | null>(null);
+  const [dismissedAnnounceAt, setDismissedAnnounceAt] = useState<string | null>(null);
   const [challengeSentTo, setChallengeSentTo] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [runResult, setRunResult] = useState<string>("");
@@ -632,28 +633,32 @@ export default function Learn() {
               </span>
             </div>
 
-            {/* Mon-Fri Day Pills with Checkmarks */}
+            {/* Mon-Fri Day Pills — real dates, today highlighted */}
             <div className="my-4 grid grid-cols-5 gap-1.5 text-center">
-              {[
-                { day: "Mon", date: "20", done: true },
-                { day: "Tue", date: "21", done: true },
-                { day: "Wed", date: "22", done: true },
-                { day: "Thu", date: "23", done: true },
-                { day: "Fri", date: "24", done: false },
-              ].map((slot) => (
-                <div
-                  key={slot.day}
-                  className={`rounded-2xl p-2.5 flex flex-col items-center justify-between transition-colors ${
-                    slot.done ? "bg-mint/35 border border-mint-dark/20 text-forest" : "bg-forest/5 text-forest/40"
-                  }`}
-                >
-                  <span className="text-[10px] font-black uppercase">{slot.day}</span>
-                  <span className="my-1 font-mono text-sm font-black">{slot.date}</span>
-                  <span className="grid size-5 place-items-center rounded-full bg-white shadow-sm">
-                    {slot.done ? <Check size={12} className="text-mint-dark stroke-[3]" /> : <span className="size-1.5 rounded-full bg-forest/20" />}
-                  </span>
-                </div>
-              ))}
+              {(() => {
+                const today = new Date();
+                const monday = new Date(today);
+                monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+                return ["Mon", "Tue", "Wed", "Thu", "Fri"].map((day, i) => {
+                  const d = new Date(monday);
+                  d.setDate(monday.getDate() + i);
+                  const isToday = i === (today.getDay() + 6) % 7;
+                  return (
+                    <div
+                      key={day}
+                      className={`rounded-2xl p-2.5 flex flex-col items-center justify-between transition-colors ${
+                        isToday ? "bg-mint/35 border border-mint-dark/20 text-forest" : "bg-forest/5 text-forest/40"
+                      }`}
+                    >
+                      <span className="text-[10px] font-black uppercase">{day}</span>
+                      <span className="my-1 font-mono text-sm font-black">{d.getDate()}</span>
+                      <span className="grid size-5 place-items-center rounded-full bg-white shadow-sm">
+                        {isToday ? <span className="size-2 rounded-full bg-mint-dark" /> : <span className="size-1.5 rounded-full bg-forest/20" />}
+                      </span>
+                    </div>
+                  );
+                });
+              })()}
             </div>
 
             {/* Quick Stats Pill Row */}
@@ -724,6 +729,26 @@ export default function Learn() {
             })}
           </div>
         </section>
+
+        {/* Teacher announcement — picked up on the roster poll */}
+        {classRoster?.announce && classRoster.announce.at !== dismissedAnnounceAt && (
+          <div
+            className="mx-auto mb-6 flex max-w-2xl items-center justify-between gap-3 rounded-3xl border border-butter bg-butter/30 px-5 py-3 shadow-sm"
+            data-testid="class-announce-banner"
+          >
+            <p className="text-sm font-black text-forest">
+              📣 {classRoster.announce.text}
+            </p>
+            <button
+              type="button"
+              onClick={() => setDismissedAnnounceAt(classRoster.announce!.at)}
+              className="shrink-0 rounded-full bg-forest/10 px-3 py-1 text-xs font-black text-forest hover:bg-forest/20"
+              data-testid="class-announce-dismiss"
+            >
+              OK
+            </button>
+          </div>
+        )}
 
         {/* Tab Switcher Pills */}
         <div className="mb-6 flex justify-center">

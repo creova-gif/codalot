@@ -48,7 +48,7 @@ import {
   subscribeRoom,
 } from "@/lib/roomSession";
 import { createPlazaClient, PlazaClient } from "@/lib/plazaClient";
-import { getClassInfo } from "@/lib/classSession";
+import { getClassInfo, getClassRoster } from "@/lib/classSession";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { VoxelWorld } from "@/components/VoxelWorld";
 import { ArScannerModal } from "@/components/ArScannerModal";
@@ -451,6 +451,9 @@ export default function Msimbo() {
   }, []);
 
   // Class plaza: join the shared class world + honor teacher AI-hints setting
+  const [classAnnounce, setClassAnnounce] = useState<{ text: string; at: string } | null>(null);
+  const [announceDismissedAt, setAnnounceDismissedAt] = useState<string | null>(null);
+
   useEffect(() => {
     if (!activeRoom?.classCode) return;
     const client = createPlazaClient({
@@ -474,6 +477,23 @@ export default function Msimbo() {
       setPlazaPeers([]);
     };
   }, [activeRoom?.classCode, activeRoom?.roomSlug, activeRoom?.avatar]);
+
+  // Teacher announcement — polled with the class roster (60s cadence)
+  useEffect(() => {
+    if (!activeRoom?.classCode) {
+      setClassAnnounce(null);
+      return;
+    }
+    let cancelled = false;
+    const load = () => {
+      getClassRoster(activeRoom.classCode!, activeRoom.token)
+        .then((data) => { if (!cancelled) setClassAnnounce(data.announce ?? null); })
+        .catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, 60000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [activeRoom?.classCode, activeRoom?.token]);
 
   // Hydrate completed missions from the persisted room session
   useEffect(() => {
@@ -1130,6 +1150,25 @@ export default function Msimbo() {
           </button>
         </div>
       </header>
+
+      {/* Teacher Announcement Banner */}
+      {classAnnounce && classAnnounce.at !== announceDismissedAt && (
+        <div
+          className="flex items-center justify-between gap-3 border-b border-forest/15 bg-butter px-4 py-2 animate-in fade-in"
+          role="status"
+          data-testid="class-announce-banner"
+        >
+          <span className="mx-auto text-xs font-black text-forest">📣 {classAnnounce.text}</span>
+          <button
+            type="button"
+            onClick={() => setAnnounceDismissedAt(classAnnounce.at)}
+            className="shrink-0 rounded-full bg-forest/10 px-3 py-0.5 text-[10px] font-black text-forest hover:bg-forest/20"
+            data-testid="class-announce-dismiss"
+          >
+            OK
+          </button>
+        </div>
+      )}
 
       {/* Share Toast Banner */}
       {shareSuccessUrl && (

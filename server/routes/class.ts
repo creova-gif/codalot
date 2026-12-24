@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { RequestHandler } from "express";
 import {
+  ClassAnnounceResponse,
   ClassCreateResponse,
   ClassDashboardResponse,
   ClassGalleryItem,
@@ -231,6 +232,9 @@ export const handleGetClassDashboard: RequestHandler = async (req, res) => {
     members,
     gallery: gallery.slice(0, 48),
   };
+  if (cls.announce && cls.announce.text) {
+    response.announce = { text: cls.announce.text, at: cls.announce.at };
+  }
   res.json(response);
 };
 
@@ -298,6 +302,40 @@ export const handleGetClassRoster: RequestHandler = async (req, res) => {
   members.sort((a, b) => b.stars - a.stars || a.roomSlug.localeCompare(b.roomSlug));
 
   const response: ClassRosterResponse = { className: cls.name, members };
+  if (cls.announce && cls.announce.text) {
+    response.announce = { text: cls.announce.text, at: cls.announce.at };
+  }
+  res.json(response);
+};
+
+/**
+ * POST /api/class/:code/announce
+ * Teacher-only: broadcast a short message to every kid in the class.
+ * Kids pick it up on their next roster poll. Empty text clears it.
+ */
+export const handleAnnounceClass: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const storage = getStorage();
+  const cls = await storage.findClassByCode(code);
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code." });
+    return;
+  }
+  if (!checkTeacherKey(req, cls.teacherKeyHash)) {
+    res.status(401).json({ error: "Teacher key required to announce to this class." });
+    return;
+  }
+
+  const text = typeof req.body?.text === "string" ? req.body.text.trim().slice(0, 240) : "";
+  if (text) {
+    cls.announce = { text, at: new Date().toISOString() };
+  } else {
+    cls.announce = null;
+  }
+  await storage.updateClass(cls);
+
+  const response: ClassAnnounceResponse = { success: true };
+  if (cls.announce) response.announce = cls.announce;
   res.json(response);
 };
 

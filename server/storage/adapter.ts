@@ -42,6 +42,7 @@ export interface ClassRecord {
   teacherKeyHash: string; // SHA-256 of the teacher key (key itself never stored)
   aiHints: boolean;
   memberRoomIds: string[]; // Room ids (passcode hashes) that joined
+  announce?: { text: string; at: string } | null; // Teacher broadcast to the class
   createdAt: string;
 }
 

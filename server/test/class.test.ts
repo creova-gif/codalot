@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import {
+  handleAnnounceClass,
   handleCreateClass,
   handleGetClassDashboard,
   handleGetClassInfo,
@@ -321,6 +322,64 @@ describe("Classroom Mode API (/api/class)", () => {
     const { res: anonRes, promise: anonPromise } = createMockRes();
     await handleGetClassRoster(anonReq, anonRes, () => {});
     expect((await anonPromise).status).toBe(401);
+  });
+
+  it("teacher announcement reaches members' roster and clears", async () => {
+    const created = await createClass("Coding Club");
+    const kid = await createRoom(["rocket", "tiger", "pizza"]);
+
+    const joinReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: kid.body.token },
+    });
+    const { res: joinRes, promise: joinPromise } = createMockRes();
+    await handleJoinClass(joinReq, joinRes, () => {});
+    await joinPromise;
+
+    const getRoster = async () => {
+      const req = createMockReq({
+        params: { code: created.body.code },
+        headers: { "x-room-token": kid.body.token },
+      });
+      const { res, promise } = createMockRes();
+      await handleGetClassRoster(req, res, () => {});
+      return promise;
+    };
+
+    const postAnnounce = async (key: string, text: string) => {
+      const req = createMockReq({
+        method: "POST",
+        params: { code: created.body.code },
+        headers: { "x-teacher-key": key },
+        body: { text },
+      });
+      const { res, promise } = createMockRes();
+      await handleAnnounceClass(req, res, () => {});
+      return promise;
+    };
+
+    // No announcement initially
+    expect((await getRoster()).body.announce).toBeUndefined();
+
+    // Wrong key cannot post
+    expect((await postAnnounce("wrong-key", "mission 5")).status).toBe(401);
+
+    // Teacher posts → member's roster carries it
+    const posted = await postAnnounce(created.body.teacherKey, "everyone open mission 5");
+    expect(posted.status).toBe(200);
+    expect(posted.body.success).toBe(true);
+    expect(posted.body.announce.text).toBe("everyone open mission 5");
+
+    const roster = await getRoster();
+    expect(roster.body.announce?.text).toBe("everyone open mission 5");
+    expect(roster.body.announce?.at).toBeDefined();
+
+    // Empty text clears it
+    const cleared = await postAnnounce(created.body.teacherKey, "");
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.announce).toBeUndefined();
+    expect((await getRoster()).body.announce).toBeUndefined();
   });
 
   it("teacher can reset a member's passcode; old one dies, new one keeps the room", async () => {

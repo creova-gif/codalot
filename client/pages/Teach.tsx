@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen, Bot, Check, ChevronDown, Copy, ExternalLink, FolderOpen,
-  KeyRound, Printer, RefreshCw, School, Sparkles, Star, Trophy, Users,
+  KeyRound, Megaphone, Printer, RefreshCw, School, Sparkles, Star, Trophy, Users,
 } from "lucide-react";
 import {
   createClass, getClassDashboard, getTeacherKey, listTeacherClasses,
-  resetMemberPasscode, saveTeacherKey, updateClassSettings,
+  postClassAnnouncement, resetMemberPasscode, saveTeacherKey, updateClassSettings,
 } from "@/lib/classSession";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { lessonPlans } from "@/lib/lessonPlans";
@@ -40,6 +40,8 @@ export default function Teach() {
   const [newPasses, setNewPasses] = useState<Record<string, [string, string, string]>>({});
   const [resetting, setResetting] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [announceDraft, setAnnounceDraft] = useState("");
+  const [announcing, setAnnouncing] = useState(false);
 
   const refresh = useCallback(async (code: string) => {
     try {
@@ -102,6 +104,22 @@ export default function Teach() {
     playPop();
     setDashboard({ ...dashboard, aiHints: next });
     await updateClassSettings(activeCode, next);
+  };
+
+  const handleAnnounce = async (text: string) => {
+    if (!dashboard || !activeCode || announcing) return;
+    setAnnouncing(true);
+    setErrorMsg(null);
+    try {
+      const res = await postClassAnnouncement(activeCode, text);
+      playSnap();
+      setDashboard({ ...dashboard, announce: res.announce });
+      if (text.trim()) setAnnounceDraft("");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not post the announcement.");
+    } finally {
+      setAnnouncing(false);
+    }
   };
 
   const joinUrl = useMemo(
@@ -221,6 +239,52 @@ export default function Teach() {
               <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Bot className="size-4" /> AI HINTS</p>
               <p className="mt-1 text-xl font-black text-forest">{dashboard.aiHints ? "ON for class" : "OFF for class"}</p>
             </button>
+          </div>
+
+          {/* Class announcement — kids see it on their next roster poll */}
+          <div className="mt-5 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Megaphone className="size-4" /> CLASS ANNOUNCEMENT</p>
+            {dashboard.announce ? (
+              <p className="mt-2 text-sm font-bold text-forest" data-testid="current-announce">
+                📣 {dashboard.announce.text}
+                <span className="ml-2 text-xs font-bold text-forest/45">
+                  {new Date(dashboard.announce.at).toLocaleString()}
+                </span>
+              </p>
+            ) : (
+              <p className="mt-2 text-xs font-bold text-forest/45">No message is showing for this class.</p>
+            )}
+            <div className="mt-3 flex gap-2">
+              <input
+                type="text"
+                value={announceDraft}
+                onChange={(e) => setAnnounceDraft(e.target.value)}
+                placeholder="e.g. everyone open mission 5"
+                maxLength={240}
+                className="min-w-0 flex-1 rounded-xl border border-forest/15 bg-[#FBFAF3] px-3 py-2 text-sm font-bold text-forest"
+                data-testid="announce-input"
+              />
+              <button
+                type="button"
+                disabled={announcing || !announceDraft.trim()}
+                onClick={() => handleAnnounce(announceDraft)}
+                className="rounded-xl bg-forest px-4 py-2 text-xs font-black text-cream disabled:opacity-40"
+                data-testid="announce-post"
+              >
+                Broadcast
+              </button>
+              {dashboard.announce && (
+                <button
+                  type="button"
+                  disabled={announcing}
+                  onClick={() => handleAnnounce("")}
+                  className="rounded-xl border border-forest/15 px-4 py-2 text-xs font-black text-forest"
+                  data-testid="announce-clear"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Lesson plans */}
