@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen, Bot, Check, ChevronDown, Copy, ExternalLink, FolderOpen,
-  KeyRound, Megaphone, Printer, RefreshCw, School, Sparkles, Star, Trophy, Users,
+  KeyRound, Megaphone, Printer, RefreshCw, School, Sparkles, Star, Target, Trophy, Users,
 } from "lucide-react";
 import {
   createClass, getClassDashboard, getTeacherKey, listTeacherClasses,
-  postClassAnnouncement, resetMemberPasscode, saveTeacherKey, updateClassSettings,
+  postClassAnnouncement, resetMemberPasscode, saveTeacherKey, setClassGoal, updateClassSettings,
 } from "@/lib/classSession";
+import { MISSION_INDEX } from "@shared/missionIndex";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { lessonPlans } from "@/lib/lessonPlans";
 import { playPop, playSnap, playVictory } from "@/lib/soundFx";
@@ -42,6 +43,8 @@ export default function Teach() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [announceDraft, setAnnounceDraft] = useState("");
   const [announcing, setAnnouncing] = useState(false);
+  const [goalPick, setGoalPick] = useState("msimbo-5");
+  const [savingGoal, setSavingGoal] = useState(false);
 
   const refresh = useCallback(async (code: string) => {
     try {
@@ -119,6 +122,21 @@ export default function Teach() {
       setErrorMsg(err instanceof Error ? err.message : "Could not post the announcement.");
     } finally {
       setAnnouncing(false);
+    }
+  };
+
+  const handleSetGoal = async (missionId: string) => {
+    if (!dashboard || !activeCode || savingGoal) return;
+    setSavingGoal(true);
+    setErrorMsg(null);
+    try {
+      const res = await setClassGoal(activeCode, missionId);
+      playSnap();
+      setDashboard({ ...dashboard, goal: res.goal });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not set the class goal.");
+    } finally {
+      setSavingGoal(false);
     }
   };
 
@@ -280,6 +298,61 @@ export default function Teach() {
                   onClick={() => handleAnnounce("")}
                   className="rounded-xl border border-forest/15 px-4 py-2 text-xs font-black text-forest"
                   data-testid="announce-clear"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Class goal — everyone finishes the same mission */}
+          <div className="mt-5 rounded-3xl bg-white p-5 shadow-sm">
+            <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Target className="size-4" /> CLASS GOAL</p>
+            {dashboard.goal ? (
+              <div className="mt-3" data-testid="current-goal">
+                <div className="flex items-center justify-between text-sm font-bold text-forest">
+                  <span>🎯 Everyone finish <span className="font-black">“{dashboard.goal.title}”</span> ({dashboard.goal.missionId})</span>
+                  <span className="font-black text-forest">{dashboard.goal.done}/{dashboard.goal.total}</span>
+                </div>
+                <div className="mt-2 h-3 overflow-hidden rounded-full bg-forest/8">
+                  <div
+                    className="h-full rounded-full bg-mint-dark transition-all"
+                    style={{ width: `${dashboard.goal.total ? Math.round((dashboard.goal.done / dashboard.goal.total) * 100) : 0}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs font-bold text-forest/45">No class goal set. Pick the mission everyone should finish.</p>
+            )}
+            <div className="mt-3 flex gap-2">
+              <select
+                value={goalPick}
+                onChange={(e) => setGoalPick(e.target.value)}
+                className="min-w-0 flex-1 rounded-xl border border-forest/15 bg-[#FBFAF3] px-3 py-2 text-sm font-bold text-forest"
+                data-testid="goal-select"
+              >
+                {Object.entries(MISSION_INDEX).map(([n, m]) => (
+                  <option key={n} value={`msimbo-${n}`}>
+                    Mission {n} — {m.title}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={savingGoal}
+                onClick={() => handleSetGoal(goalPick)}
+                className="rounded-xl bg-forest px-4 py-2 text-xs font-black text-cream disabled:opacity-40"
+                data-testid="goal-set"
+              >
+                Set goal
+              </button>
+              {dashboard.goal && (
+                <button
+                  type="button"
+                  disabled={savingGoal}
+                  onClick={() => handleSetGoal("")}
+                  className="rounded-xl border border-forest/15 px-4 py-2 text-xs font-black text-forest"
+                  data-testid="goal-clear"
                 >
                   Clear
                 </button>

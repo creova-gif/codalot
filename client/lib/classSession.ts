@@ -2,6 +2,7 @@ import {
   ClassAnnounceResponse,
   ClassCreateResponse,
   ClassDashboardResponse,
+  ClassGoalResponse,
   ClassInfoResponse,
   ClassJoinResponse,
   ClassPasscodeResetResponse,
@@ -121,4 +122,16 @@ export async function postClassAnnouncement(code: string, text: string): Promise
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Could not post the announcement.");
   return data as ClassAnnounceResponse;
+}
+
+export async function setClassGoal(code: string, missionId: string): Promise<ClassGoalResponse> {
+  const teacherKey = getTeacherKey(code);
+  const res = await fetch(`/api/class/${encodeURIComponent(code)}/goal`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(teacherKey ? { "x-teacher-key": teacherKey } : {}) },
+    body: JSON.stringify({ missionId }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Could not set the class goal.");
+  return data as ClassGoalResponse;
 }

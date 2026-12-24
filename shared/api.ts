@@ -205,6 +205,16 @@ export interface ClassDashboardResponse {
   members: ClassMemberView[];
   gallery: ClassGalleryItem[];
   announce?: ClassAnnounce;
+  goal?: ClassGoalView;
+}
+
+/** Live progress on the class-wide mission target. */
+export interface ClassGoalView {
+  missionId: string;  // e.g. "msimbo-5"
+  title: string;      // Mission title for display
+  at: string;         // ISO timestamp the goal was set
+  done: number;       // Members who completed the mission
+  total: number;      // Class member count
 }
 
 export interface ClassAnnounce {
@@ -229,6 +239,7 @@ export interface ClassRosterResponse {
   className: string;
   members: ClassRosterMember[];
   announce?: ClassAnnounce;
+  goal?: ClassGoalView;
 }
 
 export interface ClassAnnounceRequest {
@@ -238,6 +249,15 @@ export interface ClassAnnounceRequest {
 export interface ClassAnnounceResponse {
   success: boolean;
   announce?: ClassAnnounce;
+}
+
+export interface ClassGoalRequest {
+  missionId?: string; // Empty or missing clears the goal
+}
+
+export interface ClassGoalResponse {
+  success: boolean;
+  goal?: ClassGoalView;
 }
 
 export interface ClassPasscodeResetResponse {

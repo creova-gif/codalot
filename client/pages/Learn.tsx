@@ -752,6 +752,25 @@ export default function Learn() {
           </div>
         )}
 
+        {/* Class goal — live progress from the roster poll */}
+        {classRoster?.goal && (
+          <div
+            className="mx-auto mb-6 max-w-2xl rounded-3xl border border-mint-dark/25 bg-mint/20 px-5 py-3.5 shadow-sm"
+            data-testid="class-goal-banner"
+          >
+            <div className="flex items-center justify-between text-sm font-black text-forest">
+              <span>🎯 Class goal: finish “{classRoster.goal.title}”</span>
+              <span>{classRoster.goal.done}/{classRoster.goal.total} done</span>
+            </div>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-forest/10">
+              <div
+                className="h-full rounded-full bg-mint-dark transition-all"
+                style={{ width: `${classRoster.goal.total ? Math.round((classRoster.goal.done / classRoster.goal.total) * 100) : 0}%` }}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Tab Switcher Pills */}
         <div className="mb-6 flex justify-center">
           <div className="inline-flex rounded-full border border-forest/10 bg-white p-1.5 shadow-sm">
@@ -1055,6 +1074,11 @@ export default function Learn() {
                 <h3 className="text-xl font-black text-forest">
                   {classRoster ? `${classRoster.className} Circle` : "Growing Coders Circle"}
                 </h3>
+                {!classRoster && (
+                  <p className="mt-0.5 text-[11px] font-bold text-forest/45">
+                    Sample board — join a class with a code to cheer real classmates
+                  </p>
+                )}
               </div>
               <span className="grid size-10 place-items-center rounded-2xl bg-butter text-forest">
                 <Trophy size={18} />

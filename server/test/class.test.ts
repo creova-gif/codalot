@@ -7,6 +7,7 @@ import {
   handleGetClassRoster,
   handleJoinClass,
   handleResetMemberPasscode,
+  handleSetClassGoal,
   handleUpdateClass,
   classPlazaSlug,
 } from "../routes/class";
@@ -430,5 +431,75 @@ describe("Classroom Mode API (/api/class)", () => {
     expect(newLogin.status).toBe(200);
     expect(newLogin.body.token).toBe(kid.body.token);
     expect(newLogin.body.roomSlug).toBe(kid.body.roomSlug);
+  });
+
+  it("class goal tracks live member progress and clears", async () => {
+    const created = await createClass("Coding Club");
+    const kid = await createRoom(["rocket", "tiger", "pizza"]);
+
+    const joinReq = createMockReq({
+      method: "POST",
+      params: { code: created.body.code },
+      body: { token: kid.body.token },
+    });
+    const { res: joinRes, promise: joinPromise } = createMockRes();
+    await handleJoinClass(joinReq, joinRes, () => {});
+    await joinPromise;
+
+    const getRoster = async () => {
+      const req = createMockReq({
+        params: { code: created.body.code },
+        headers: { "x-room-token": kid.body.token },
+      });
+      const { res, promise } = createMockRes();
+      await handleGetClassRoster(req, res, () => {});
+      return promise;
+    };
+    const postGoal = async (key: string, missionId: string) => {
+      const req = createMockReq({
+        method: "POST",
+        params: { code: created.body.code },
+        headers: { "x-teacher-key": key },
+        body: { missionId },
+      });
+      const { res, promise } = createMockRes();
+      await handleSetClassGoal(req, res, () => {});
+      return promise;
+    };
+
+    // Wrong key rejected; unknown mission rejected
+    expect((await postGoal("wrong-key", "msimbo-5")).status).toBe(401);
+    expect((await postGoal(created.body.teacherKey, "msimbo-99")).status).toBe(400);
+
+    // Teacher sets a goal → roster carries 0/1 progress
+    const posted = await postGoal(created.body.teacherKey, "msimbo-5");
+    expect(posted.status).toBe(200);
+    expect(posted.body.goal.missionId).toBe("msimbo-5");
+    expect(posted.body.goal.title).toBe("Giraffe count");
+    expect(posted.body.goal.done).toBe(0);
+    expect(posted.body.goal.total).toBe(1);
+
+    let roster = await getRoster();
+    expect(roster.body.goal?.done).toBe(0);
+
+    // Kid finishes mission 5 → progress ticks to 1/1
+    const progReq = createMockReq({
+      method: "POST",
+      headers: { "x-room-token": kid.body.token },
+      body: { completedMission: "msimbo-5", starsDelta: 5 },
+    });
+    const { res: progRes, promise: progPromise } = createMockRes();
+    await handleRoomProgress(progReq, progRes, () => {});
+    await progPromise;
+
+    roster = await getRoster();
+    expect(roster.body.goal?.done).toBe(1);
+    expect(roster.body.goal?.total).toBe(1);
+
+    // Clearing removes it
+    const cleared = await postGoal(created.body.teacherKey, "");
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.goal).toBeUndefined();
+    expect((await getRoster()).body.goal).toBeUndefined();
   });
 });

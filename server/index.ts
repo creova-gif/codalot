@@ -9,6 +9,7 @@ import {
   handleGetClassRoster,
   handleResetMemberPasscode,
   handleJoinClass,
+  handleSetClassGoal,
   handleUpdateClass,
 } from "./routes/class";
 import {
@@ -67,6 +68,7 @@ export function createServer() {
   app.get("/api/class/:code/dashboard", handleGetClassDashboard);
   app.get("/api/class/:code/roster", handleGetClassRoster);
   app.post("/api/class/:code/announce", handleAnnounceClass);
+  app.post("/api/class/:code/goal", handleSetClassGoal);
   app.post("/api/class/:code/members/:slug/reset-passcode", handleResetMemberPasscode);
   app.patch("/api/class/:code", handleUpdateClass);
 

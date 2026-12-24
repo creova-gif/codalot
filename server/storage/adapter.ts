@@ -43,6 +43,7 @@ export interface ClassRecord {
   aiHints: boolean;
   memberRoomIds: string[]; // Room ids (passcode hashes) that joined
   announce?: { text: string; at: string } | null; // Teacher broadcast to the class
+  goal?: { missionId: string; at: string } | null; // Class-wide mission target
   createdAt: string;
 }
 

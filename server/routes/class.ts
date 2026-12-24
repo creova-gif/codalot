@@ -5,6 +5,8 @@ import {
   ClassCreateResponse,
   ClassDashboardResponse,
   ClassGalleryItem,
+  ClassGoalResponse,
+  ClassGoalView,
   ClassInfoResponse,
   ClassJoinRequest,
   ClassJoinResponse,
@@ -15,6 +17,7 @@ import {
   ClassSettingsRequest,
 } from "@shared/api";
 import { PASSCODE_ICONS } from "../../shared/lib/icons";
+import { MISSION_INDEX } from "../../shared/missionIndex";
 import { getStorage } from "../storage";
 import { computePasscodeHash, extractRoomToken, getActivePeersForRoom } from "./room";
 
@@ -26,6 +29,21 @@ const CLASS_CODE_WORDS = [
 
 export function classPlazaSlug(code: string): string {
   return `class-${code.toLowerCase()}`;
+}
+
+/** Live progress on the class goal, computed from members' real mission ids. */
+function goalView(cls: { goal?: { missionId: string; at: string } | null }, rooms: { completedMissions: string[] }[]): ClassGoalView | undefined {
+  if (!cls.goal?.missionId) return undefined;
+  const n = Number(cls.goal.missionId.replace("msimbo-", ""));
+  const meta = MISSION_INDEX[n];
+  if (!meta) return undefined;
+  return {
+    missionId: cls.goal.missionId,
+    title: meta.title,
+    at: cls.goal.at,
+    done: rooms.filter((r) => r.completedMissions.includes(cls.goal!.missionId)).length,
+    total: rooms.length,
+  };
 }
 
 function hashTeacherKey(key: string): string {
@@ -235,6 +253,8 @@ export const handleGetClassDashboard: RequestHandler = async (req, res) => {
   if (cls.announce && cls.announce.text) {
     response.announce = { text: cls.announce.text, at: cls.announce.at };
   }
+  const goal = goalView(cls, rooms);
+  if (goal) response.goal = goal;
   res.json(response);
 };
 
@@ -305,6 +325,8 @@ export const handleGetClassRoster: RequestHandler = async (req, res) => {
   if (cls.announce && cls.announce.text) {
     response.announce = { text: cls.announce.text, at: cls.announce.at };
   }
+  const goal = goalView(cls, rooms);
+  if (goal) response.goal = goal;
   res.json(response);
 };
 
@@ -336,6 +358,44 @@ export const handleAnnounceClass: RequestHandler = async (req, res) => {
 
   const response: ClassAnnounceResponse = { success: true };
   if (cls.announce) response.announce = cls.announce;
+  res.json(response);
+};
+
+/**
+ * POST /api/class/:code/goal
+ * Teacher-only: set a class-wide mission target, e.g. { missionId: "msimbo-5" }.
+ * Empty/missing missionId clears it. Progress is derived live from members.
+ */
+export const handleSetClassGoal: RequestHandler = async (req, res) => {
+  const code = (Array.isArray(req.params.code) ? req.params.code[0] : req.params.code).toLowerCase();
+  const storage = getStorage();
+  const cls = await storage.findClassByCode(code);
+  if (!cls) {
+    res.status(404).json({ error: "No class found with that code." });
+    return;
+  }
+  if (!checkTeacherKey(req, cls.teacherKeyHash)) {
+    res.status(401).json({ error: "Teacher key required to set a class goal." });
+    return;
+  }
+
+  const missionId = typeof req.body?.missionId === "string" ? req.body.missionId.trim() : "";
+  if (missionId) {
+    const n = Number(missionId.replace("msimbo-", ""));
+    if (!MISSION_INDEX[n]) {
+      res.status(400).json({ error: "Unknown mission id." });
+      return;
+    }
+    cls.goal = { missionId, at: new Date().toISOString() };
+  } else {
+    cls.goal = null;
+  }
+  await storage.updateClass(cls);
+
+  const rooms = await storage.listClassRooms(code);
+  const response: ClassGoalResponse = { success: true };
+  const goal = goalView(cls, rooms);
+  if (goal) response.goal = goal;
   res.json(response);
 };
 
