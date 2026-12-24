@@ -178,10 +178,18 @@ const levels = [
 ];
 
 const homework = [
-  { id: "sketch", title: "Draw a game map", kind: "Make at home", detail: "Paper & pencil · 15 min", color: "bg-mint/40", due: "Today", progress: "Step 1 of 3", tasks: ["Draw three rooms on paper", "Add one secret star", "Show a friend where to start"] },
-  { id: "story", title: "Tell a three-part tale", kind: "Story lab", detail: "Words & clues · 20 min", color: "bg-lilac/45", due: "Tomorrow", progress: "Ready to start", tasks: ["Write the beginning clue", "Add a surprise in the middle", "Choose a happy ending"] },
+  { id: "steps", title: "Breakfast in order", kind: "Sequence", detail: "Paper & pencil · 10 min", color: "bg-mint/40", due: "Today", progress: "Ready to start", tasks: ["Write the 6 steps for making breakfast", "Number them in the right order", "Ask a grown-up: what happens if step 3 comes first?"] },
+  { id: "loop", title: "Clap & stomp loop", kind: "Loops", detail: "Moving around · 10 min", color: "bg-butter/50", due: "Today", progress: "Ready to start", tasks: ["Make a pattern: clap, clap, stomp", "Teach it to someone at home", "How many times did it repeat? Write the number down"] },
+  { id: "sketch", title: "Draw a game map", kind: "Make at home", detail: "Paper & pencil · 15 min", color: "bg-mint/40", due: "Tomorrow", progress: "Step 1 of 3", tasks: ["Draw three rooms on paper", "Add one secret star", "Show a friend where to start"] },
+  { id: "cond", title: "If-then house rules", kind: "Conditionals", detail: "Words & thinking · 15 min", color: "bg-lilac/45", due: "This week", progress: "Ready to start", tasks: ["Write 3 rules like: IF it rains THEN we stay inside", "Make up one funny rule", "Test them on a grown-up"] },
+  { id: "count", title: "The counting walk", kind: "Loop + counter", detail: "A short walk · 15 min", color: "bg-mint/40", due: "This week", progress: "Ready to start", tasks: ["Pick something to count on a walk (doors, trees, dogs)", "Count it with a grown-up", "Write your number in big digits and show how a loop could count it"] },
+  { id: "story", title: "Tell a three-part tale", kind: "Story lab", detail: "Words & clues · 20 min", color: "bg-lilac/45", due: "This week", progress: "Ready to start", tasks: ["Write the beginning clue", "Add a surprise in the middle", "Choose a happy ending"] },
   { id: "robot", title: "Teach a human robot", kind: "Make at home", detail: "Moving around · 10 min", color: "bg-butter/50", due: "This week", progress: "Ready to start", tasks: ["Write three simple commands", "Ask a grown-up to follow them", "Fix any funny mix-ups"] },
+  { id: "list", title: "Market list keeper", kind: "Lists", detail: "Paper & kitchen · 15 min", color: "bg-coral/30", due: "This week", progress: "Ready to start", tasks: ["Write a shopping list of 5 things", "Cross one off and add a new one — that's update!", "Ask: how would a computer remember the whole list?"] },
 ];
+
+// XP points per event-id prefix — must match the amounts passed to awardXp
+const XP_EVENT_POINTS: Record<string, number> = { run: 10, lesson: 40, make: 30, quiz: 60 };
 
 const friendScores = [
   { name: "Maya", initials: "M", color: "bg-mint", level: 3, xp: 210, improvement: 94, mastery: 88, focus: "Game Makers" },
@@ -200,23 +208,45 @@ export default function Learn() {
   const [activePathway, setActivePathway] = useState<PathwayId>("quest");
   const [activeLessonIndex, setActiveLessonIndex] = useState(1);
   const [hubTab, setHubTab] = useState<HubTab>("lessons");
-  const [xp, setXp] = useState(120);
-  const [xpEvents, setXpEvents] = useState<string[]>([]);
-  const [completedLessons, setCompletedLessons] = useState<string[]>(["crew"]);
-  const [pathwayProgress, setPathwayProgress] = useState<Record<PathwayId, number>>({
-    quest: 45,
-    games: 20,
-    web: 15,
-    python: 10,
-    logic: 10,
-    creative: 5,
+  // Hydrate XP + already-earned events from the persisted room session so
+  // kids keep progress across reloads and never double-award stars.
+  const initialXpEvents = (getActiveRoom()?.completedMissions ?? []).filter(
+    (id) => XP_EVENT_POINTS[id.split(":")[0]]
+  );
+  const [xpEvents, setXpEvents] = useState<string[]>(initialXpEvents);
+  const [xp, setXp] = useState(() =>
+    initialXpEvents.reduce((sum, id) => sum + (XP_EVENT_POINTS[id.split(":")[0]] ?? 0), 0)
+  );
+  const [completedLessons, setCompletedLessons] = useState<string[]>(() =>
+    (getActiveRoom()?.completedMissions ?? [])
+      .filter((m) => m.startsWith("lesson:"))
+      .map((m) => m.slice(7))
+  );
+  const [pathwayProgress, setPathwayProgress] = useState<Record<PathwayId, number>>(() => {
+    const done = new Set(
+      (getActiveRoom()?.completedMissions ?? [])
+        .filter((m) => m.startsWith("lesson:"))
+        .map((m) => m.slice(7))
+    );
+    const progress = { quest: 0, games: 0, web: 0, python: 0, logic: 0, creative: 0 };
+    for (const pid of Object.keys(lessonPlans) as PathwayId[]) {
+      const lessons = lessonPlans[pid];
+      progress[pid] = Math.round((lessons.filter((l) => done.has(l.id)).length / lessons.length) * 100);
+    }
+    return progress;
   });
-  const [selectedHomeworkId, setSelectedHomeworkId] = useState("sketch");
-  const [homeworkChecks, setHomeworkChecks] = useState<Record<string, number[]>>({ sketch: [0] });
-  const [completedHomework, setCompletedHomework] = useState<string[]>([]);
+  const [selectedHomeworkId, setSelectedHomeworkId] = useState("steps");
+  const [homeworkChecks, setHomeworkChecks] = useState<Record<string, number[]>>({});
+  const [completedHomework, setCompletedHomework] = useState<string[]>(() =>
+    (getActiveRoom()?.completedMissions ?? [])
+      .filter((m) => m.startsWith("make:"))
+      .map((m) => m.slice(5))
+  );
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
-  const [quizFinished, setQuizFinished] = useState(false);
+  const [quizFinished, setQuizFinished] = useState(() =>
+    (getActiveRoom()?.completedMissions ?? []).includes("quiz:complete")
+  );
   const [leaderboardMode, setLeaderboardMode] = useState<"improvement" | "mastery">("improvement");
   const [classRoster, setClassRoster] = useState<ClassRosterResponse | null>(null);
   const [challengeSentTo, setChallengeSentTo] = useState<string | null>(null);
