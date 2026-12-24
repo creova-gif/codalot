@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { msimboMissions } from "../lib/msimboMissions";
+import { MISSION_INDEX, CONCEPT_LABELS, completedMissionIds } from "@shared/missionIndex";
 
 describe("Arcade Game Station Engine", () => {
   it("initializes 20 progressive maker coding missions", () => {
@@ -15,6 +16,16 @@ describe("Arcade Game Station Engine", () => {
     for (const mission of msimboMissions) {
       if (mission.en.steps) expect(mission.sw.steps?.length).toBe(mission.en.steps.length);
     }
+  });
+
+  it("keeps the shared mission index in sync with mission data", () => {
+    expect(Object.keys(MISSION_INDEX).length).toBe(msimboMissions.length);
+    for (const mission of msimboMissions) {
+      expect(MISSION_INDEX[mission.id].title).toBe(mission.en.title);
+      expect(MISSION_INDEX[mission.id].concept).toBe(mission.concept);
+      expect(CONCEPT_LABELS[mission.concept]).toBeDefined();
+    }
+    expect(completedMissionIds(["msimbo-3", "lesson:x", "msimbo-1", "msimbo-99"])).toEqual([1, 3]);
   });
 
   it("handles arcade star collection and score increments", () => {

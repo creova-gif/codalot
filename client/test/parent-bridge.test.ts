@@ -173,7 +173,7 @@ describe("Parent Bridge & Milestone Certification Suite", () => {
         avatar: "tiger",
         passcode: ["tiger", "pizza", "star"],
         stars: 45,
-        completedMissions: ["m1", "m2"],
+        completedMissions: ["msimbo-1", "msimbo-2"],
       };
 
       const result = mapParentFeedData(null, mockActiveRoom);
@@ -183,7 +183,8 @@ describe("Parent Bridge & Milestone Certification Suite", () => {
       expect(result.kidAvatarEmoji).toBe("🐯");
       expect(result.totalStars).toBe(45);
       expect(result.missionsCompleted).toBe(2);
-      expect(result.dinnerTalkingPoint).toContain("tiger");
+      expect(result.conceptsMastered).toEqual(["Sequencing", "Loops"]);
+      expect(result.dinnerTalkingPoint).toContain("Count the bananas");
       expect(result.mealtimeCards).toEqual(FALLBACK_MEALTIME_CARDS);
       expect(result.primaryShareUrl).toBe("/share/curious-tiger-42");
     });
@@ -194,8 +195,10 @@ describe("Parent Bridge & Milestone Certification Suite", () => {
       expect(result.roomSlug).toBe("curious-explorer");
       expect(result.kidAvatar).toBe("tiger");
       expect(result.kidAvatarEmoji).toBe("🐯");
-      expect(result.totalStars).toBeGreaterThan(0);
-      expect(result.missionsCompleted).toBeGreaterThan(0);
+      expect(result.totalStars).toBe(0);
+      expect(result.missionsCompleted).toBe(0);
+      expect(result.conceptsMastered).toEqual([]);
+      expect(result.recentCreations).toEqual([]);
       expect(result.dinnerTalkingPoint).toContain("Ask your kid");
       expect(result.mealtimeCards.length).toBe(3);
     });

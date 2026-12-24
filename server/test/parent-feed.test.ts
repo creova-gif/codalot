@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { handleGetParentFeed, handleRoomAuth, handleSaveProject } from "../routes/room";
+import { handleGetParentFeed, handleRoomAuth, handleRoomProgress, handleSaveProject } from "../routes/room";
 import { getStorage } from "../storage";
 import { createMockReq, createMockRes } from "./mockHttp";
 
@@ -39,7 +39,19 @@ describe("Parent Feed API (/api/parent/feed)", () => {
     const token = authResult.body.token;
     expect(token).toBeDefined();
 
-    // 2. Save a kid project
+    // 2. Report two finished Msimbo missions (sequence + loops)
+    for (const missionId of ["msimbo-1", "msimbo-2"]) {
+      const progReq = createMockReq({
+        method: "POST",
+        headers: { authorization: `Bearer ${token}` },
+        body: { starsDelta: 10, completedMission: missionId },
+      });
+      const { res: progRes, promise: progPromise } = createMockRes();
+      handleRoomProgress(progReq as any, progRes as any, () => {});
+      await progPromise;
+    }
+
+    // 3. Save a kid project
     const saveReq = createMockReq({
       method: "PUT",
       params: { id: "test-mission-1" },
@@ -70,7 +82,8 @@ describe("Parent Feed API (/api/parent/feed)", () => {
     expect(feedResult.body.kidAvatar).toBe("tiger");
     expect(feedResult.body.roomSlug).toContain("curious-tiger");
     expect(feedResult.body.conceptsMastered).toContain("Sequencing");
-    expect(feedResult.body.dinnerTalkingPoint).toBeDefined();
+    expect(feedResult.body.conceptsMastered).toContain("Loops");
+    expect(feedResult.body.dinnerTalkingPoint).toContain("Count the bananas");
     expect(feedResult.body.mealtimeCards).toBeDefined();
     expect(feedResult.body.mealtimeCards.length).toBe(3);
     expect(feedResult.body.mealtimeCards.map((c: any) => c.category)).toEqual([

@@ -524,14 +524,20 @@ export default function Parents() {
             <div className="mt-5">
               <p className="text-xs font-black uppercase tracking-wider text-cream/45">Concepts Mastered:</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                {viewModel.conceptsMastered.map((concept) => (
-                  <span
-                    key={concept}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-3 py-1 text-xs font-black text-mint"
-                  >
-                    <Check className="size-3.5 stroke-[3]" /> {concept}
+                {viewModel.conceptsMastered.length === 0 ? (
+                  <span className="text-xs font-bold text-cream/45">
+                    Finish the first mission to earn the first badge.
                   </span>
-                ))}
+                ) : (
+                  viewModel.conceptsMastered.map((concept) => (
+                    <span
+                      key={concept}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-3 py-1 text-xs font-black text-mint"
+                    >
+                      <Check className="size-3.5 stroke-[3]" /> {concept}
+                    </span>
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -548,9 +554,12 @@ export default function Parents() {
             <div className="mt-5 h-2 rounded-full bg-forest/8">
               <div
                 className="h-full rounded-full bg-berry transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(15, viewModel.missionsCompleted * 25))}%` }}
+                style={{ width: `${Math.min(100, (viewModel.missionsCompleted / 20) * 100)}%` }}
               />
             </div>
+            <p className="mt-1.5 text-[10px] font-bold text-forest/45">
+              {viewModel.missionsCompleted}/20 missions on the trail
+            </p>
             <Link
               to="/msimbo"
               className="mt-5 inline-flex items-center gap-1.5 text-sm font-black text-berry hover:underline"
@@ -606,22 +615,28 @@ export default function Parents() {
                 </div>
 
                 <div className="mt-5 divide-y divide-forest/8">
-                  {viewModel.recentCreations.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between py-4 first:pt-0">
-                      <div className="flex items-center gap-3">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint text-forest font-bold">
-                          ✨
-                        </span>
-                        <div>
-                          <p className="text-sm font-black text-forest">{item.title}</p>
-                          <p className="text-xs font-bold text-forest/45">{item.date} · Saved in Room</p>
+                  {viewModel.recentCreations.length === 0 ? (
+                    <p className="py-4 text-sm font-bold text-forest/45">
+                      No saved creations yet — when your kid saves a project in Msimbo or Make, it shows up here.
+                    </p>
+                  ) : (
+                    viewModel.recentCreations.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between py-4 first:pt-0">
+                        <div className="flex items-center gap-3">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mint text-forest font-bold">
+                            ✨
+                          </span>
+                          <div>
+                            <p className="text-sm font-black text-forest">{item.title}</p>
+                            <p className="text-xs font-bold text-forest/45">{item.date} · Saved in Room</p>
+                          </div>
                         </div>
+                        <span className="rounded-full bg-mint/50 px-2.5 py-1 text-[10px] font-black text-forest">
+                          Completed
+                        </span>
                       </div>
-                      <span className="rounded-full bg-mint/50 px-2.5 py-1 text-[10px] font-black text-forest">
-                        Completed
-                      </span>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
 
                 <div className="mt-6 rounded-2xl bg-lilac/60 p-4">
@@ -859,6 +874,11 @@ export default function Parents() {
                 </p>
 
                 <div className="mt-5 space-y-3">
+                  {viewModel.recentCreations.length === 0 && (
+                    <p className="rounded-2xl border border-dashed border-forest/15 bg-[#FBFAF3] p-4 text-sm font-bold text-forest/45">
+                      Nothing to share yet — saved projects will appear here with read-only family links.
+                    </p>
+                  )}
                   {viewModel.recentCreations.map((item) => {
                     const isCopied = copiedShareId === item.id;
                     return (

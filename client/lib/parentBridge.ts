@@ -1,5 +1,6 @@
 import type { ParentFeedResponse, MealtimeCard } from "@shared/api";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
+import { CONCEPT_LABELS, completedMissionIds, MISSION_INDEX } from "@shared/missionIndex";
 import type { ActiveRoomState } from "./roomSession";
 
 export interface MathChallenge {
@@ -102,26 +103,38 @@ export function mapParentFeedData(
   const kidAvatarEmoji = iconObj ? iconObj.emoji : "🐯";
 
   const missionsCompleted =
-    feed?.totalMissionsCompleted ?? (activeRoom ? activeRoom.completedMissions.length : 4);
+    feed?.totalMissionsCompleted ?? activeRoom?.completedMissions.length ?? 0;
 
   const totalStars =
-    feed?.totalStars ?? (activeRoom ? (activeRoom.stars || activeRoom.completedMissions.length * 5) : 85);
+    feed?.totalStars ?? activeRoom?.stars ?? 0;
+
+  const localConcepts = (() => {
+    if (!activeRoom) return [] as string[];
+    const labels: string[] = [];
+    for (const id of completedMissionIds(activeRoom.completedMissions)) {
+      const label = CONCEPT_LABELS[MISSION_INDEX[id].concept];
+      if (label && !labels.includes(label)) labels.push(label);
+    }
+    return labels;
+  })();
 
   const conceptsMastered = feed?.conceptsMastered?.length
     ? feed.conceptsMastered
-    : ["Sequencing", "Loops", "Variables & State"];
+    : localConcepts;
 
-  const recentCreations = feed?.recentCreations?.length
-    ? feed.recentCreations
-    : [
-        { id: "demo-1", title: "Safari Dance Party", date: "Today" },
-        { id: "demo-2", title: "Pet Parade Loop Blueprint", date: "Yesterday" },
-      ];
+  const recentCreations = feed?.recentCreations ?? [];
+
+  const localMissionIds = activeRoom
+    ? completedMissionIds(activeRoom.completedMissions)
+    : [];
+  const localLatest = localMissionIds.length
+    ? MISSION_INDEX[localMissionIds[localMissionIds.length - 1]]
+    : undefined;
 
   const dinnerTalkingPoint =
     feed?.dinnerTalkingPoint ||
-    (activeRoom && activeRoom.completedMissions.length > 0
-      ? `Ask your kid how they helped ${kidAvatar} dance and solve today's code challenge!`
+    (localLatest
+      ? `Ask your kid about "${localLatest.title}" — the newest mission they finished in Msimbo!`
       : "Ask your kid which 3 secret icons they picked for their creative room!");
 
   const mealtimeCards = feed?.mealtimeCards?.length ? feed.mealtimeCards : FALLBACK_MEALTIME_CARDS;

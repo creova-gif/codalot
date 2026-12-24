@@ -14,6 +14,7 @@ import {
 } from "@shared/api";
 import { getStorage } from "../storage";
 import { RoomRecord } from "../storage/adapter";
+import { CONCEPT_LABELS, completedMissionIds, MISSION_INDEX } from "../../shared/missionIndex";
 
 const HASH_SALT = process.env.ROOM_HASH_SALT || "codalot-coppa-salt-2026";
 
@@ -377,15 +378,17 @@ export const handleGetParentFeed: RequestHandler = async (req, res) => {
   }
 
   const missionsCount = room.completedMissions.length;
-  const concepts: string[] = ["Sequencing"];
-  if (missionsCount >= 2) concepts.push("Loops");
-  if (missionsCount >= 4) concepts.push("Variables & State");
-  if (missionsCount >= 6) concepts.push("Conditions & Logic");
+  const msimboIds = completedMissionIds(room.completedMissions);
+  const concepts: string[] = [];
+  for (const id of msimboIds) {
+    const label = CONCEPT_LABELS[MISSION_INDEX[id].concept];
+    if (label && !concepts.includes(label)) concepts.push(label);
+  }
 
   const projects = await storage.listProjects(token);
   const shares = await storage.getSharesForRoom(token);
 
-  let recentCreations: ParentFeedResponse["recentCreations"] = projects.map((p) => {
+  const recentCreations: ParentFeedResponse["recentCreations"] = projects.map((p) => {
     const shareToken = shares[p.id];
     return {
       id: p.id,
@@ -396,15 +399,9 @@ export const handleGetParentFeed: RequestHandler = async (req, res) => {
     };
   });
 
-  if (recentCreations.length === 0) {
-    recentCreations = [
-      {
-        id: "starter-sandbox",
-        title: "Hello Garden Adventure",
-        date: new Date().toLocaleDateString(),
-      },
-    ];
-  }
+  const latestMission = msimboIds.length
+    ? MISSION_INDEX[msimboIds[msimboIds.length - 1]]
+    : undefined;
 
   const mealtimeCards = [
     {
@@ -440,10 +437,9 @@ export const handleGetParentFeed: RequestHandler = async (req, res) => {
     totalStars: room.stars || missionsCount * 5,
     conceptsMastered: concepts,
     recentCreations,
-    dinnerTalkingPoint:
-      missionsCount > 0
-        ? `Ask your kid how they helped ${room.avatar || "Nova"} dance and solve today's code challenge!`
-        : `Ask your kid which 3 secret icons they picked for their creative room!`,
+    dinnerTalkingPoint: latestMission
+      ? `Ask your kid about "${latestMission.title}" — the newest mission they finished in Msimbo!`
+      : `Ask your kid which 3 secret icons they picked for their creative room!`,
     mealtimeCards,
   };
 
