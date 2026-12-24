@@ -297,6 +297,15 @@ export default function Teach() {
             >
               <Printer className="size-3.5" /> Print handouts
             </Link>
+            {activeCode && (
+              <Link
+                to={`/teach/print?certs=${activeCode}`}
+                className="flex items-center gap-1.5 rounded-full bg-butter/50 px-3.5 py-1.5 text-xs font-black text-forest hover:bg-butter/70"
+                data-testid="open-print-certs"
+              >
+                <Trophy className="size-3.5" /> Certificates
+              </Link>
+            )}
           </h2>
           <div className="mt-4 space-y-3">
             {lessonPlans.map((lesson, i) => (
