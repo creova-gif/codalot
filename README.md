@@ -14,7 +14,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-R3F-black.svg)](https://threejs.org/)
 [![Blockly](https://img.shields.io/badge/Google-Blockly-orange.svg)](https://developers.google.com/blockly)
 [![COPPA](https://img.shields.io/badge/Privacy-Zero--PII%20COPPA-emerald.svg)](#-zero-pii--coppa-compliance)
-[![Tests](https://img.shields.io/badge/Tests-24%2F24%20Passing-brightgreen.svg)](#-testing--quality-gates)
+[![Tests](https://img.shields.io/badge/Tests-167%2F167%20Passing-brightgreen.svg)](#-testing--quality-gates)
 
 **Codalot** transforms computer science education for kids (ages 5–12) from abstract electronic homework drills into an **authentic, living creative studio**. Every block of code immediately brings characters to life, generates living 3D voxel worlds, composes songs with Web Audio synthesis, and invites parents into active, joyful co-play.
 
@@ -124,7 +124,7 @@
 - **Visual Programming**: Google Blockly with custom bilingual Kiswahili/English blocks and Python/JS code generators
 - **Backend**: Express 5, Node.js, pluggable file/memory storage adapter
 - **Audio**: Web Audio API (real-time oscillator and gain synthesis)
-- **Testing**: Vitest & Bun Test (24/24 unit test coverage)
+- **Testing**: Vitest (167/167 tests passing)
 - **Tooling**: Vite 8, Bun, ESLint, TypeScript
 
 ---

@@ -700,7 +700,7 @@ export default function Learn() {
                   onClick={() => handlePathwayChange(item.id)}
                   className={`group relative overflow-hidden rounded-[26px] p-5 text-left border-2 transition-all ${
                     isActive
-                      ? "border-forest bg-white shadow-[0_6px_0_#173E35] scale-[1.01]"
+                      ? "border-forest bg-white shadow-[0_6px_0_#173E35]"
                       : "border-forest/8 bg-white shadow-card hover:-translate-y-1 hover:border-forest/20"
                   }`}
                 >
