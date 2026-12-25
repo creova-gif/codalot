@@ -18,10 +18,13 @@ import {
 import { ActiveRoomState } from "@/lib/roomSession";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { playPop } from "@/lib/soundFx";
+import { useLang } from "@/lib/marketingLang";
+import type { ClassRosterResponse } from "@shared/api";
 
 interface StudioDashboardProps {
   activeRoom: ActiveRoomState | null;
   xp: number;
+  classRoster?: ClassRosterResponse | null;
   onOpenSoundStudio: () => void;
   onOpenArScanner: () => void;
   onOpenPasscodeModal: () => void;
@@ -30,10 +33,12 @@ interface StudioDashboardProps {
 export function StudioDashboard({
   activeRoom,
   xp,
+  classRoster,
   onOpenSoundStudio,
   onOpenArScanner,
   onOpenPasscodeModal,
 }: StudioDashboardProps) {
+  const { lang, t } = useLang();
   const kidIconObj = PASSCODE_ICONS.find((i) => i.id === activeRoom?.avatar);
   const avatarEmoji = kidIconObj ? kidIconObj.emoji : "🐯";
   const studentName = activeRoom ? activeRoom.roomSlug : "Riley";
@@ -55,16 +60,19 @@ export function StudioDashboard({
   );
 
   const missionGroups = [
-    { title: "Karibu basics", range: [1, 4], icon: Compass, color: "bg-mint text-forest" },
-    { title: "Loops & patterns", range: [5, 10], icon: Layers, color: "bg-lilac text-berry-deep" },
-    { title: "Decisions & combos", range: [11, 16], icon: Zap, color: "bg-butter/60 text-forest" },
-    { title: "Maker showcase", range: [17, 20], icon: Award, color: "bg-coral/20 text-coral" },
+    { title: t("Karibu basics", "Misingi ya Karibu"), range: [1, 4], icon: Compass, color: "bg-mint text-forest" },
+    { title: t("Loops & patterns", "Mizunguko & mitindo"), range: [5, 10], icon: Layers, color: "bg-lilac text-berry-deep" },
+    { title: t("Decisions & combos", "Maamuzi & michanganyo"), range: [11, 16], icon: Zap, color: "bg-butter/60 text-forest" },
+    { title: t("Maker showcase", "Onyesho la wabunifu"), range: [17, 20], icon: Award, color: "bg-coral/20 text-coral" },
   ] as const;
 
   const today = new Date();
   const monday = new Date(today);
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-  const weekDays = ["Mon", "Tue", "Wed", "Thr", "Fri", "Sat", "Sun"].map((day, i) => {
+  const weekDays = (lang === "sw"
+    ? ["Jtt", "Jne", "Jto", "Alh", "Ijm", "Jms", "Jpl"]
+    : ["Mon", "Tue", "Wed", "Thr", "Fri", "Sat", "Sun"]
+  ).map((day, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     return { day, date: d.getDate(), isToday: i === (today.getDay() + 6) % 7 };
@@ -86,7 +94,7 @@ export function StudioDashboard({
                 3D
               </span>
             </div>
-            <p className="text-xs font-semibold text-slate">Creative Coding & STEM Studio</p>
+            <p className="text-xs font-semibold text-slate">{t("Creative Coding & STEM Studio", "Studio ya Coding & STEM")}</p>
           </div>
         </div>
 
@@ -96,42 +104,42 @@ export function StudioDashboard({
             type="button"
             className="flex items-center gap-2 whitespace-nowrap rounded-full bg-forest px-4 py-1.5 text-xs font-black text-cream shadow"
           >
-            <Home className="size-3.5" /> Dashboard
+            <Home className="size-3.5" /> {t("Dashboard", "Dashibodi")}
           </button>
           <Link
             to="/msimbo"
             className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold text-slate hover:text-forest"
           >
-            <Gamepad2 className="size-3.5" /> Arcade
+            <Gamepad2 className="size-3.5" /> {t("Arcade", "Michezo")}
           </Link>
           <button
             type="button"
             onClick={onOpenSoundStudio}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold text-slate hover:text-forest"
           >
-            <Music className="size-3.5" /> Chiptune
+            <Music className="size-3.5" /> {t("Chiptune", "Sauti")}
           </button>
           <button
             type="button"
             onClick={onOpenArScanner}
             className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold text-slate hover:text-forest"
           >
-            <Zap className="size-3.5" /> AR Cards
+            <Zap className="size-3.5" /> {t("AR Cards", "Kadi za AR")}
           </button>
         </div>
 
         {/* Learner Greeting & Room Avatar */}
         <div className="flex items-center justify-end gap-3">
           <div className="text-right">
-            <p className="text-xs font-black text-forest">Hello, {studentName}</p>
+            <p className="text-xs font-black text-forest">{t("Hello", "Habari")}, {studentName}</p>
             <p className="flex items-center justify-end gap-1 text-[11px] font-bold text-mint-dark">
-              <Sparkles className="size-3 text-butter" /> Progress: {progressPct}%
+              <Sparkles className="size-3 text-butter" /> {t("Progress", "Maendeleo")}: {progressPct}%
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenPasscodeModal}
-            title="Room Passcode & Profile"
+            title={t("Room Passcode & Profile", "Msimbo wa Siri & Wasifu")}
             className="grid size-10 place-items-center rounded-full border-2 border-mint bg-mint/40 text-xl shadow-sm transition-transform hover:scale-105"
           >
             {avatarEmoji}
@@ -150,13 +158,13 @@ export function StudioDashboard({
             </div>
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-black">
-                <Sparkles className="size-3 text-butter" /> Safari Code Olympiad
+                <Sparkles className="size-3 text-butter" /> {t("Safari Code Olympiad", "Olimpiadi ya Safari Code")}
               </div>
               <h2 className="mt-3 text-2xl font-black leading-tight tracking-tight">
-                A series of Olympiads
+                {t("A series of Olympiads", "Mfululizo wa olimpiadi")}
               </h2>
               <p className="mt-2 max-w-[240px] text-xs font-medium leading-relaxed text-cream/80">
-                Creative coding quests for erudite young builders from all over the world.
+                {t("Creative coding quests for erudite young builders from all over the world.", "Misheni ya coding kwa wabunifu wadogo kutoka kila mahali.")}
               </p>
             </div>
 
@@ -169,7 +177,7 @@ export function StudioDashboard({
                 <ArrowRight className="size-5" />
               </Link>
               <div className="flex items-center gap-1 text-xs font-black text-butter">
-                <Star className="size-4 fill-butter" /> 500 XP Prize
+                <Star className="size-4 fill-butter" /> {t("500 XP Prize", "Zawadi ya XP 500")}
               </div>
             </div>
           </div>
@@ -181,7 +189,7 @@ export function StudioDashboard({
                 <BookOpen className="size-5" />
               </span>
               <div>
-                <p className="text-[11px] font-bold text-slate">Missions</p>
+                <p className="text-[11px] font-bold text-slate">{t("Missions", "Misheni")}</p>
                 <p className="text-2xl font-black text-forest">{missionsDone}</p>
               </div>
             </div>
@@ -191,7 +199,7 @@ export function StudioDashboard({
                 <Star className="size-5" />
               </span>
               <div>
-                <p className="text-[11px] font-bold text-slate">Stars</p>
+                <p className="text-[11px] font-bold text-slate">{t("Stars", "Nyota")}</p>
                 <p className="text-2xl font-black text-forest">{stars}</p>
               </div>
             </div>
@@ -202,22 +210,22 @@ export function StudioDashboard({
             <div className="flex flex-wrap gap-2">
               {missionsDone > 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-mint bg-mint/50 px-3 py-1.5 text-xs font-extrabold text-forest">
-                  🗺️ {missionsDone} mission{missionsDone === 1 ? "" : "s"}
+                  🗺️ {missionsDone} {t("missions", "misheni")}
                 </span>
               )}
               {lessonsDone > 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-lilac bg-lilac/40 px-3 py-1.5 text-xs font-extrabold text-berry-deep">
-                  📚 {lessonsDone} lesson{lessonsDone === 1 ? "" : "s"}
+                  📚 {lessonsDone} {t("lessons", "masomo")}
                 </span>
               )}
               {makesDone > 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-coral/30 bg-coral/10 px-3 py-1.5 text-xs font-extrabold text-coral">
-                  🛠️ {makesDone} make{makesDone === 1 ? "" : "s"}
+                  🛠️ {makesDone} {t("makes", "kazi")}
                 </span>
               )}
               {quizzesDone > 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-butter bg-butter/40 px-3 py-1.5 text-xs font-extrabold text-forest">
-                  ✅ {quizzesDone} quiz{quizzesDone === 1 ? "" : "zes"}
+                  ✅ {quizzesDone} {t("quizzes", "maswali")}
                 </span>
               )}
             </div>
@@ -227,27 +235,35 @@ export function StudioDashboard({
           <div className="relative overflow-hidden rounded-[28px] bg-forest-deep p-5 text-cream shadow-card">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black uppercase tracking-wider text-mint">
-                3D Voxel Geometry in Action
+                {t("3D Voxel Geometry in Action", "Maumbo ya 3D Voxel")}
               </span>
               <Link to="/msimbo" className="text-cream/40 hover:text-cream">
                 <ArrowRight className="size-4" />
               </Link>
             </div>
             <h3 className="mt-2 text-base font-black text-cream">
-              Creative approaches to plane & 3D shapes
+              {t("Creative approaches to plane & 3D shapes", "Jija la michoro ya 2D & 3D")}
             </h3>
             <div className="mt-4 flex items-center justify-between">
               <div className="-space-x-2 flex items-center">
-                <span className="grid size-7 place-items-center rounded-full border-2 border-forest-deep bg-butter text-[10px] font-black text-forest">
-                  🐯
+                {(classRoster?.members.length ? classRoster.members.slice(0, 3) : [{ avatar: activeRoom?.avatar ?? "tiger" }]).map((m, i) => {
+                  const emoji = PASSCODE_ICONS.find((ic) => ic.id === m.avatar)?.emoji ?? "🐯";
+                  return (
+                    <span
+                      key={i}
+                      className={`grid size-7 place-items-center rounded-full border-2 border-forest-deep text-[10px] font-black ${
+                        i === 0 ? "bg-butter text-forest" : i === 1 ? "bg-mint text-forest" : "bg-berry text-white"
+                      }`}
+                    >
+                      {emoji}
+                    </span>
+                  );
+                })}
+                <span className="pl-3 text-[11px] font-bold text-cream/50">
+                  {classRoster && classRoster.members.length > 0
+                    ? `+${classRoster.members.length} ${t("peers", "wenzie")}`
+                    : t("solo trail", "safari pekee")}
                 </span>
-                <span className="grid size-7 place-items-center rounded-full border-2 border-forest-deep bg-mint text-[10px] font-black text-forest">
-                  🦒
-                </span>
-                <span className="grid size-7 place-items-center rounded-full border-2 border-forest-deep bg-berry text-[10px] font-black text-white">
-                  🚀
-                </span>
-                <span className="pl-3 text-[11px] font-bold text-cream/50">+43 peers</span>
               </div>
               <Link
                 to="/msimbo"
@@ -268,7 +284,7 @@ export function StudioDashboard({
                 <span className="grid size-8 place-items-center rounded-xl bg-forest/10 text-forest">
                   <Zap className="size-4" />
                 </span>
-                <h3 className="text-lg font-black text-forest">Progress</h3>
+                <h3 className="text-lg font-black text-forest">{t("Progress", "Maendeleo")}</h3>
               </div>
               <span className="rounded-full bg-forest/10 px-3 py-1 text-xs font-bold text-forest">
                 {missionsDone}/20
@@ -278,11 +294,11 @@ export function StudioDashboard({
             <div className="mt-4 flex items-baseline gap-6">
               <div>
                 <span className="text-3xl font-black text-forest">{missionsDone}</span>
-                <span className="ml-1 text-xs font-bold text-forest/70">missions</span>
+                <span className="ml-1 text-xs font-bold text-forest/70">{t("missions", "misheni")}</span>
               </div>
               <div>
                 <span className="text-3xl font-black text-forest">{stars}</span>
-                <span className="ml-1 text-xs font-bold text-forest/70">stars</span>
+                <span className="ml-1 text-xs font-bold text-forest/70">{t("stars", "nyota")}</span>
               </div>
               <div>
                 <span className="text-3xl font-black text-forest">{xp}</span>
@@ -296,7 +312,7 @@ export function StudioDashboard({
                 {Array.from({ length: 20 }, (_, i) => i + 1).map((id) => (
                   <div
                     key={id}
-                    title={`Mission ${id}${doneMissionIds.has(id) ? " · done" : ""}`}
+                    title={`${t("Mission", "Misheni")} ${id}${doneMissionIds.has(id) ? ` · ${t("done", "imekamilika")}` : ""}`}
                     className={`flex h-8 items-center justify-center rounded-xl text-[10px] font-black transition-all duration-500 ${
                       doneMissionIds.has(id)
                         ? "bg-forest text-cream shadow-sm"
@@ -308,7 +324,7 @@ export function StudioDashboard({
                 ))}
               </div>
               <p className="mt-2 text-[10px] font-bold text-forest/60">
-                Each star is a mission you finished on the Msimbo trail.
+                {t("Each star is a mission you finished on the Msimbo trail.", "Kila nyota ni misheni uliyomaliza kwenye njia ya Msimbo.")}
               </p>
             </div>
           </div>
@@ -320,15 +336,15 @@ export function StudioDashboard({
                 <Award className="size-5" />
               </span>
               <div>
-                <p className="text-sm font-black text-forest">Your explorer rank</p>
+                <p className="text-sm font-black text-forest">{t("Your explorer rank", "Cheo chako")}</p>
                 <p className="text-xs font-bold text-slate">
                   {missionsDone === 0
-                    ? "Finish a mission to earn your first star"
+                    ? t("Finish a mission to earn your first star", "Maliza misheni kupata nyota yako ya kwanza")
                     : missionsDone < 5
-                      ? "Trail Beginner"
+                      ? t("Trail Beginner", "Mwanzo wa Njia")
                       : missionsDone < 12
-                        ? "Safari Coder"
-                        : "Msimbo Champion"}
+                        ? t("Safari Coder", "Msafiri Coder")
+                        : t("Msimbo Champion", "Bingwa wa Msimbo")}
                 </p>
               </div>
             </div>
@@ -340,8 +356,8 @@ export function StudioDashboard({
           {/* Msimbo trail groups */}
           <div className="space-y-3 rounded-[28px] border border-forest/8 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-black text-forest">Msimbo trail</h4>
-              <span className="text-xs font-bold text-mint-dark">{missionsDone} done</span>
+              <h4 className="text-sm font-black text-forest">{t("Msimbo trail", "Njia ya Msimbo")}</h4>
+              <span className="text-xs font-bold text-mint-dark">{missionsDone} {t("done", "zeko")}</span>
             </div>
 
             {missionGroups.map((group) => {
@@ -367,7 +383,7 @@ export function StudioDashboard({
                     <div>
                       <p className="text-xs font-black text-forest">{group.title}</p>
                       <p className="text-[10px] font-bold text-slate">
-                        Missions {start}–{end}
+                        {t("Missions", "Misheni")} {start}–{end}
                       </p>
                     </div>
                   </div>
@@ -388,9 +404,9 @@ export function StudioDashboard({
         <div className="space-y-5 lg:col-span-3">
           {/* This week — real dates, today highlighted */}
           <div className="rounded-[28px] border border-forest/8 bg-white p-5 shadow-sm">
-            <h4 className="text-sm font-black text-forest">Today’s mission is ready 📚</h4>
+            <h4 className="text-sm font-black text-forest">{t("Today’s mission is ready 📚", "Misheni ya leo iko tayari 📚")}</h4>
             <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-mint-dark">
-              <Sparkles className="size-3" /> Charge your mind
+              <Sparkles className="size-3" /> {t("Charge your mind", "Jaza akili yako")}
             </p>
 
             <div className="mt-4 flex items-center justify-between">
@@ -405,7 +421,7 @@ export function StudioDashboard({
                     {d.date}
                   </span>
                   {d.isToday ? (
-                    <span className="mt-0.5 text-[9px] font-black text-mint-dark">today</span>
+                    <span className="mt-0.5 text-[9px] font-black text-mint-dark">{t("today", "leo")}</span>
                   ) : (
                     <span className="mt-0.5 text-[9px] text-transparent">·</span>
                   )}
@@ -418,13 +434,13 @@ export function StudioDashboard({
           <div className="rounded-[28px] border border-forest/8 bg-white p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
               <h4 className="text-xs font-black uppercase tracking-wider text-slate">
-                Your progress mix
+                {t("Your progress mix", "Mchanganyiko wako")}
               </h4>
             </div>
 
             {totalDone === 0 ? (
               <p className="text-xs font-bold text-slate">
-                Finish a mission, lesson or quiz and this chart fills up.
+                {t("Finish a mission, lesson or quiz and this chart fills up.", "Maliza misheni, somo au jaribio na chati hii itajaa.")}
               </p>
             ) : (
               <>
@@ -433,37 +449,37 @@ export function StudioDashboard({
                     <div
                       className="bg-mint-dark"
                       style={{ width: `${(missionsDone / totalDone) * 100}%` }}
-                      title={`${missionsDone} missions`}
+                      title={`${missionsDone} ${t("missions", "misheni")}`}
                     />
                   )}
                   {lessonsDone > 0 && (
                     <div
                       className="bg-berry"
                       style={{ width: `${(lessonsDone / totalDone) * 100}%` }}
-                      title={`${lessonsDone} lessons`}
+                      title={`${lessonsDone} ${t("lessons", "masomo")}`}
                     />
                   )}
                   {makesDone > 0 && (
                     <div
                       className="bg-coral"
                       style={{ width: `${(makesDone / totalDone) * 100}%` }}
-                      title={`${makesDone} makes`}
+                      title={`${makesDone} ${t("makes", "kazi")}`}
                     />
                   )}
                   {quizzesDone > 0 && (
                     <div
                       className="bg-butter"
                       style={{ width: `${(quizzesDone / totalDone) * 100}%` }}
-                      title={`${quizzesDone} quizzes`}
+                      title={`${quizzesDone} ${t("quizzes", "maswali")}`}
                     />
                   )}
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-bold text-forest/60">
-                  {missionsDone > 0 && <span>Missions · {missionsDone}</span>}
-                  {lessonsDone > 0 && <span>Lessons · {lessonsDone}</span>}
-                  {makesDone > 0 && <span>Makes · {makesDone}</span>}
-                  {quizzesDone > 0 && <span>Quizzes · {quizzesDone}</span>}
+                  {missionsDone > 0 && <span>{t("Missions", "Misheni")} · {missionsDone}</span>}
+                  {lessonsDone > 0 && <span>{t("Lessons", "Masomo")} · {lessonsDone}</span>}
+                  {makesDone > 0 && <span>{t("Makes", "Kazi")} · {makesDone}</span>}
+                  {quizzesDone > 0 && <span>{t("Quizzes", "Maswali")} · {quizzesDone}</span>}
                 </div>
               </>
             )}
@@ -472,16 +488,16 @@ export function StudioDashboard({
           {/* Habit card — berry, kit's secondary accent */}
           <div className="rounded-[28px] bg-berry-deep p-5 text-white shadow-card">
             <span className="text-2xl">📖</span>
-            <h4 className="mt-2 text-sm font-black">Daily routine increases memory</h4>
+            <h4 className="mt-2 text-sm font-black">{t("Daily routine increases memory", "Tabia ya kila siku huimarisha kumbukumbu")}</h4>
             <p className="mt-1 text-xs font-medium text-white/80">
-              Every star you earn stays forever — come back tomorrow for the next one.
+              {t("Every star you earn stays forever — come back tomorrow for the next one.", "Kila nyota unayopata hubaki milele — rudi kesho kwa nyingine.")}
             </p>
           </div>
 
           {/* Next up — real next mission, no fabricated durations */}
           <div className="space-y-3 rounded-[28px] border border-forest/8 bg-white p-5 shadow-sm">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate">
-              Next up for you
+              {t("Next up for you", "Inayokufuata")}
             </h4>
 
             <Link
@@ -490,10 +506,10 @@ export function StudioDashboard({
             >
               <div>
                 <p className="text-xs font-black text-forest">
-                  {nextMissionId ? `Mission ${nextMissionId}` : "Trail complete!"}
+                  {nextMissionId ? `${t("Mission", "Misheni")} ${nextMissionId}` : t("Trail complete!", "Njia imekamilika!")}
                 </p>
                 <p className="text-[10px] font-bold text-mint-dark">
-                  {nextMissionId ? "Continue the Msimbo trail" : "Replay a favorite mission"}
+                  {nextMissionId ? t("Continue the Msimbo trail", "Endelea na njia ya Msimbo") : t("Replay a favorite mission", "Cheza tena misheni unayoipenda")}
                 </p>
               </div>
               <span className="text-2xl">🗺️</span>
@@ -505,8 +521,8 @@ export function StudioDashboard({
               className="flex w-full items-center justify-between rounded-2xl border border-coral/25 bg-coral/10 p-3.5 text-left transition-colors hover:border-coral/40"
             >
               <div>
-                <p className="text-xs font-black text-forest">Scan an AR card</p>
-                <p className="text-[10px] font-bold text-coral">Bring a mission into the room</p>
+                <p className="text-xs font-black text-forest">{t("Scan an AR card", "Changanua kadi ya AR")}</p>
+                <p className="text-[10px] font-bold text-coral">{t("Bring a mission into the room", "Leta misheni ndani ya chumba")}</p>
               </div>
               <span className="text-2xl">📷</span>
             </button>
@@ -520,32 +536,32 @@ export function StudioDashboard({
           to="/"
           className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-black text-slate hover:text-forest"
         >
-          <Home className="size-4" /> Home
+          <Home className="size-4" /> {t("Home", "Nyumbani")}
         </Link>
         <button
           type="button"
           className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-forest px-4 py-1.5 text-xs font-black text-cream shadow"
         >
-          <Layers className="size-4" /> Studio
+          <Layers className="size-4" /> {t("Studio", "Studio")}
         </button>
         <Link
           to="/msimbo"
           className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-black text-slate hover:text-forest"
         >
-          <Gamepad2 className="size-4" /> Arcade
+          <Gamepad2 className="size-4" /> {t("Arcade", "Michezo")}
         </Link>
         <button
           type="button"
           onClick={onOpenSoundStudio}
           className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-black text-slate hover:text-forest"
         >
-          <Music className="size-4" /> Chiptune
+          <Music className="size-4" /> {t("Chiptune", "Sauti")}
         </button>
         <Link
           to="/parents"
           className="flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-black text-slate hover:text-forest"
         >
-          <Users className="size-4" /> Grown-Ups
+          <Users className="size-4" /> {t("Grown-Ups", "Wazazi")}
         </Link>
       </nav>
     </div>

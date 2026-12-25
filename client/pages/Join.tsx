@@ -6,11 +6,13 @@ import { getActiveRoom, setRoomClass, ActiveRoomState } from "@/lib/roomSession"
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { playPop, playSnap, playVictory } from "@/lib/soundFx";
+import { useLang } from "@/lib/marketingLang";
 import type { ClassInfoResponse } from "@shared/api";
 
 type JoinStep = "enter-code" | "confirm" | "done";
 
 export default function Join() {
+  const { t } = useLang();
   const { code: urlCode } = useParams<{ code?: string }>();
   const [step, setStep] = useState<JoinStep>(urlCode ? "confirm" : "enter-code");
   const [codeInput, setCodeInput] = useState(urlCode ?? "");
@@ -41,7 +43,7 @@ export default function Join() {
       setCodeInput(info.code);
       setStep("confirm");
     } catch (err: any) {
-      setErrorMsg(err.message || "No class found with that code.");
+      setErrorMsg(err.message || t("No class found with that code.", "Hakuna darasa kwa msimbo huo."));
       setStep("enter-code");
     } finally {
       setLoading(false);
@@ -60,7 +62,7 @@ export default function Join() {
       playVictory();
       setStep("done");
     } catch (err: any) {
-      setErrorMsg(err.message || "Could not join the class.");
+      setErrorMsg(err.message || t("Could not join the class.", "Imeshindikana kujiunga na darasa."));
     } finally {
       setLoading(false);
     }
@@ -84,15 +86,15 @@ export default function Join() {
           <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-mint/60 text-3xl">
             🏫
           </span>
-          <h1 className="text-2xl font-black text-forest">Join your class</h1>
+          <h1 className="text-2xl font-black text-forest">{t("Join your class", "Jiunge na darasa lako")}</h1>
           <p className="mt-2 text-sm font-semibold text-forest/70">
-            Type the class code from the board — it looks like <span className="font-mono">baobab-42</span>
+            {t("Type the class code from the board — it looks like", "Andika msimbo wa darasa kutoka ubaoni — unaonekana kama")} <span className="font-mono">baobab-42</span>
           </p>
           <input
             value={codeInput}
             onChange={(e) => setCodeInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSubmitCode()}
-            placeholder="class code"
+            placeholder={t("class code", "msimbo wa darasa")}
             autoCapitalize="none"
             autoCorrect="off"
             className="mt-6 w-full rounded-2xl border-2 border-forest/15 bg-cream/60 px-4 py-3 text-center font-mono text-lg font-bold text-forest outline-none focus:border-berry"
@@ -104,7 +106,7 @@ export default function Join() {
             disabled={loading || !codeInput.trim()}
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-forest px-6 py-3 text-sm font-black text-cream transition hover:bg-forest/90 disabled:opacity-50"
           >
-            {loading ? "Checking…" : "Find my class"} <ArrowRight className="size-4" />
+            {loading ? t("Checking…", "Inatafuta…") : t("Find my class", "Tafuta darasa langu")} <ArrowRight className="size-4" />
           </button>
         </div>
       )}
@@ -116,7 +118,7 @@ export default function Join() {
           </span>
           <h1 className="text-2xl font-black text-forest">{classInfo.name}</h1>
           <p className="mt-2 flex items-center justify-center gap-2 text-sm font-semibold text-forest/70">
-            <Users className="size-4" /> {classInfo.memberCount} explorers already inside
+            <Users className="size-4" /> {classInfo.memberCount} {t("explorers already inside", "wachunguzi wamo ndani")}
           </p>
 
           {errorMsg && <p className="mt-4 text-sm font-bold text-coral" role="alert">{errorMsg}</p>}
@@ -129,13 +131,13 @@ export default function Join() {
                 className="flex w-full items-center justify-center gap-3 rounded-2xl bg-forest px-6 py-3 text-sm font-black text-cream transition hover:bg-forest/90 disabled:opacity-50"
               >
                 <span className="text-xl">{avatarEmoji}</span>
-                {loading ? "Joining…" : `Continue as ${activeRoom.roomSlug}`}
+                {loading ? t("Joining…", "Inajiunga…") : t(`Continue as ${activeRoom.roomSlug}`, `Endelea kama ${activeRoom.roomSlug}`)}
               </button>
               <button
                 onClick={() => { playSnap(); setPasscodeOpen(true); }}
                 className="w-full rounded-2xl border-2 border-forest/15 px-6 py-3 text-sm font-black text-forest transition hover:border-berry"
               >
-                Not you? Use different explorer icons
+                {t("Not you? Use different explorer icons", "Sio wewe? Tumia alama nyingine")}
               </button>
             </div>
           ) : (
@@ -143,7 +145,7 @@ export default function Join() {
               onClick={() => { playPop(); setPasscodeOpen(true); }}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-forest px-6 py-3 text-sm font-black text-cream transition hover:bg-forest/90"
             >
-              Pick your 3 secret icons <ArrowRight className="size-4" />
+              {t("Pick your 3 secret icons", "Chagua alama zako 3 za siri")} <ArrowRight className="size-4" />
             </button>
           )}
         </div>
@@ -154,18 +156,18 @@ export default function Join() {
           <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-mint text-3xl">
             <PartyPopper className="size-7 text-forest" />
           </span>
-          <h1 className="text-2xl font-black text-forest">Karibu! You're in!</h1>
+          <h1 className="text-2xl font-black text-forest">{t("Karibu! You're in!", "Karibu! Umeingia!")}</h1>
           <p className="mt-2 text-sm font-semibold text-forest/70">
-            {avatarEmoji} {activeRoom?.roomSlug} joined <strong>{joinedClassName}</strong>. Your teacher can now cheer you on.
+            {avatarEmoji} {activeRoom?.roomSlug} {t("joined", "amejiunga na")} <strong>{joinedClassName}</strong>. {t("Your teacher can now cheer you on.", "Mwalimu wako anaweza kukupa moyo sasa.")}
           </p>
           <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-mint/40 px-4 py-2 text-xs font-black text-forest">
-            <Check className="size-4" /> Class plaza unlocked — classmates appear in your world
+            <Check className="size-4" /> {t("Class plaza unlocked — classmates appear in your world", "Uwanja wa darasa umefunguka — wenzie wataonekana katika ulimwengu wako")}
           </div>
           <Link
             to="/msimbo"
             className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-forest px-6 py-3 text-sm font-black text-cream transition hover:bg-forest/90"
           >
-            Open the studio <ArrowRight className="size-4" />
+            {t("Open the studio", "Fungua studio")} <ArrowRight className="size-4" />
           </Link>
         </div>
       )}

@@ -195,7 +195,9 @@ function registerBlocks() {
 export default function Msimbo() {
   const blocklyRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
-  const [language, setLanguage] = useState<MsimboLanguage>("en");
+  const [language, setLanguage] = useState<MsimboLanguage>(() =>
+    typeof localStorage !== "undefined" && localStorage.getItem("codalot-lang") === "sw" ? "sw" : "en"
+  );
   const [englishOnly, setEnglishOnly] = useState(false);
   const [aiOff, setAiOff] = useState(false);
   const [missionIndex, setMissionIndex] = useState(0);
@@ -734,6 +736,11 @@ export default function Msimbo() {
   const handleLanguageChange = (nextLanguage: MsimboLanguage) => {
     if (englishOnly) return;
     setLanguage(nextLanguage);
+    try {
+      localStorage.setItem("codalot-lang", nextLanguage);
+    } catch {
+      /* private mode — session-only */
+    }
   };
 
   const showHint = () => {

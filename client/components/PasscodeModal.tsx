@@ -3,6 +3,7 @@ import { Sparkles, X, Check, ArrowRight, ShieldCheck, Volume2 } from "lucide-rea
 import { PASSCODE_ICONS, PasscodeIcon } from "@shared/lib/icons";
 import { authenticateRoom, ActiveRoomState } from "@/lib/roomSession";
 import { playPop, playSnap, playVictory, playBoing } from "@/lib/soundFx";
+import { useLang } from "@/lib/marketingLang";
 
 interface PasscodeModalProps {
   isOpen: boolean;
@@ -11,6 +12,7 @@ interface PasscodeModalProps {
 }
 
 export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps) {
+  const { t } = useLang();
   const [mode, setMode] = useState<"login" | "create">("create");
   const [selectedIcons, setSelectedIcons] = useState<string[]>([]);
   const [category, setCategory] = useState<string>("all");
@@ -44,12 +46,12 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
   if (!isOpen) return null;
 
   const categories = [
-    { id: "all", label: "🌟 All" },
-    { id: "animals", label: "🐯 Animals" },
-    { id: "space", label: "🚀 Space" },
-    { id: "food", label: "🍕 Treats" },
-    { id: "nature", label: "🌻 Nature" },
-    { id: "fun", label: "🎸 Fun" },
+    { id: "all", label: t("🌟 All", "🌟 Zote") },
+    { id: "animals", label: t("🐯 Animals", "🐯 Wanyama") },
+    { id: "space", label: t("🚀 Space", "🚀 Anga") },
+    { id: "food", label: t("🍕 Treats", "🍕 Vitamu") },
+    { id: "nature", label: t("🌻 Nature", "🌻 Asili") },
+    { id: "fun", label: t("🎸 Fun", "🎸 Kucheza") },
   ];
 
   const filteredIcons =
@@ -68,7 +70,10 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
     }
     setSelectedIcons(next);
     setScreenReaderAnnouncement(
-      `Selected ${icon.label} for slot ${next.length}. ${3 - next.length} icons remaining.`
+      t(
+        `Selected ${icon.label} for slot ${next.length}. ${3 - next.length} icons remaining.`,
+        `Umechagua ${icon.label} kwa nafasi ${next.length}. Alama ${3 - next.length} zimebaki.`
+      )
     );
   };
 
@@ -80,14 +85,17 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
     const next = selectedIcons.filter((_, i) => i !== index);
     setSelectedIcons(next);
     setScreenReaderAnnouncement(
-      `Removed ${removedIcon?.label || "icon"} from slot ${index + 1}. ${3 - next.length} icons needed.`
+      t(
+        `Removed ${removedIcon?.label || "icon"} from slot ${index + 1}. ${3 - next.length} icons needed.`,
+        `Umeondoa ${removedIcon?.label || "alama"} kwenye nafasi ${index + 1}. Unahitaji alama ${3 - next.length}.`
+      )
     );
   };
 
   const handleSubmit = async () => {
     if (selectedIcons.length !== 3) {
       playBoing();
-      const msg = "Pick all 3 secret icons to unlock your room!";
+      const msg = t("Pick all 3 secret icons to unlock your room!", "Chagua alama zote 3 za siri kufungua chumba chako!");
       setErrorMsg(msg);
       setScreenReaderAnnouncement(msg);
       return;
@@ -95,7 +103,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
 
     setLoading(true);
     setErrorMsg(null);
-    setScreenReaderAnnouncement("Opening your secret room...");
+    setScreenReaderAnnouncement(t("Opening your secret room...", "Inafungua chumba chako cha siri..."));
 
     const passcode: [string, string, string] = [
       selectedIcons[0],
@@ -108,12 +116,12 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
 
     if (result.success && result.room) {
       playVictory();
-      setScreenReaderAnnouncement("Room unlocked successfully! Entering studio.");
+      setScreenReaderAnnouncement(t("Room unlocked successfully! Entering studio.", "Chumba kimefunguka! Unaingia studio."));
       onSuccess(result.room);
       onClose();
     } else {
       playBoing();
-      const err = result.error || "Could not find that secret code. Let's try again!";
+      const err = result.error || t("Could not find that secret code. Let's try again!", "Hatukupata msimbo huo wa siri. Jaribu tena!");
       setErrorMsg(err);
       setScreenReaderAnnouncement(err);
     }
@@ -140,7 +148,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
           type="button"
           onClick={onClose}
           className="absolute right-5 top-5 rounded-full bg-forest/5 p-2.5 text-forest/70 transition-all hover:bg-forest/15 hover:text-forest focus-visible:ring-2 focus-visible:ring-berry"
-          aria-label="Close secret room dialog"
+          aria-label={t("Close secret room dialog", "Funga kidirisha cha chumba cha siri")}
         >
           <X className="size-5" />
         </button>
@@ -149,23 +157,23 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
         <div className="text-center">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-mint/35 px-3.5 py-1 text-xs font-black text-forest">
             <Sparkles className="size-3.5 text-mint-dark" />
-            Zero-Password Kid Privacy (COPPA Safe)
+            {t("Zero-Password Kid Privacy (COPPA Safe)", "Faragha ya Mtoto Bila Nenosiri")}
           </div>
           <h2
             id="passcode-modal-title"
             className="mt-3 text-2xl font-black tracking-tight text-forest sm:text-3xl"
           >
-            {mode === "create" ? "Create Your Secret Room" : "Welcome Back! Unlock Your Room"}
+            {mode === "create" ? t("Create Your Secret Room", "Tengeneza Chumba chako cha Siri") : t("Welcome Back! Unlock Your Room", "Karibu Tena! Fungua Chumba chako")}
           </h2>
           <p id="passcode-modal-desc" className="mt-1 text-sm font-semibold text-forest/70">
             {mode === "create"
-              ? "Choose 3 secret icons. Remember them so you can find your projects anytime!"
-              : "Tap your 3 secret icons to re-open your saved creations."}
+              ? t("Choose 3 secret icons. Remember them so you can find your projects anytime!", "Chagua alama 3 za siri. Zikumbuke ili upate miradi yako wakati wowote!")
+              : t("Tap your 3 secret icons to re-open your saved creations.", "Gusa alama zako 3 za siri kufungua tena kazi zako.")}
           </p>
         </div>
 
         {/* Mode Toggle Tabs */}
-        <div className="mt-5 flex justify-center gap-2" role="tablist" aria-label="Room access type">
+        <div className="mt-5 flex justify-center gap-2" role="tablist" aria-label={t("Room access type", "Aina ya kuingia")}>
           <button
             type="button"
             role="tab"
@@ -180,7 +188,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
                 : "border border-forest/10 bg-cream text-forest hover:bg-forest/5"
             }`}
           >
-            Create New Room
+            {t("Create New Room", "Chumba Kipya")}
           </button>
           <button
             type="button"
@@ -196,7 +204,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
                 : "border border-forest/10 bg-cream text-forest hover:bg-forest/5"
             }`}
           >
-            I Already Have a Code
+            {t("I Already Have a Code", "Nina Msimbo Tayari")}
           </button>
         </div>
 
@@ -204,7 +212,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
         <div
           className="mt-6 flex justify-center gap-3 sm:gap-4"
           role="group"
-          aria-label="Selected 3-icon passcode"
+          aria-label={t("Selected 3-icon passcode", "Alama 3 ulizochagua")}
         >
           {[0, 1, 2].map((idx) => {
             const iconId = selectedIcons[idx];
@@ -219,8 +227,8 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
                 onClick={() => icon && handleRemoveSlot(idx)}
                 aria-label={
                   icon
-                    ? `Slot ${idx + 1}: ${icon.label}. Press to clear.`
-                    : `Slot ${idx + 1}: Empty. Select an icon below.`
+                    ? t(`Slot ${idx + 1}: ${icon.label}. Press to clear.`, `Nafasi ${idx + 1}: ${icon.label}. Gusa kuondoa.`)
+                    : t(`Slot ${idx + 1}: Empty. Select an icon below.`, `Nafasi ${idx + 1}: Tupu. Chagua alama hapa chini.`)
                 }
                 className={`relative flex size-20 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 transition-all sm:size-24 focus-visible:ring-2 focus-visible:ring-berry ${
                   icon
@@ -245,7 +253,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
                   </>
                 ) : (
                   <span className="text-xs font-black text-forest/40">
-                    Icon {idx + 1}
+                    {t("Icon", "Alama")} {idx + 1}
                   </span>
                 )}
               </button>
@@ -257,7 +265,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
         <div
           className="mt-6 flex flex-wrap justify-center gap-1.5"
           role="group"
-          aria-label="Icon categories"
+          aria-label={t("Icon categories", "Makundi ya alama")}
         >
           {categories.map((c) => (
             <button
@@ -280,7 +288,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
         <div
           className="mt-4 grid max-h-48 grid-cols-6 gap-2 overflow-y-auto rounded-2xl border border-forest/10 bg-cream/40 p-3 sm:grid-cols-8"
           role="group"
-          aria-label="Icon selection grid"
+          aria-label={t("Icon selection grid", "Gridi ya kuchagua alama")}
         >
           {filteredIcons.map((icon) => (
             <button
@@ -288,7 +296,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
               type="button"
               onClick={() => handleSelectIcon(icon)}
               className="group flex flex-col items-center justify-center rounded-xl p-2 transition-all hover:bg-butter/50 hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-berry"
-              aria-label={`Select ${icon.label}`}
+              aria-label={t(`Select ${icon.label}`, `Chagua ${icon.label}`)}
               title={icon.label}
             >
               <span className="text-2xl" aria-hidden="true">
@@ -315,7 +323,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 text-xs font-bold text-forest/55">
             <ShieldCheck className="size-4 text-mint-dark shrink-0" />
-            <span>Zero personal information collected or stored.</span>
+            <span>{t("Zero personal information collected or stored.", "Hakuna taarifa binafsi inayokusanywa wala kuhifadhiwa.")}</span>
           </div>
 
           <button
@@ -328,7 +336,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
                 : "bg-forest/40 cursor-not-allowed opacity-60"
             }`}
           >
-            {loading ? "Opening Room..." : mode === "create" ? "Enter My Room" : "Unlock Room"}
+            {loading ? t("Opening Room...", "Inafungua...") : mode === "create" ? t("Enter My Room", "Ingia Chumba changu") : t("Unlock Room", "Fungua Chumba")}
             <ArrowRight className="size-4" />
           </button>
         </div>
