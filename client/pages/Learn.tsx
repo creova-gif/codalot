@@ -39,6 +39,7 @@ import type { ClassRosterResponse } from "@shared/api";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { PasscodeModal } from "@/components/PasscodeModal";
 import { useLang } from "@/lib/marketingLang";
+import { lessonSw, pathwaySw, levelSw, lessonTypeSw, homeworkSw, quizSw } from "@/lib/learnContentSw";
 import { StudioDashboard } from "@/components/StudioDashboard";
 import { SoundStudioModal } from "@/components/SoundStudioModal";
 import { ArScannerModal } from "@/components/ArScannerModal";
@@ -206,7 +207,7 @@ const quizQuestions = [
 ];
 
 export default function Learn() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [searchParams] = useSearchParams();
   const [activePathway, setActivePathway] = useState<PathwayId>("quest");
   const [activeLessonIndex, setActiveLessonIndex] = useState(1);
@@ -319,7 +320,11 @@ export default function Learn() {
   const currentLessons = lessonPlans[activePathway];
   const activeLesson = currentLessons[activeLessonIndex] ?? currentLessons[0];
   const activeHomework = homework.find((item) => item.id === selectedHomeworkId) ?? homework[0];
-  const currentQuestion = quizQuestions[quizIndex];
+  const currentQuestion = lang === "sw" && quizSw[quizIndex]
+    ? { ...quizQuestions[quizIndex], ...quizSw[quizIndex] }
+    : quizQuestions[quizIndex];
+  const activeHomeworkTasks =
+    lang === "sw" ? (homeworkSw[activeHomework.id]?.tasks ?? activeHomework.tasks) : activeHomework.tasks;
   const completedQuizAnswers = Object.keys(quizAnswers).length;
 
   const quizScore = useMemo(() => {
@@ -380,12 +385,15 @@ export default function Learn() {
     playPop();
     if (activeLesson.id === "hello") {
       const match = activeCode.match(/\b(?:friend|friendName)\s*=\s*["']([^"']+)["']/);
-      setRunResult(`Nice job! Nova says: “Hi, ${match?.[1] || "friend"}!”`);
+      setRunResult(t(`Nice job! Nova says: “Hi, ${match?.[1] || "friend"}!”`, `Kazi nzuri! Nova anasema: “Habari, ${match?.[1] || "rafiki"}!”`));
       awardXp(`run:${activeLesson.id}`, 10);
       playVictory();
       return;
     }
-    setRunResult(`It works! Your ${activeLesson.title.toLowerCase()} is coming to life.`);
+    setRunResult(t(
+      `It works! Your ${activeLesson.title.toLowerCase()} is coming to life.`,
+      `Inafanya kazi! ${lessonSw[activeLesson.id]?.title ?? activeLesson.title} yako inakuja hai.`
+    ));
     awardXp(`run:${activeLesson.id}`, 10);
     playVictory();
   };
@@ -538,7 +546,7 @@ export default function Learn() {
                 </span>
               </div>
               <p className="text-xs font-bold text-forest/60">
-                {currentLevel.title} · {xp} {t("XP Earned", "XP Uliyopata")}
+                {t(currentLevel.title, levelSw[currentLevel.level]?.title)} · {xp} {t("XP Earned", "XP Uliyopata")}
               </p>
             </div>
           </div>
@@ -562,14 +570,14 @@ export default function Learn() {
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-coral/15 px-3 py-1.5 text-xs font-black text-coral">
               <Flame size={14} className="fill-current" />
-              <span>4-Day Streak</span>
+              <span>⭐ {activeRoom?.stars ?? 0} {t("stars", "nyota")}</span>
             </div>
 
             <Link
               to="/msimbo"
               className="inline-flex items-center gap-1.5 rounded-full bg-mint px-4 py-2 text-xs font-black text-forest shadow-[0_3px_0_#1a8052] hover:-translate-y-0.5 transition-transform"
             >
-              <Sparkles size={13} /> Open Studio
+              <Sparkles size={13} /> {t("Open Studio", "Fungua Studio")}
             </Link>
           </div>
         </div>
@@ -585,22 +593,22 @@ export default function Learn() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-white/20 backdrop-blur px-3 py-1 text-xs font-black">
                 <Sparkles size={12} className="text-butter" />
-                <span>Featured Adventure · {pathway.badge}</span>
+                <span>{t("Featured Adventure", "Safari Maalum")} · {t(pathway.badge, pathwaySw[pathway.id]?.badge)}</span>
               </div>
 
               <h2 className="mt-4 text-3xl sm:text-4xl font-black tracking-tight leading-tight">
-                {pathway.title}
+                {t(pathway.title, pathwaySw[pathway.id]?.title)}
               </h2>
               <p className="mt-2 max-w-lg text-sm sm:text-base font-semibold text-white/85 leading-relaxed">
-                {pathway.description}. Next up: <strong className="text-butter">{activeLesson.title}</strong>
+                {t(pathway.description, pathwaySw[pathway.id]?.description)}. {t("Next up:", "Inayofuata:")} <strong className="text-butter">{t(activeLesson.title, lessonSw[activeLesson.id]?.title)}</strong>
               </p>
             </div>
 
             <div className="mt-6 pt-4 border-t border-white/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex-1 max-w-xs">
                 <div className="flex justify-between text-xs font-black mb-1.5">
-                  <span>Adventure Progress</span>
-                  <span className="text-butter">{lessonProgress}% Complete</span>
+                  <span>{t("Adventure Progress", "Maendeleo ya Safari")}</span>
+                  <span className="text-butter">{lessonProgress}% {t("Complete", "Imekamilika")}</span>
                 </div>
                 <div className="h-3 w-full rounded-full bg-black/25 overflow-hidden">
                   <div
@@ -619,7 +627,7 @@ export default function Learn() {
                   }}
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-black text-forest shadow-lg hover:bg-cream hover:scale-105 active:scale-95 transition-all"
                 >
-                  <span>Continue Lesson</span>
+                  <span>{t("Continue Lesson", "Endelea Somo")}</span>
                   <ArrowRight size={16} />
                 </button>
               </div>
@@ -630,8 +638,8 @@ export default function Learn() {
           <div className="rounded-[32px] border border-forest/10 bg-white p-6 shadow-card lg:col-span-4 flex flex-col justify-between">
             <div className="flex items-center justify-between pb-3 border-b border-forest/8">
               <div>
-                <p className="text-xs font-black uppercase tracking-wider text-berry">Daily Rhythm</p>
-                <h3 className="text-lg font-black text-forest">This Week's Goal</h3>
+                <p className="text-xs font-black uppercase tracking-wider text-berry">{t("Daily Rhythm", "Mpigo wa Kila Siku")}</p>
+                <h3 className="text-lg font-black text-forest">{t("This Week's Goal", "Lengo la Wiki Hii")}</h3>
               </div>
               <span className="grid size-10 place-items-center rounded-2xl bg-coral/15 text-coral">
                 <Flame size={20} className="fill-current" />
@@ -644,7 +652,10 @@ export default function Learn() {
                 const today = new Date();
                 const monday = new Date(today);
                 monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-                return ["Mon", "Tue", "Wed", "Thu", "Fri"].map((day, i) => {
+                return (lang === "sw"
+                  ? ["Jtt", "Jne", "Jto", "Alh", "Ijm"]
+                  : ["Mon", "Tue", "Wed", "Thu", "Fri"]
+                ).map((day, i) => {
                   const d = new Date(monday);
                   d.setDate(monday.getDate() + i);
                   const isToday = i === (today.getDay() + 6) % 7;
@@ -669,13 +680,13 @@ export default function Learn() {
             {/* Quick Stats Pill Row */}
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-forest/8 text-center">
               <div className="rounded-xl bg-forest/5 p-2.5">
-                <p className="text-[10px] font-black uppercase text-forest/50">Missions</p>
+                <p className="text-[10px] font-black uppercase text-forest/50">{t("Missions", "Misheni")}</p>
                 <p className="text-xl font-black text-forest">
                   {(getActiveRoom()?.completedMissions ?? []).filter((m) => m.startsWith("msimbo-")).length}
                 </p>
               </div>
               <div className="rounded-xl bg-butter/40 p-2.5">
-                <p className="text-[10px] font-black uppercase text-forest/50">Stars Earned</p>
+                <p className="text-[10px] font-black uppercase text-forest/50">{t("Stars Earned", "Nyota Ulizopata")}</p>
                 <p className="text-xl font-black text-forest">⭐ {getActiveRoom()?.stars ?? 0}</p>
               </div>
             </div>
@@ -686,12 +697,12 @@ export default function Learn() {
         <section className="mb-8" aria-labelledby="topics-heading">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-wider text-berry">Learning Tracks</p>
+              <p className="text-xs font-black uppercase tracking-wider text-berry">{t("Learning Tracks", "Njia za Kujifunza")}</p>
               <h2 id="topics-heading" className="text-2xl font-black tracking-tight text-forest">
-                Explore Topic Worlds
+                {t("Explore Topic Worlds", "Chunguza Ulimwengu wa Mada")}
               </h2>
             </div>
-            <span className="text-xs font-bold text-forest/50">6 Worlds · Bilingual Blockly & Python</span>
+            <span className="text-xs font-bold text-forest/50">{t("6 Worlds · Bilingual Blockly & Python", "Viumba 6 · Blockly & Python Lugha Mbili")}</span>
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -713,19 +724,19 @@ export default function Learn() {
                       {item.emoji}
                     </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${item.color}`}>
-                      {item.badge}
+                      {t(item.badge, pathwaySw[item.id]?.badge)}
                     </span>
                   </div>
 
                   <h3 className="mt-4 text-lg font-black text-forest group-hover:text-berry transition-colors">
-                    {item.title}
+                    {t(item.title, pathwaySw[item.id]?.title)}
                   </h3>
                   <p className="mt-1 text-xs font-semibold text-forest/60 line-clamp-2">
-                    {item.description}
+                    {t(item.description, pathwaySw[item.id]?.description)}
                   </p>
 
                   <div className="mt-4 flex items-center justify-between pt-3 border-t border-forest/6 text-xs font-black">
-                    <span className="text-forest/50">{item.lessons}</span>
+                    <span className="text-forest/50">{t(item.lessons, pathwaySw[item.id]?.lessons)}</span>
                     <div className="flex items-center gap-1.5 text-berry">
                       <span>{pathwayProgress[item.id]}%</span>
                       <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -764,8 +775,8 @@ export default function Learn() {
             data-testid="class-goal-banner"
           >
             <div className="flex items-center justify-between text-sm font-black text-forest">
-              <span>🎯 Class goal: finish “{classRoster.goal.title}”</span>
-              <span>{classRoster.goal.done}/{classRoster.goal.total} done</span>
+              <span>🎯 {t("Class goal: finish", "Lengo la darasa: maliza")} “{classRoster.goal.title}”</span>
+              <span>{classRoster.goal.done}/{classRoster.goal.total} {t("done", "zeko")}</span>
             </div>
             <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-forest/10">
               <div
@@ -811,8 +822,8 @@ export default function Learn() {
             <aside className="rounded-[28px] border border-forest/10 bg-white p-5 shadow-card">
               <div className="mb-4 flex items-center justify-between pb-3 border-b border-forest/8">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider text-berry">Missions</p>
-                  <h3 className="font-black text-forest">{pathway.title}</h3>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-berry">{t("Missions", "Misheni")}</p>
+                  <h3 className="font-black text-forest">{t(pathway.title, pathwaySw[pathway.id]?.title)}</h3>
                 </div>
                 <span className="rounded-full bg-mint/40 px-2.5 py-0.5 text-[10px] font-black text-forest">
                   {languageLabel}
@@ -851,9 +862,9 @@ export default function Learn() {
                         {isDone ? <Check size={13} strokeWidth={3} /> : index + 1}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-black">{lesson.title}</span>
+                        <span className="block truncate text-xs font-black">{t(lesson.title, lessonSw[lesson.id]?.title)}</span>
                         <span className={`block text-[10px] font-bold ${isSelected ? "text-cream/60" : "text-forest/40"}`}>
-                          {lesson.detail}
+                          {t(lesson.detail, lessonSw[lesson.id]?.detail)}
                         </span>
                       </div>
                       {isSelected && <ChevronRight size={14} className="shrink-0 text-butter" />}
@@ -868,20 +879,20 @@ export default function Learn() {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-forest/8 gap-3">
                 <div>
                   <span className="rounded-full bg-berry/15 px-3 py-1 text-[11px] font-black uppercase text-berry">
-                    {activeLesson.type} · {activeLesson.detail}
+                    {t(activeLesson.type, lessonTypeSw[activeLesson.type])} · {t(activeLesson.detail, lessonSw[activeLesson.id]?.detail)}
                   </span>
-                  <h3 className="mt-2 text-2xl font-black text-forest">{activeLesson.title}</h3>
+                  <h3 className="mt-2 text-2xl font-black text-forest">{t(activeLesson.title, lessonSw[activeLesson.id]?.title)}</h3>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-butter/40 px-3 py-1 text-xs font-black text-forest">
                   <Star size={14} className="fill-current text-butter" />
-                  <span>+15 Stars</span>
+                  <span>{t("+15 Stars", "+Nyota 15")}</span>
                 </div>
               </div>
 
               {/* Instructions Prompt */}
               <div className="mt-4 rounded-2xl bg-mint/30 p-4 border border-mint-dark/15 text-forest">
-                <p className="font-black text-sm">{activeLesson.prompt}</p>
-                <p className="mt-1 text-xs font-semibold text-forest/70">{activeLesson.instructions}</p>
+                <p className="font-black text-sm">{t(activeLesson.prompt, lessonSw[activeLesson.id]?.prompt)}</p>
+                <p className="mt-1 text-xs font-semibold text-forest/70">{t(activeLesson.instructions, lessonSw[activeLesson.id]?.instructions)}</p>
               </div>
 
               {/* Code Box */}
@@ -890,7 +901,7 @@ export default function Learn() {
                   <span className="flex items-center gap-1.5 text-mint">
                     <TerminalSquare size={13} /> {activeLesson.id}.{languageFileType}
                   </span>
-                  <span>Interactive Editor</span>
+                  <span>{t("Interactive Editor", "Kihariri Shirikishi")}</span>
                 </div>
                 <textarea
                   value={activeCode}
@@ -899,13 +910,13 @@ export default function Learn() {
                   aria-label="Code editor"
                 />
                 <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 bg-black/20">
-                  <span className="text-[11px] font-mono text-white/40">Small changes make big magic!</span>
+                  <span className="text-[11px] font-mono text-white/40">{t("Small changes make big magic!", "Mabadiliko madogo huleta uchawi mkubwa!")}</span>
                   <button
                     type="button"
                     onClick={runCode}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-mint px-4 py-2 text-xs font-black text-forest shadow-sm hover:bg-mint/80"
                   >
-                    <Play size={13} className="fill-current" /> Run Code
+                    <Play size={13} className="fill-current" /> {t("Run Code", "Endesha Code")}
                   </button>
                 </div>
               </div>
@@ -914,7 +925,7 @@ export default function Learn() {
               <div className={`mt-4 rounded-2xl p-4 border text-xs font-bold ${
                 runResult ? "bg-mint/30 border-mint-dark/20 text-forest" : "bg-forest/5 border-dashed border-forest/15 text-forest/50"
               }`}>
-                {runResult || "Tap 'Run Code' to see what Nova does!"}
+                {runResult || t("Tap 'Run Code' to see what Nova does!", "Gusa 'Endesha Code' kuona Nova anachofanya!")}
               </div>
 
               <div className="mt-4 flex justify-end">
@@ -932,11 +943,11 @@ export default function Learn() {
                 >
                   {completedLessons.includes(activeLesson.id) ? (
                     <>
-                      <Check size={14} strokeWidth={3} /> Star Collected!
+                      <Check size={14} strokeWidth={3} /> {t("Star Collected!", "Nyota Imepatikana!")}
                     </>
                   ) : (
                     <>
-                      Complete Lesson <ArrowRight size={14} />
+                      {t("Complete Lesson", "Maliza Somo")} <ArrowRight size={14} />
                     </>
                   )}
                 </button>
@@ -963,21 +974,21 @@ export default function Learn() {
                         : "border-forest/8 bg-white shadow-sm hover:-translate-y-0.5"
                     }`}
                   >
-                    <p className="text-xs font-black uppercase text-berry">{item.kind}</p>
-                    <h4 className="font-black text-forest mt-1">{item.title}</h4>
-                    <p className="text-xs text-forest/50 mt-1">{item.detail}</p>
-                    {done && <span className="inline-flex items-center gap-1 text-[10px] font-black text-mint-dark mt-2">✓ Finished</span>}
+                    <p className="text-xs font-black uppercase text-berry">{t(item.kind, homeworkSw[item.id]?.kind)}</p>
+                    <h4 className="font-black text-forest mt-1">{t(item.title, homeworkSw[item.id]?.title)}</h4>
+                    <p className="text-xs text-forest/50 mt-1">{t(item.detail, homeworkSw[item.id]?.detail)}</p>
+                    {done && <span className="inline-flex items-center gap-1 text-[10px] font-black text-mint-dark mt-2">✓ {t("Finished", "Imekwisha")}</span>}
                   </button>
                 );
               })}
             </div>
 
             <div className="rounded-[28px] border border-forest/10 bg-white p-6 shadow-card">
-              <h3 className="text-2xl font-black text-forest">{activeHomework.title}</h3>
-              <p className="text-sm font-semibold text-forest/60 mt-1">{activeHomework.detail}</p>
+              <h3 className="text-2xl font-black text-forest">{t(activeHomework.title, homeworkSw[activeHomework.id]?.title)}</h3>
+              <p className="text-sm font-semibold text-forest/60 mt-1">{t(activeHomework.detail, homeworkSw[activeHomework.id]?.detail)}</p>
 
               <div className="mt-5 space-y-2">
-                {activeHomework.tasks.map((task, idx) => {
+                {activeHomeworkTasks.map((task, idx) => {
                   const checked = (homeworkChecks[activeHomework.id] ?? []).includes(idx);
                   return (
                     <button
