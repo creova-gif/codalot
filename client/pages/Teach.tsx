@@ -162,7 +162,7 @@ export default function Teach() {
   const onlineCount = dashboard?.members.filter((m) => m.online).length ?? 0;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 py-10">
+    <div className="mx-auto w-full max-w-5xl px-6 py-10">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -595,6 +595,6 @@ export default function Teach() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

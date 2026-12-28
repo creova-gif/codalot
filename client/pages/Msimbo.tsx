@@ -1572,7 +1572,7 @@ export default function Msimbo() {
             {/* Tab 1: Live Dual-Code Inspector */}
             {activeDevTab === "code" && (
               <div className="flex-1 flex flex-col p-2.5 font-mono text-[11px] overflow-hidden">
-                <pre className="flex-1 overflow-auto text-mint selection:bg-berry selection:text-white leading-5">
+                <pre tabIndex={0} role="region" aria-label={language === "sw" ? "Msimbo uliozalishwa" : "Generated code"} className="flex-1 overflow-auto text-mint selection:bg-berry selection:text-white leading-5">
                   {dualCodeLang === "python" ? livePythonCode : liveJsCode}
                 </pre>
                 <div className="border-t border-white/10 pt-1.5 text-[10px] text-white/50 flex items-center justify-between">
@@ -1584,7 +1584,7 @@ export default function Msimbo() {
 
             {/* Tab 2: Hacker Terminal Logs */}
             {activeDevTab === "terminal" && (
-              <div className="flex-1 p-2.5 font-mono text-[11px] overflow-y-auto space-y-1">
+              <div tabIndex={0} role="region" aria-label={language === "sw" ? "Kumbukumbu za terminali" : "Terminal logs"} className="flex-1 p-2.5 font-mono text-[11px] overflow-y-auto space-y-1">
                 {terminalLogs.map((log, i) => (
                   <div key={i} className="flex items-start gap-2 text-[10px] leading-4">
                     <span className="text-white/40">{log.time}</span>

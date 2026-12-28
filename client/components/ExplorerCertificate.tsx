@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import QRCode from "qrcode";
 import {
   Printer,
@@ -167,6 +167,22 @@ export function ExplorerCertificate({
   className = "",
 }: ExplorerCertificateProps) {
   const { t } = useLang();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen || !onClose) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [isOpen, onClose]);
+
   const iconObj = PASSCODE_ICONS.find((i) => i.id === avatar);
   const avatarEmoji = iconObj ? iconObj.emoji : "🐯";
   const formattedDate = formatCertificateDate(date);
@@ -215,6 +231,7 @@ export function ExplorerCertificate({
       {/* Close button for interactive modal view (hidden on print) */}
       {onClose && (
         <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label={t("Close Certificate", "Funga Cheti")}
@@ -428,7 +445,7 @@ export function ExplorerCertificate({
   // If used as a modal overlay (when onClose is provided or within modal context)
   if (onClose) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static print:inset-auto">
+      <div role="dialog" aria-modal="true" aria-label={t("Explorer certificate", "Cheti cha mchunguzi")} className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static print:inset-auto">
         <div className="my-auto w-full max-w-[980px]">{certificateContent}</div>
       </div>
     );

@@ -80,7 +80,7 @@ export default function Join() {
   };
 
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center px-6 py-16 text-center">
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center px-6 py-16 text-center">
       {step === "enter-code" && (
         <div className="w-full max-w-md rounded-[28px] bg-white p-8 shadow-xl">
           <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-mint/60 text-3xl">
@@ -95,6 +95,7 @@ export default function Join() {
             onChange={(e) => setCodeInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSubmitCode()}
             placeholder={t("class code", "msimbo wa darasa")}
+            aria-label={t("Class code", "Msimbo wa darasa")}
             autoCapitalize="none"
             autoCorrect="off"
             className="mt-6 w-full rounded-2xl border-2 border-forest/15 bg-cream/60 px-4 py-3 text-center font-mono text-lg font-bold text-forest outline-none focus:border-berry"
@@ -177,6 +178,6 @@ export default function Join() {
         onClose={() => setPasscodeOpen(false)}
         onSuccess={handleRoomSuccess}
       />
-    </main>
+    </div>
   );
 }

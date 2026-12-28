@@ -56,7 +56,7 @@ export default function TeachPrint() {
           </button>
         </div>
 
-        <main className="mx-auto max-w-3xl px-6 py-8">
+        <div className="mx-auto max-w-3xl px-6 py-8">
           {dashFailed && (
             <p className="mb-6 rounded-2xl border-2 border-berry/30 bg-berry/5 p-4 text-sm font-bold text-berry">
               {t("Couldn't load the class — open this page from your teacher dashboard so the roster fills in.", "Imeshindwa kupakia darasa — fungua ukurasa huu kutoka dashibodi yako ya mwalimu ili orodha ijae.")}
@@ -140,7 +140,7 @@ export default function TeachPrint() {
               </footer>
             </>
           )}
-        </main>
+        </div>
       </div>
     );
   }
@@ -175,7 +175,7 @@ export default function TeachPrint() {
           </button>
         </div>
 
-        <main className="mx-auto max-w-3xl px-6 py-8">
+        <div className="mx-auto max-w-3xl px-6 py-8">
           {dashFailed && (
             <p className="mb-6 rounded-2xl border-2 border-berry/30 bg-berry/5 p-4 text-sm font-bold text-berry">
               {t("Couldn't load the class roster — open this page from your teacher dashboard so the certificate names fill in. A blank certificate is shown below.", "Imeshindwa kupakia orodha ya darasa — fungua ukurasa huu kutoka dashibodi yako ya mwalimu ili majina ya vyeti vijae. Cheti tupu kinaonyeshwa hapa chini.")}
@@ -225,7 +225,7 @@ export default function TeachPrint() {
               </p>
             </section>
           ))}
-        </main>
+        </div>
       </div>
     );
   }
@@ -255,7 +255,7 @@ export default function TeachPrint() {
         </button>
       </div>
 
-      <main className="mx-auto max-w-2xl px-6 py-8">
+      <div className="mx-auto max-w-2xl px-6 py-8">
         <header className="border-b-2 border-forest pb-5">
           <p className="text-[11px] font-black uppercase tracking-[0.25em] text-berry">Codalot · by RIFT Labs</p>
           <h1 className="mt-1 text-3xl font-black">{t("Teacher handout — first sessions", "Karatasi ya mwalimu — vipindi vya kwanza")}</h1>
@@ -314,7 +314,7 @@ export default function TeachPrint() {
         <footer className="mt-10 border-t-2 border-forest pt-4 text-center text-xs font-bold text-forest/50">
           codalot.netlify.app · Code a lot. Dream a lot.
         </footer>
-      </main>
+      </div>
     </div>
   );
 }

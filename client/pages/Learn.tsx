@@ -875,7 +875,7 @@ export default function Learn() {
             </aside>
 
             {/* Right Interactive Code Runner */}
-            <main className="rounded-[28px] border border-forest/10 bg-white p-6 shadow-card">
+            <div className="rounded-[28px] border border-forest/10 bg-white p-6 shadow-card">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-forest/8 gap-3">
                 <div>
                   <span className="rounded-full bg-berry/15 px-3 py-1 text-[11px] font-black uppercase text-berry">
@@ -952,7 +952,7 @@ export default function Learn() {
                   )}
                 </button>
               </div>
-            </main>
+            </div>
           </div>
         )}
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import QRCode from "qrcode";
 import {
   Printer,
@@ -257,6 +257,22 @@ export function PrintableCardSheet({
   cards = PRINTABLE_CARDS,
   title = "Codalot Tangible Code Cards Kit",
 }: PrintableCardSheetProps) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (isOpen === false || !onClose) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [isOpen, onClose]);
+
   if (isOpen === false) return null;
 
   const handlePrint = () => {
@@ -283,7 +299,7 @@ export function PrintableCardSheet({
   };
 
   return (
-    <div className="printable-kit-wrapper fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm p-4 sm:p-6 print:static print:inset-auto print:p-0 print:bg-white print:overflow-visible">
+    <div role="dialog" aria-modal="true" aria-label={title} className="printable-kit-wrapper fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm p-4 sm:p-6 print:static print:inset-auto print:p-0 print:bg-white print:overflow-visible">
       {/* Print CSS Specific Injection */}
       <style>{`
         @media print {
@@ -354,6 +370,7 @@ export function PrintableCardSheet({
           <div className="flex items-center gap-3">
             {onClose && (
               <button
+                ref={closeRef}
                 type="button"
                 onClick={onClose}
                 className="rounded-xl border-2 border-forest/20 px-4 py-2 text-xs font-bold text-forest transition-colors hover:bg-forest/5"

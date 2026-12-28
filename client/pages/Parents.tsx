@@ -573,7 +573,7 @@ export default function Parents() {
 
         {/* Tab Navigation & Content */}
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <main className="rounded-[26px] border border-forest/8 bg-cream shadow-card">
+          <div className="rounded-[26px] border border-forest/8 bg-cream shadow-card">
             <div className="flex flex-wrap gap-1 border-b border-forest/8 p-3">
               {[
                 { id: "overview", label: t("Overview", "Muhtasari"), icon: Eye },
@@ -768,9 +768,9 @@ export default function Parents() {
 
                   <form onSubmit={handleSendCheer} className="mt-5 space-y-4">
                     <div>
-                      <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-2">
+                      <p className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-2">
                         {t("1. Pick a Cheer Badge", "1. Chagua Beji ya Moyo")}
-                      </label>
+                      </p>
                       <div className="flex flex-wrap gap-2">
                         {["🌟", "🦁", "🚀", "🍕", "💖", "⚡", "🎉", "🌈"].map((emoji) => (
                           <button
@@ -794,10 +794,11 @@ export default function Parents() {
 
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
+                        <label htmlFor="cheer-message" className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
                           {t("2. Short Cheering Message", "2. Ujumbe Mfupi wa Moyo")}
                         </label>
                         <input
+                          id="cheer-message"
                           type="text"
                           value={cheerMessage}
                           onChange={(e) => setCheerMessage(e.target.value)}
@@ -807,10 +808,11 @@ export default function Parents() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
+                        <label htmlFor="cheer-author" className="block text-xs font-black uppercase tracking-wider text-forest/70 mb-1.5">
                           {t("3. Sender Name", "3. Jina la Mtumaji")}
                         </label>
                         <input
+                          id="cheer-author"
                           type="text"
                           value={cheerAuthor}
                           onChange={(e) => setCheerAuthor(e.target.value)}
@@ -1043,7 +1045,7 @@ export default function Parents() {
                 )}
               </div>
             )}
-          </main>
+          </div>
 
           {/* Privacy & Trust Sidebar */}
           <aside className="rounded-[26px] border border-forest/8 bg-cream p-5 shadow-card">

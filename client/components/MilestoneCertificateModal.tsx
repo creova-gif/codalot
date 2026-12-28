@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Award, Check, Download, Printer, Sparkles, X } from "lucide-react";
 import QRCode from "qrcode";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
@@ -28,6 +28,21 @@ export function MilestoneCertificateModal({
 }: MilestoneCertificateModalProps) {
   const { t } = useLang();
   const [qrSvg, setQrSvg] = useState<string>("");
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -60,10 +75,11 @@ export function MilestoneCertificateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-4 backdrop-blur-sm print:p-0 print:bg-white">
+    <div role="dialog" aria-modal="true" aria-label={t("Certificate of Achievement", "Cheti cha Mafanikio")} className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-4 backdrop-blur-sm print:p-0 print:bg-white">
       <div className="relative w-full max-w-2xl rounded-3xl border-4 border-butter bg-[#FFFDF7] p-6 shadow-2xl sm:p-10 print:border-8 print:border-forest print:shadow-none print:w-full print:max-w-none">
         {/* Close Button (Hidden on Print) */}
         <button
+          ref={closeRef}
           onClick={onClose}
           className="absolute right-5 top-5 rounded-full bg-forest/5 p-2 text-forest/70 transition-colors hover:bg-forest/10 hover:text-forest print:hidden"
           aria-label={t("Close", "Funga")}
