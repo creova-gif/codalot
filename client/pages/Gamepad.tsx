@@ -14,10 +14,12 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { playPop, playSnap, playBoing, playVictory, isSoundMuted, toggleSoundMuted } from "@/lib/soundFx";
+import { useLang } from "@/lib/marketingLang";
 
 export default function Gamepad() {
+  const { t } = useLang();
   const { roomSlug = "guest-room" } = useParams<{ roomSlug: string }>();
-  const [lastAction, setLastAction] = useState<string>("Ready to steer!");
+  const [lastAction, setLastAction] = useState<string>(t("Ready to steer!", "Tayari kuongoza!"));
   const [sending, setSending] = useState(false);
   const [soundMuted, setSoundMuted] = useState(() => isSoundMuted());
   const [stats, setStats] = useState({ sent: 0, connected: true });
@@ -43,13 +45,13 @@ export default function Gamepad() {
     else playPop();
 
     setSending(true);
-    setLastAction(`Sent: ${action.toUpperCase()}`);
+    setLastAction(`${t("Sent", "Imetumwa")}: ${action.toUpperCase()}`);
 
     try {
       const res = await fetch(`/api/gamepad/${roomSlug}/action`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, sender: "Phone Controller" }),
+        body: JSON.stringify({ action, sender: t("Phone Controller", "Kidhibiti cha Simu") }),
       });
       if (res.ok) {
         setStats((s) => ({ ...s, sent: s.sent + 1, connected: true }));
@@ -73,7 +75,7 @@ export default function Gamepad() {
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase tracking-wider text-mint">Family Gamepad</span>
+              <span className="text-xs font-black uppercase tracking-wider text-mint">{t("Family Gamepad", "Gamepad ya Familia")}</span>
               <span className={`inline-block size-2 rounded-full ${stats.connected ? "bg-mint animate-pulse" : "bg-coral"}`} />
             </div>
             <p className="text-[11px] font-mono text-white/50 truncate max-w-[170px]">#{roomSlug}</p>
@@ -85,7 +87,7 @@ export default function Gamepad() {
             type="button"
             onClick={handleToggleSound}
             className="grid size-9 place-items-center rounded-full bg-white/10 text-white/70 hover:bg-white/20"
-            aria-label="Toggle sound"
+            aria-label={t("Toggle sound", "Washa/zima sauti")}
           >
             {soundMuted ? <VolumeX size={15} className="text-coral" /> : <Volume2 size={15} />}
           </button>
@@ -93,7 +95,7 @@ export default function Gamepad() {
             to="/msimbo"
             className="text-xs font-bold text-white/60 bg-white/10 px-3 py-1.5 rounded-full hover:bg-white/20"
           >
-            Studio
+            {t("Studio", "Studio")}
           </Link>
         </div>
       </header>
@@ -101,7 +103,7 @@ export default function Gamepad() {
       {/* Action Telemetry HUD */}
       <div className="my-2 flex items-center justify-between rounded-xl bg-black/40 border border-white/10 px-4 py-2 text-xs font-mono">
         <span className="text-butter font-bold">{lastAction}</span>
-        <span className="text-white/40">Taps: {stats.sent}</span>
+        <span className="text-white/40">{t("Taps", "Mguso")}: {stats.sent}</span>
       </div>
 
       {/* Main Controller Section */}
@@ -113,7 +115,7 @@ export default function Gamepad() {
             type="button"
             onClick={() => sendAction("up")}
             className="rounded-2xl bg-white/10 border-2 border-white/20 active:bg-mint active:text-forest active:scale-95 transition-all flex items-center justify-center text-cream shadow-lg"
-            aria-label="Up"
+            aria-label={t("Up", "Juu")}
           >
             <ArrowUp size={32} strokeWidth={2.5} />
           </button>
@@ -123,18 +125,18 @@ export default function Gamepad() {
             type="button"
             onClick={() => sendAction("left")}
             className="rounded-2xl bg-white/10 border-2 border-white/20 active:bg-mint active:text-forest active:scale-95 transition-all flex items-center justify-center text-cream shadow-lg"
-            aria-label="Left"
+            aria-label={t("Left", "Kushoto")}
           >
             <ArrowLeft size={32} strokeWidth={2.5} />
           </button>
           <div className="grid place-items-center rounded-2xl bg-black/30 border border-white/10 text-xs font-black text-white/30">
-            D-PAD
+            {t("D-PAD", "D-PAD")}
           </div>
           <button
             type="button"
             onClick={() => sendAction("right")}
             className="rounded-2xl bg-white/10 border-2 border-white/20 active:bg-mint active:text-forest active:scale-95 transition-all flex items-center justify-center text-cream shadow-lg"
-            aria-label="Right"
+            aria-label={t("Right", "Kulia")}
           >
             <ArrowRight size={32} strokeWidth={2.5} />
           </button>
@@ -144,7 +146,7 @@ export default function Gamepad() {
             type="button"
             onClick={() => sendAction("down")}
             className="rounded-2xl bg-white/10 border-2 border-white/20 active:bg-mint active:text-forest active:scale-95 transition-all flex items-center justify-center text-cream shadow-lg"
-            aria-label="Down"
+            aria-label={t("Down", "Chini")}
           >
             <ArrowDown size={32} strokeWidth={2.5} />
           </button>
@@ -159,7 +161,7 @@ export default function Gamepad() {
             className="h-16 rounded-2xl bg-coral/90 text-white font-black text-xs flex flex-col items-center justify-center gap-1 shadow-[0_5px_0_#992c1e] active:translate-y-1 active:shadow-none transition-all"
           >
             <span className="text-xl">🚀</span>
-            <span>JUMP</span>
+            <span>{t("JUMP", "RUKA")}</span>
           </button>
 
           <button
@@ -168,7 +170,7 @@ export default function Gamepad() {
             className="h-16 rounded-2xl bg-butter text-forest font-black text-xs flex flex-col items-center justify-center gap-1 shadow-[0_5px_0_#b38f22] active:translate-y-1 active:shadow-none transition-all"
           >
             <span className="text-xl">📢</span>
-            <span>CHEER</span>
+            <span>{t("CHEER", "SHANGWE")}</span>
           </button>
 
           <button
@@ -177,14 +179,14 @@ export default function Gamepad() {
             className="h-16 rounded-2xl bg-mint text-forest font-black text-xs flex flex-col items-center justify-center gap-1 shadow-[0_5px_0_#1a8052] active:translate-y-1 active:shadow-none transition-all"
           >
             <span className="text-xl">⚡</span>
-            <span>TURBO</span>
+            <span>{t("TURBO", "TURBO")}</span>
           </button>
         </div>
       </main>
 
       {/* Controller Footer */}
       <footer className="text-center text-[11px] font-bold text-white/40 pt-2 border-t border-white/10">
-        Family Co-Play: Steer Nova & collect stars live on the computer screen!
+        {t("Family Co-Play: Steer Nova & collect stars live on the computer screen!", "Mchezo wa Familia: Ongoza Nova na ukusanye nyota moja kwa moja kwenye skrini ya kompyuta!")}
       </footer>
     </div>
   );

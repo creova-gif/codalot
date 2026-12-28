@@ -1,5 +1,6 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useLang } from "@/lib/marketingLang";
 
 type PlaceholderProps = {
   eyebrow: string;
@@ -8,6 +9,7 @@ type PlaceholderProps = {
 };
 
 export default function Placeholder({ eyebrow, title, copy }: PlaceholderProps) {
+  const { t } = useLang();
   return (
     <section className="relative overflow-hidden px-5 py-24 sm:px-8 sm:py-32">
       <div className="absolute left-[10%] top-16 size-32 rounded-full bg-mint/50 blur-3xl" />
@@ -18,7 +20,7 @@ export default function Placeholder({ eyebrow, title, copy }: PlaceholderProps) 
         <h1 className="mt-3 text-4xl font-black tracking-[-0.06em] text-forest sm:text-6xl">{title}</h1>
         <p className="mx-auto mt-5 max-w-lg text-base font-semibold leading-7 text-forest/65 sm:text-lg">{copy}</p>
         <Link to="/learn" className="mt-9 inline-flex h-12 items-center gap-2 rounded-full bg-forest px-6 text-sm font-extrabold text-cream shadow-[0_4px_0_#0c241e] transition-all hover:-translate-y-0.5">
-          Explore Code Quest <ArrowRight className="size-4" />
+          {t("Explore Code Quest", "Chunguza Code Quest")} <ArrowRight className="size-4" />
         </Link>
       </div>
     </section>

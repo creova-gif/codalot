@@ -12,6 +12,7 @@ import {
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { formatCertificateDate } from "@/lib/parentBridge";
 import { playVictory } from "@/lib/soundFx";
+import { useLang } from "@/lib/marketingLang";
 
 export interface ExplorerCertificateProps {
   isOpen?: boolean;
@@ -165,6 +166,7 @@ export function ExplorerCertificate({
   shareUrl,
   className = "",
 }: ExplorerCertificateProps) {
+  const { t } = useLang();
   const iconObj = PASSCODE_ICONS.find((i) => i.id === avatar);
   const avatarEmoji = iconObj ? iconObj.emoji : "🐯";
   const formattedDate = formatCertificateDate(date);
@@ -215,7 +217,7 @@ export function ExplorerCertificate({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close Certificate"
+          aria-label={t("Close Certificate", "Funga Cheti")}
           className="absolute right-6 top-6 rounded-full bg-forest/5 p-2 text-forest/70 transition-colors hover:bg-forest/15 hover:text-forest print:hidden z-10"
         >
           <X className="size-5" />
@@ -225,21 +227,21 @@ export function ExplorerCertificate({
       {/* Header Banner */}
       <div className="text-center pt-2">
         <div className="inline-flex items-center gap-2 rounded-full bg-butter/30 px-4 py-1 text-xs font-black uppercase tracking-[0.2em] text-forest">
-          <Sparkles className="size-3.5 text-berry" /> Codalot Safari Academy · Hati ya Ushindi
+          <Sparkles className="size-3.5 text-berry" /> {t("Codalot Safari Academy", "Chuo cha Safari cha Codalot")} · Hati ya Ushindi
         </div>
 
         <h1 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-black tracking-[-0.04em] text-forest uppercase font-serif">
-          Official Safari Explorer
+          {t("Official Safari Explorer", "Mchunguzi Rasmi wa Safari")}
         </h1>
         <p className="mt-1 text-xs sm:text-sm font-bold uppercase tracking-[0.25em] text-berry">
-          Graduation Diploma of Computational Thinking
+          {t("Graduation Diploma of Computational Thinking", "Stashahada ya Uhitimu ya Kufikiria Tarakilishi")}
         </p>
       </div>
 
       {/* Recipient Section */}
       <div className="mt-6 sm:mt-8 text-center">
         <p className="text-xs font-black uppercase tracking-[0.18em] text-forest/60">
-          This certifies that code explorer
+          {t("This certifies that code explorer", "Hii inathibitisha kwamba mchunguzi wa programu")}
         </p>
 
         <div className="mt-3 inline-flex items-center justify-center gap-3 rounded-2xl bg-[#F6F2E2] px-6 py-2.5 border-2 border-forest/15 shadow-sm">
@@ -255,9 +257,10 @@ export function ExplorerCertificate({
         </div>
 
         <p className="mx-auto mt-4 max-w-2xl text-xs sm:text-sm font-semibold leading-relaxed text-forest/80">
-          has demonstrated extraordinary curiosity, problem-solving, and creative persistence on the
-          Codalot coding safari—mastering fundamental algorithms, sequencing instructions, and
-          building original interactive projects!
+          {t(
+            "has demonstrated extraordinary curiosity, problem-solving, and creative persistence on the Codalot coding safari—mastering fundamental algorithms, sequencing instructions, and building original interactive projects!",
+            "ameonyesha udadisi wa kupita kiasi, kutatua matatizo, na uvumilivu wa ubunifu kwenye safari ya programu ya Codalot—akijifunza kanuni za msingi, kupanga maagizo, na kujenga miradi ya kushirikiana ya kipekee!"
+          )}
         </p>
       </div>
 
@@ -265,17 +268,17 @@ export function ExplorerCertificate({
       <div className="mt-6 sm:mt-8 grid grid-cols-1 sm:grid-cols-3 items-center gap-6 border-t-2 border-b-2 border-dashed border-forest/20 py-5">
         {/* Missions & Stars Collected */}
         <div className="text-center sm:text-left space-y-1 sm:pl-4">
-          <p className="text-[11px] font-black uppercase tracking-wider text-berry">Safari Milestones</p>
+          <p className="text-[11px] font-black uppercase tracking-wider text-berry">{t("Safari Milestones", "Hatua za Safari")}</p>
           <div className="flex items-center justify-center sm:justify-start gap-2 text-forest font-black">
             <span className="text-lg">🏆</span>
             <span data-testid="certificate-missions-completed" className="text-sm font-extrabold">
-              {`${missionsCompleted} Missions Completed`}
+              {`${missionsCompleted} ${t("Missions Completed", "Misheni Imekamilika")}`}
             </span>
           </div>
           <div className="flex items-center justify-center sm:justify-start gap-2 text-forest font-black">
             <span className="text-lg">⭐</span>
             <span data-testid="certificate-total-stars" className="text-sm font-extrabold">
-              {`${stars} Stars Collected`}
+              {`${stars} ${t("Stars Collected", "Nyota Zilizokusanywa")}`}
             </span>
           </div>
         </div>
@@ -288,7 +291,7 @@ export function ExplorerCertificate({
         {/* Concepts Mastered Tags */}
         <div className="text-center sm:text-right sm:pr-4">
           <p className="text-[11px] font-black uppercase tracking-wider text-berry mb-1.5">
-            Concepts Mastered
+            {t("Concepts Mastered", "Dhana Zilizojifunzwa")}
           </p>
           <div className="flex flex-wrap justify-center sm:justify-end gap-1.5">
             {concepts.map((concept) => (
@@ -308,14 +311,14 @@ export function ExplorerCertificate({
       <div className="mt-6 sm:mt-7 grid grid-cols-1 sm:grid-cols-3 items-end gap-5">
         {/* Award Date & Signatures */}
         <div className="text-center sm:text-left sm:pl-4">
-          <p className="text-[10px] font-black uppercase tracking-wider text-forest/50">Date of Award</p>
+          <p className="text-[10px] font-black uppercase tracking-wider text-forest/50">{t("Date of Award", "Tarehe ya Tuzo")}</p>
           <p data-testid="certificate-date" className="text-sm font-black text-forest font-serif">
             {formattedDate}
           </p>
           <div className="mt-3 border-t border-forest/30 pt-1 w-36 mx-auto sm:mx-0">
             <p className="font-serif italic text-xs font-bold text-forest/80">Nova the Cheetah</p>
             <p className="text-[9px] font-black uppercase tracking-wider text-forest/50">
-              Lead Safari Guide
+              {t("Lead Safari Guide", "Kiongozi Mkuu wa Safari")}
             </p>
           </div>
         </div>
@@ -326,7 +329,7 @@ export function ExplorerCertificate({
             <div className="border-t border-forest/30 pt-1 w-40 mx-auto">
               <p className="font-serif italic text-xs font-bold text-forest/80">Codalot Code Council</p>
               <p className="text-[9px] font-black uppercase tracking-wider text-forest/50">
-                Seal of Verification
+                {t("Seal of Verification", "Muhuri wa Uthibitisho")}
               </p>
             </div>
           </div>
@@ -348,7 +351,7 @@ export function ExplorerCertificate({
               <path d={qrData.path} fill="#19352D" />
             </svg>
             <span className="mt-1 text-[9px] font-black uppercase tracking-wider text-forest/70">
-              Scan to Play Live
+              {t("Scan to Play Live", "Changanua Kucheza Moja kwa Moja")}
             </span>
           </div>
         </div>
@@ -358,7 +361,7 @@ export function ExplorerCertificate({
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-forest/15 pt-5 print:hidden">
         <div className="flex items-center gap-2 text-xs font-bold text-forest/60">
           <ShieldCheck className="size-4 text-forest" />
-          <span>8.5×11 / A4 Landscape Print Ready · Zero Personal Info</span>
+          <span>{t("8.5×11 / A4 Landscape Print Ready · Zero Personal Info", "8.5×11 / A4 Tayari Kuchapishwa Kwa Mlalo · Hakuna Taarifa Binafsi")}</span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -368,7 +371,7 @@ export function ExplorerCertificate({
               onClick={onClose}
               className="rounded-xl border-2 border-forest/20 px-4 py-2.5 text-xs font-black text-forest transition-colors hover:bg-forest/5"
             >
-              Close
+              {t("Close", "Funga")}
             </button>
           )}
 
@@ -379,7 +382,7 @@ export function ExplorerCertificate({
             className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-xs font-black text-cream shadow-[0_4px_0_#0c241e] transition-transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
           >
             <Printer className="size-4 text-mint" />
-            <span>Print Certificate 🖨️</span>
+            <span>{t("Print Certificate 🖨️", "Chapa Cheti 🖨️")}</span>
           </button>
         </div>
       </div>

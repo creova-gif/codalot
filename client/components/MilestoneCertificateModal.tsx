@@ -3,6 +3,7 @@ import { Award, Check, Download, Printer, Sparkles, X } from "lucide-react";
 import QRCode from "qrcode";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { playVictory } from "@/lib/soundFx";
+import { useLang } from "@/lib/marketingLang";
 
 interface MilestoneCertificateModalProps {
   isOpen: boolean;
@@ -25,6 +26,7 @@ export function MilestoneCertificateModal({
   concepts,
   shareUrl,
 }: MilestoneCertificateModalProps) {
+  const { t } = useLang();
   const [qrSvg, setQrSvg] = useState<string>("");
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export function MilestoneCertificateModal({
         <button
           onClick={onClose}
           className="absolute right-5 top-5 rounded-full bg-forest/5 p-2 text-forest/70 transition-colors hover:bg-forest/10 hover:text-forest print:hidden"
-          aria-label="Close"
+          aria-label={t("Close", "Funga")}
         >
           <X className="size-5" />
         </button>
@@ -72,20 +74,20 @@ export function MilestoneCertificateModal({
         {/* Certificate Border & Header */}
         <div className="text-center">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-berry/15 px-4 py-1 text-xs font-black uppercase tracking-widest text-berry">
-            <Sparkles className="size-4" /> Codalot Academy · Hati ya Ushindi
+            <Sparkles className="size-4" /> {t("Codalot Academy", "Chuo cha Codalot")} · Hati ya Ushindi
           </div>
           <h2 className="mt-3 text-3xl font-black tracking-tight text-forest sm:text-4xl">
-            Certificate of Achievement
+            {t("Certificate of Achievement", "Cheti cha Mafanikio")}
           </h2>
           <p className="mt-1 text-xs font-bold uppercase tracking-wider text-forest/50">
-            For outstanding curiosity, resilience & creative coding
+            {t("For outstanding curiosity, resilience & creative coding", "Kwa udadisi, uvumilivu, na programu ya ubunifu ya kupita kiasi")}
           </p>
         </div>
 
         {/* Recipient Details */}
         <div className="mt-6 rounded-2xl border-2 border-dashed border-forest/20 bg-cream/50 p-6 text-center">
           <p className="text-xs font-black uppercase tracking-wider text-forest/60">
-            This certificate is proudly awarded to:
+            {t("This certificate is proudly awarded to:", "Cheti hiki kinapewa kwa fahari kwa:")}
           </p>
           <div className="mt-2 flex items-center justify-center gap-3">
             <span className="text-4xl">{avatarEmoji}</span>
@@ -95,14 +97,14 @@ export function MilestoneCertificateModal({
           </div>
 
           <p className="mt-3 text-sm font-semibold text-forest/75 max-w-lg mx-auto leading-relaxed">
-            for successfully mastering foundational computational thinking concepts and creating original interactive computer code!
+            {t("for successfully mastering foundational computational thinking concepts and creating original interactive computer code!", "kwa kufanikiwa kujifunza dhana za msingi za kufikiria kama tarakilishi na kuunda msimbo halisi wa kompyuta unaoshirikiana!")}
           </p>
         </div>
 
         {/* Achievements Grid & QR Code */}
         <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] items-center">
           <div>
-            <p className="text-xs font-black uppercase tracking-wider text-berry">Concepts Mastered:</p>
+            <p className="text-xs font-black uppercase tracking-wider text-berry">{t("Concepts Mastered:", "Dhana Zilizojifunzwa:")}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {concepts.map((concept) => (
                 <span
@@ -115,8 +117,8 @@ export function MilestoneCertificateModal({
             </div>
 
             <div className="mt-4 flex items-center gap-4 text-xs font-black text-forest/70">
-              <span>🌟 {missionsCompleted} Quests Cleared</span>
-              <span>⭐ {stars} Stars Earned</span>
+              <span>🌟 {missionsCompleted} {t("Quests Cleared", "Misheni Imekamilika")}</span>
+              <span>⭐ {stars} {t("Stars Earned", "Nyota Zilizopatikana")}</span>
               <span>📅 {new Date().toLocaleDateString()}</span>
             </div>
           </div>
@@ -130,11 +132,11 @@ export function MilestoneCertificateModal({
               />
             ) : (
               <div className="size-24 bg-forest/5 rounded-lg flex items-center justify-center text-xs text-forest/40">
-                Loading QR
+                {t("Loading QR", "Inapakia QR")}
               </div>
             )}
             <p className="mt-1 text-[10px] font-black uppercase tracking-wider text-forest/60">
-              Scan to Play Live
+              {t("Scan to Play Live", "Changanua Kucheza Moja kwa Moja")}
             </p>
           </div>
         </div>
@@ -146,14 +148,14 @@ export function MilestoneCertificateModal({
             onClick={onClose}
             className="rounded-xl border-2 border-forest/20 px-4 py-2.5 text-xs font-black text-forest transition-colors hover:bg-forest/5"
           >
-            Done
+            {t("Done", "Nimemaliza")}
           </button>
           <button
             type="button"
             onClick={handlePrint}
             className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-xs font-black text-cream shadow-[0_3px_0_#0c241e] transition-transform hover:-translate-y-0.5"
           >
-            <Printer className="size-4 text-mint" /> Print Certificate
+            <Printer className="size-4 text-mint" /> {t("Print Certificate", "Chapa Cheti")}
           </button>
         </div>
       </div>

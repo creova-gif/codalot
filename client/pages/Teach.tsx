@@ -13,22 +13,28 @@ import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { lessonPlans } from "@/lib/lessonPlans";
 import { playPop, playSnap, playVictory } from "@/lib/soundFx";
 import type { ClassDashboardResponse } from "@shared/api";
+import { useLang } from "@/lib/marketingLang";
+import { lessonPlansSw } from "@/lib/lessonPlansSw";
 
 function avatarEmoji(id: string): string {
   return PASSCODE_ICONS.find((i) => i.id === id)?.emoji ?? "🐯";
 }
 
-function relativeTime(iso: string): string {
+type Translate = (en: string, sw?: string) => string;
+
+function relativeTime(iso: string, t: Translate): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return t("just now", "sasa hivi");
+  if (mins < 60) return t(`${mins}m ago`, `dakika ${mins} zilizopita`);
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (hours < 24) return t(`${hours}h ago`, `saa ${hours} zilizopita`);
+  const days = Math.floor(hours / 24);
+  return t(`${days}d ago`, `siku ${days} zilizopita`);
 }
 
 export default function Teach() {
+  const { t } = useLang();
   const [classes, setClasses] = useState<string[]>(() => listTeacherClasses());
   const [activeCode, setActiveCode] = useState<string | null>(classes[0] ?? null);
   const [dashboard, setDashboard] = useState<ClassDashboardResponse | null>(null);
@@ -52,7 +58,7 @@ export default function Teach() {
       setDashboard(data);
       setErrorMsg(null);
     } catch (err: any) {
-      setErrorMsg(err.message || "Could not load this class.");
+      setErrorMsg(err.message || t("Could not load this class.", "Imeshindwa kupakia darasa hili."));
       setDashboard(null);
     }
   }, []);
@@ -79,7 +85,7 @@ export default function Teach() {
       playVictory();
       void refresh(res.code);
     } catch (err: any) {
-      setErrorMsg(err.message || "Could not create the class.");
+      setErrorMsg(err.message || t("Could not create the class.", "Imeshindwa kuunda darasa."));
     } finally {
       setLoading(false);
     }
@@ -88,7 +94,7 @@ export default function Teach() {
   const handleRestore = () => {
     const input = restoreInput.trim();
     if (!input.includes(":")) {
-      setErrorMsg("Paste it as code:key — e.g. baobab-42:abc123…");
+      setErrorMsg(t("Paste it as code:key — e.g. baobab-42:abc123…", "Bandika kama code:key — mf. baobab-42:abc123…"));
       return;
     }
     const [code, key] = input.split(":", 2).map((s) => s.trim());
@@ -119,7 +125,7 @@ export default function Teach() {
       setDashboard({ ...dashboard, announce: res.announce });
       if (text.trim()) setAnnounceDraft("");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not post the announcement.");
+      setErrorMsg(err instanceof Error ? err.message : t("Could not post the announcement.", "Imeshindwa kutuma tangazo."));
     } finally {
       setAnnouncing(false);
     }
@@ -134,7 +140,7 @@ export default function Teach() {
       playSnap();
       setDashboard({ ...dashboard, goal: res.goal });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not set the class goal.");
+      setErrorMsg(err instanceof Error ? err.message : t("Could not set the class goal.", "Imeshindwa kuweka lengo la darasa."));
     } finally {
       setSavingGoal(false);
     }
@@ -161,10 +167,10 @@ export default function Teach() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.3em] text-berry">
-            <School className="size-4" /> Teacher corner
+            <School className="size-4" /> {t("Teacher corner", "Kona ya Mwalimu")}
           </p>
           <h1 className="mt-2 text-3xl font-black text-forest">
-            {dashboard ? dashboard.name : "Your classes"}
+            {dashboard ? dashboard.name : t("Your classes", "Madarasa Yako")}
           </h1>
         </div>
         {classes.length > 1 && (
@@ -190,13 +196,13 @@ export default function Teach() {
       {freshKey && (
         <div className="mt-6 rounded-[28px] border-2 border-butter bg-butter/20 p-6">
           <p className="flex items-center gap-2 text-sm font-black text-forest">
-            <KeyRound className="size-5 text-berry" /> Save your teacher key — it's the only way to open this dashboard on another device.
+            <KeyRound className="size-5 text-berry" /> {t("Save your teacher key — it's the only way to open this dashboard on another device.", "Hifadhi ufunguo wako wa mwalimu — ndiyo njia pekee ya kufungua dashibodi hii kwenye kifaa kingine.")}
           </p>
           <p className="mt-3 select-all rounded-2xl bg-white px-4 py-3 font-mono text-sm font-bold text-forest">
             {freshKey.code}:{freshKey.key}
           </p>
           <p className="mt-2 text-xs font-semibold text-forest/70">
-            Paste this <span className="font-mono">code:key</span> pair in "Open a class on this device" on any other laptop. Kids only ever see the class code.
+            {t("Paste this", "Bandika hii")} <span className="font-mono">code:key</span> {t("pair in \"Open a class on this device\" on any other laptop. Kids only ever see the class code.", "kwenye \"Fungua darasa kwenye kifaa hiki\" katika laptop nyingine yoyote. Watoto huona msimbo wa darasa pekee.")}
           </p>
         </div>
       )}
@@ -207,14 +213,14 @@ export default function Teach() {
           {/* Join card */}
           <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto]">
             <div className="rounded-[28px] bg-[#1A1F2C] p-6 text-white">
-              <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] text-mint">Write this on the board</p>
+              <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] text-mint">{t("Write this on the board", "Andika hii ubaoni")}</p>
               <div className="mt-3 flex flex-wrap items-center gap-4">
                 <span className="rounded-2xl bg-butter px-5 py-3 font-mono text-2xl font-black text-forest" data-testid="class-code-display">
                   {dashboard.code}
                 </span>
                 <div className="text-sm font-semibold text-white/80">
-                  <p>Kids open <span className="font-mono text-butter">{joinUrl}</span></p>
-                  <p className="mt-1">then pick their 3 secret icons — done in under a minute.</p>
+                  <p>{t("Kids open", "Watoto wafungue")} <span className="font-mono text-butter">{joinUrl}</span></p>
+                  <p className="mt-1">{t("then pick their 3 secret icons — done in under a minute.", "kisha wachague aikoni zao 3 za siri — kumaliza kwa chini ya dakika moja.")}</p>
                 </div>
               </div>
             </div>
@@ -224,13 +230,13 @@ export default function Teach() {
                 className="flex items-center justify-center gap-2 rounded-2xl bg-forest px-5 py-3 text-sm font-black text-cream transition hover:bg-forest/90"
               >
                 {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                {copied ? "Copied!" : "Copy join link"}
+                {copied ? t("Copied!", "Imenakiliwa!") : t("Copy join link", "Nakili kiungo cha kujiunga")}
               </button>
               <button
                 onClick={() => void refresh(activeCode!)}
                 className="flex items-center justify-center gap-2 rounded-2xl border-2 border-forest/15 bg-white px-5 py-3 text-sm font-black text-forest transition hover:border-berry"
               >
-                <RefreshCw className="size-4" /> Refresh
+                <RefreshCw className="size-4" /> {t("Refresh", "Onyesha upya")}
               </button>
             </div>
           </div>
@@ -238,15 +244,15 @@ export default function Teach() {
           {/* Stats + controls */}
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="rounded-3xl bg-white p-5 shadow-sm">
-              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Users className="size-4" /> ROSTER</p>
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Users className="size-4" /> {t("ROSTER", "ORODHA")}</p>
               <p className="mt-1 text-3xl font-black text-forest">{dashboard.members.length}</p>
             </div>
             <div className="rounded-3xl bg-white p-5 shadow-sm">
-              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Sparkles className="size-4" /> ONLINE NOW</p>
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Sparkles className="size-4" /> {t("ONLINE NOW", "WALIO MTANDAONI")}</p>
               <p className="mt-1 text-3xl font-black text-mint">{onlineCount}</p>
             </div>
             <div className="rounded-3xl bg-white p-5 shadow-sm">
-              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Trophy className="size-4" /> MISSIONS DONE</p>
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Trophy className="size-4" /> {t("MISSIONS DONE", "MISHENI IMEKAMILIKA")}</p>
               <p className="mt-1 text-3xl font-black text-forest">{dashboard.members.reduce((t, m) => t + m.missionsCompleted, 0)}</p>
             </div>
             <button
@@ -254,14 +260,14 @@ export default function Teach() {
               className={`rounded-3xl p-5 text-left shadow-sm transition ${dashboard.aiHints ? "bg-mint/40" : "bg-coral/20"}`}
               data-testid="ai-hints-toggle"
             >
-              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Bot className="size-4" /> AI HINTS</p>
-              <p className="mt-1 text-xl font-black text-forest">{dashboard.aiHints ? "ON for class" : "OFF for class"}</p>
+              <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Bot className="size-4" /> {t("AI HINTS", "VIDOKEZO VYA AI")}</p>
+              <p className="mt-1 text-xl font-black text-forest">{dashboard.aiHints ? t("ON for class", "IMEWASHWA") : t("OFF for class", "IMEZIMWA")}</p>
             </button>
           </div>
 
           {/* Class announcement — kids see it on their next roster poll */}
           <div className="mt-5 rounded-3xl bg-white p-5 shadow-sm">
-            <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Megaphone className="size-4" /> CLASS ANNOUNCEMENT</p>
+            <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Megaphone className="size-4" /> {t("CLASS ANNOUNCEMENT", "TANGAZO LA DARASA")}</p>
             {dashboard.announce ? (
               <p className="mt-2 text-sm font-bold text-forest" data-testid="current-announce">
                 📣 {dashboard.announce.text}
@@ -270,14 +276,14 @@ export default function Teach() {
                 </span>
               </p>
             ) : (
-              <p className="mt-2 text-xs font-bold text-forest/45">No message is showing for this class.</p>
+              <p className="mt-2 text-xs font-bold text-forest/45">{t("No message is showing for this class.", "Hakuna ujumbe unaoonyeshwa kwa darasa hili.")}</p>
             )}
             <div className="mt-3 flex gap-2">
               <input
                 type="text"
                 value={announceDraft}
                 onChange={(e) => setAnnounceDraft(e.target.value)}
-                placeholder="e.g. everyone open mission 5"
+                placeholder={t("e.g. everyone open mission 5", "mf. kila mmoja afungue misheni 5")}
                 maxLength={240}
                 className="min-w-0 flex-1 rounded-xl border border-forest/15 bg-[#FBFAF3] px-3 py-2 text-sm font-bold text-forest"
                 data-testid="announce-input"
@@ -289,7 +295,7 @@ export default function Teach() {
                 className="rounded-xl bg-forest px-4 py-2 text-xs font-black text-cream disabled:opacity-40"
                 data-testid="announce-post"
               >
-                Broadcast
+                {t("Broadcast", "Tangaza")}
               </button>
               {dashboard.announce && (
                 <button
@@ -299,7 +305,7 @@ export default function Teach() {
                   className="rounded-xl border border-forest/15 px-4 py-2 text-xs font-black text-forest"
                   data-testid="announce-clear"
                 >
-                  Clear
+                  {t("Clear", "Futa")}
                 </button>
               )}
             </div>
@@ -307,11 +313,11 @@ export default function Teach() {
 
           {/* Class goal — everyone finishes the same mission */}
           <div className="mt-5 rounded-3xl bg-white p-5 shadow-sm">
-            <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Target className="size-4" /> CLASS GOAL</p>
+            <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Target className="size-4" /> {t("CLASS GOAL", "LENGO LA DARASA")}</p>
             {dashboard.goal ? (
               <div className="mt-3" data-testid="current-goal">
                 <div className="flex items-center justify-between text-sm font-bold text-forest">
-                  <span>🎯 Everyone finish <span className="font-black">“{dashboard.goal.title}”</span> ({dashboard.goal.missionId})</span>
+                  <span>🎯 {t("Everyone finish", "Kila mmoja amalize")} <span className="font-black">“{dashboard.goal.title}”</span> ({dashboard.goal.missionId})</span>
                   <span className="font-black text-forest">{dashboard.goal.done}/{dashboard.goal.total}</span>
                 </div>
                 <div className="mt-2 h-3 overflow-hidden rounded-full bg-forest/8">
@@ -322,7 +328,7 @@ export default function Teach() {
                 </div>
               </div>
             ) : (
-              <p className="mt-2 text-xs font-bold text-forest/45">No class goal set. Pick the mission everyone should finish.</p>
+              <p className="mt-2 text-xs font-bold text-forest/45">{t("No class goal set. Pick the mission everyone should finish.", "Hakuna lengo la darasa lililowekwa. Chagua misheni ambayo kila mmoja amalize.")}</p>
             )}
             <div className="mt-3 flex gap-2">
               <select
@@ -333,7 +339,7 @@ export default function Teach() {
               >
                 {Object.entries(MISSION_INDEX).map(([n, m]) => (
                   <option key={n} value={`msimbo-${n}`}>
-                    Mission {n} — {m.title} · {missionTier(Number(n))}
+                    {t("Mission", "Misheni")} {n} — {m.title} · {missionTier(Number(n))}
                   </option>
                 ))}
               </select>
@@ -344,7 +350,7 @@ export default function Teach() {
                 className="rounded-xl bg-forest px-4 py-2 text-xs font-black text-cream disabled:opacity-40"
                 data-testid="goal-set"
               >
-                Set goal
+                {t("Set goal", "Weka lengo")}
               </button>
               {dashboard.goal && (
                 <button
@@ -354,7 +360,7 @@ export default function Teach() {
                   className="rounded-xl border border-forest/15 px-4 py-2 text-xs font-black text-forest"
                   data-testid="goal-clear"
                 >
-                  Clear
+                  {t("Clear", "Futa")}
                 </button>
               )}
             </div>
@@ -362,13 +368,13 @@ export default function Teach() {
 
           {/* Lesson plans */}
           <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
-            <BookOpen className="size-5" /> Lesson plans <span className="text-sm font-bold text-forest/50">(first six sessions)</span>
+            <BookOpen className="size-5" /> {t("Lesson plans", "Mipango ya Masomo")} <span className="text-sm font-bold text-forest/50">{t("(first six sessions)", "(vipindi sita vya kwanza)")}</span>
             <Link
               to="/teach/print"
               className="ml-auto flex items-center gap-1.5 rounded-full bg-forest/8 px-3.5 py-1.5 text-xs font-black text-forest hover:bg-forest/15"
               data-testid="open-print-handout"
             >
-              <Printer className="size-3.5" /> Print handouts
+              <Printer className="size-3.5" /> {t("Print handouts", "Chapa karatasi")}
             </Link>
             {activeCode && (
               <Link
@@ -376,7 +382,7 @@ export default function Teach() {
                 className="flex items-center gap-1.5 rounded-full bg-butter/50 px-3.5 py-1.5 text-xs font-black text-forest hover:bg-butter/70"
                 data-testid="open-print-certs"
               >
-                <Trophy className="size-3.5" /> Certificates
+                <Trophy className="size-3.5" /> {t("Certificates", "Vyeti")}
               </Link>
             )}
             {activeCode && (
@@ -385,7 +391,7 @@ export default function Teach() {
                 className="flex items-center gap-1.5 rounded-full bg-mint/30 px-3.5 py-1.5 text-xs font-black text-forest hover:bg-mint/50"
                 data-testid="open-print-report"
               >
-                <ClipboardList className="size-3.5" /> Class report
+                <ClipboardList className="size-3.5" /> {t("Class report", "Ripoti ya darasa")}
               </Link>
             )}
           </h2>
@@ -401,26 +407,26 @@ export default function Teach() {
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-black text-forest">{lesson.title}</p>
-                    <p className="text-xs font-bold text-forest/50">{lesson.duration} · {lesson.concept} · {lesson.missions}</p>
+                    <p className="truncate font-black text-forest">{t(lesson.title, lessonPlansSw[lesson.id]?.title)}</p>
+                    <p className="text-xs font-bold text-forest/50">{t(lesson.duration, lessonPlansSw[lesson.id]?.duration)} · {t(lesson.concept, lessonPlansSw[lesson.id]?.concept)} · {t(lesson.missions, lessonPlansSw[lesson.id]?.missions)}</p>
                   </div>
                   <ChevronDown className={`size-5 shrink-0 text-forest/40 transition-transform ${openLesson === lesson.id ? "rotate-180" : ""}`} />
                 </button>
                 {openLesson === lesson.id && (
                   <div className="border-t border-forest/8 px-5 pb-5 pt-4">
-                    <p className="text-sm font-bold text-forest/80">{lesson.objective}</p>
+                    <p className="text-sm font-bold text-forest/80">{t(lesson.objective, lessonPlansSw[lesson.id]?.objective)}</p>
                     <ol className="mt-3 space-y-2">
                       {lesson.flow.map((step, j) => (
                         <li key={j} className="flex items-start gap-2.5 text-sm font-semibold text-forest/70">
                           <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-mint/40 text-[10px] font-black text-forest">
                             {j + 1}
                           </span>
-                          {step}
+                          {t(step, lessonPlansSw[lesson.id]?.flow?.[j])}
                         </li>
                       ))}
                     </ol>
                     <p className="mt-4 rounded-2xl bg-butter/20 px-4 py-2.5 text-xs font-bold text-forest/80">
-                      💡 {lesson.boardNote}
+                      💡 {t(lesson.boardNote, lessonPlansSw[lesson.id]?.boardNote)}
                     </p>
                   </div>
                 )}
@@ -430,19 +436,19 @@ export default function Teach() {
 
           {/* Roster */}
           <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
-            <Users className="size-5" /> Explorers <span className="text-sm font-bold text-forest/50">(auto-refreshes every 5s)</span>
+            <Users className="size-5" /> {t("Explorers", "Wachunguzi")} <span className="text-sm font-bold text-forest/50">{t("(auto-refreshes every 5s)", "(hujisasisha kila sekunde 5)")}</span>
           </h2>
           {dashboard.members.length === 0 ? (
             <>
               {/* Pilot quick-start — the first five minutes */}
               <div className="mt-4 rounded-[28px] border-2 border-mint-dark/25 bg-mint/15 p-6 shadow-sm" data-testid="pilot-quickstart">
-                <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Sparkles className="size-4" /> FIRST-SESSION CHECKLIST</p>
+                <p className="flex items-center gap-2 text-xs font-black text-forest/60"><Sparkles className="size-4" /> {t("FIRST-SESSION CHECKLIST", "ORODHA YA KIPINDI CHA KWANZA")}</p>
                 <ol className="mt-3 space-y-2.5">
                   {[
-                    "Share the join link or write the class code on the board — kids open it, pick 3 icons, done.",
-                    "Open Lesson 1 below and walk the room — the on-screen step guides do the Blockly demo.",
-                    "Set a class goal (mission 1 or 2) so kids see a shared target on their screens.",
-                    "Stuck kid? They tap Run and watch the step guide — passcode resets are under each explorer's card.",
+                    t("Share the join link or write the class code on the board — kids open it, pick 3 icons, done.", "Shiriki kiungo cha kujiunga au andika msimbo wa darasa ubaoni — watoto wanakifungua, wanachagua aikoni 3, tayari."),
+                    t("Open Lesson 1 below and walk the room — the on-screen step guides do the Blockly demo.", "Fungua Somo la 1 hapa chini na uelezee darasani — viongozi vya hatua kwenye skrini hufanya onyesho la Blockly."),
+                    t("Set a class goal (mission 1 or 2) so kids see a shared target on their screens.", "Weka lengo la darasa (misheni 1 au 2) ili watoto waone lengo la pamoja kwenye skrini zao."),
+                    t("Stuck kid? They tap Run and watch the step guide — passcode resets are under each explorer's card.", "Mtoto amekwama? Agusa Run na utazame mwongozo wa hatua — kuweka upya nambari ya siri kuko chini ya kadi ya kila mchunguzi."),
                   ].map((step, i) => (
                     <li key={i} className="flex items-start gap-3 text-sm font-bold text-forest/85">
                       <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-forest text-[11px] font-black text-cream">
@@ -455,7 +461,7 @@ export default function Teach() {
               </div>
               <div className="mt-4 rounded-[28px] bg-white p-10 text-center shadow-sm">
                 <p className="text-4xl">🌱</p>
-                <p className="mt-3 text-sm font-bold text-forest/70">No explorers yet — share the class code and watch them roll in.</p>
+                <p className="mt-3 text-sm font-bold text-forest/70">{t("No explorers yet — share the class code and watch them roll in.", "Bado hakuna wachunguzi — shiriki msimbo wa darasa na uwaone wakijiunga.")}</p>
               </div>
             </>
           ) : (
@@ -466,22 +472,22 @@ export default function Teach() {
                     <span className="text-3xl">{avatarEmoji(m.avatar)}</span>
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black ${m.online ? "bg-mint/50 text-forest" : "bg-forest/5 text-forest/40"}`}>
                       <span className={`size-2 rounded-full ${m.online ? "bg-mint-dark" : "bg-forest/20"}`} />
-                      {m.online ? "IN THE PLAZA" : "OFFLINE"}
+                      {m.online ? t("IN THE PLAZA", "YUPO UWANJANI") : t("OFFLINE", "HAYUPO")}
                     </span>
                   </div>
                   <p className="mt-3 font-black text-forest">{m.displayName}</p>
-                  <p className="font-mono text-[11px] text-forest/50">{m.roomSlug} · active {relativeTime(m.lastActive)}</p>
+                  <p className="font-mono text-[11px] text-forest/50">{m.roomSlug} · {t("active", "hai")} {relativeTime(m.lastActive, t)}</p>
                   <div className="mt-3 flex items-center gap-4 text-xs font-black text-forest">
                     <span className="flex items-center gap-1"><Star className="size-3.5 text-butter" /> {m.stars}</span>
-                    <span className="flex items-center gap-1"><Trophy className="size-3.5 text-berry" /> {m.missionsCompleted} missions</span>
+                    <span className="flex items-center gap-1"><Trophy className="size-3.5 text-berry" /> {m.missionsCompleted} {t("missions", "misheni")}</span>
                     <span className="flex items-center gap-1"><FolderOpen className="size-3.5 text-forest/50" /> {m.projectCount}</span>
                   </div>
                   <p className="mt-1.5 text-[10px] font-black uppercase tracking-wider text-forest/45">
-                    {m.msimboDone === 0 ? "Not started" : `${missionTier(`msimbo-${m.msimboDone}`)} zone`}
+                    {m.msimboDone === 0 ? t("Not started", "Hajaanza") : `${missionTier(`msimbo-${m.msimboDone}`)} ${t("zone", "kanda")}`}
                   </p>
                   {newPasses[m.roomSlug] ? (
                     <div className="mt-3 rounded-2xl bg-butter/30 px-3 py-2.5" data-testid={`new-pass-${m.roomSlug}`}>
-                      <p className="text-[10px] font-black uppercase text-forest/60">New pass — tell {m.displayName}</p>
+                      <p className="text-[10px] font-black uppercase text-forest/60">{t("New pass — tell", "Nambari mpya — mwambie")} {m.displayName}</p>
                       <p className="mt-1 text-2xl tracking-wider">
                         {newPasses[m.roomSlug].map((id) => avatarEmoji(id)).join(" ")}
                       </p>
@@ -503,7 +509,7 @@ export default function Teach() {
                       className="mt-3 flex items-center gap-1.5 rounded-full bg-forest/8 px-3 py-1.5 text-[10px] font-black text-forest/70 hover:bg-forest/15 disabled:opacity-50"
                       data-testid={`reset-pass-${m.roomSlug}`}
                     >
-                      <KeyRound className="size-3" /> {resetting === m.roomSlug ? "Resetting…" : "New pass"}
+                      <KeyRound className="size-3" /> {resetting === m.roomSlug ? t("Resetting…", "Inaweka upya…") : t("New pass", "Nambari mpya")}
                     </button>
                   )}
                 </div>
@@ -513,12 +519,12 @@ export default function Teach() {
 
           {/* Gallery */}
           <h2 className="mt-8 flex items-center gap-2 text-lg font-black text-forest">
-            <FolderOpen className="size-5" /> Project gallery
+            <FolderOpen className="size-5" /> {t("Project gallery", "Matunzio ya Miradi")}
           </h2>
           {dashboard.gallery.length === 0 ? (
             <div className="mt-4 rounded-[28px] bg-white p-10 text-center shadow-sm">
               <p className="text-4xl">🎨</p>
-              <p className="mt-3 text-sm font-bold text-forest/70">Nothing built yet — projects appear here the moment kids save them.</p>
+              <p className="mt-3 text-sm font-bold text-forest/70">{t("Nothing built yet — projects appear here the moment kids save them.", "Bado hakuna lililojengwa — miradi itaonekana hapa mara watoto wanapoihifadhi.")}</p>
             </div>
           ) : (
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="gallery-grid">
@@ -535,7 +541,7 @@ export default function Teach() {
                     <ExternalLink className="size-4 text-forest/30 transition group-hover:text-berry" />
                   </div>
                   <p className="mt-3 line-clamp-2 font-black text-forest">{g.title}</p>
-                  <p className="mt-1 font-mono text-[11px] text-forest/50">{g.roomSlug} · {relativeTime(g.updatedAt)}</p>
+                  <p className="mt-1 font-mono text-[11px] text-forest/50">{g.roomSlug} · {relativeTime(g.updatedAt, t)}</p>
                 </a>
               ))}
             </div>
@@ -546,14 +552,14 @@ export default function Teach() {
       {/* Create / restore */}
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         <div className="rounded-[28px] bg-white p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 text-lg font-black text-forest"><School className="size-5" /> New class</h2>
-          <p className="mt-1 text-sm font-semibold text-forest/60">One code per class — e.g. "Grade 5 · Term 1".</p>
+          <h2 className="flex items-center gap-2 text-lg font-black text-forest"><School className="size-5" /> {t("New class", "Darasa Jipya")}</h2>
+          <p className="mt-1 text-sm font-semibold text-forest/60">{t("One code per class — e.g. \"Grade 5 · Term 1\".", "Msimbo mmoja kwa kila darasa — mf. \"Darasa la 5 · Muhula 1\".")}</p>
           <div className="mt-4 flex gap-2">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void handleCreate()}
-              placeholder="Class name"
+              placeholder={t("Class name", "Jina la darasa")}
               className="min-w-0 flex-1 rounded-2xl border-2 border-forest/15 bg-cream/60 px-4 py-2.5 text-sm font-bold text-forest outline-none focus:border-berry"
               data-testid="new-class-name"
             />
@@ -563,13 +569,13 @@ export default function Teach() {
               className="rounded-2xl bg-forest px-5 py-2.5 text-sm font-black text-cream transition hover:bg-forest/90 disabled:opacity-50"
               data-testid="create-class-btn"
             >
-              Create
+              {t("Create", "Unda")}
             </button>
           </div>
         </div>
         <div className="rounded-[28px] bg-white p-6 shadow-sm">
-          <h2 className="flex items-center gap-2 text-lg font-black text-forest"><KeyRound className="size-5" /> Open a class on this device</h2>
-          <p className="mt-1 text-sm font-semibold text-forest/60">Paste the code:key pair you saved when you created the class.</p>
+          <h2 className="flex items-center gap-2 text-lg font-black text-forest"><KeyRound className="size-5" /> {t("Open a class on this device", "Fungua darasa kwenye kifaa hiki")}</h2>
+          <p className="mt-1 text-sm font-semibold text-forest/60">{t("Paste the code:key pair you saved when you created the class.", "Bandika jozi ya code:key uliyohifadhi ulipounda darasa.")}</p>
           <div className="mt-4 flex gap-2">
             <input
               value={restoreInput}
@@ -584,7 +590,7 @@ export default function Teach() {
               onClick={handleRestore}
               className="rounded-2xl border-2 border-forest/15 px-5 py-2.5 text-sm font-black text-forest transition hover:border-berry"
             >
-              Open
+              {t("Open", "Fungua")}
             </button>
           </div>
         </div>
