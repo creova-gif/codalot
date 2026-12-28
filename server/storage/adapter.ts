@@ -75,4 +75,14 @@ export interface StorageAdapter {
   removeRoomPeer(roomSlug: string, peerId: string): Promise<void>;
   getRoomRevision(roomSlug: string): Promise<number>;
   bumpRoomRevision(roomSlug: string): Promise<number>;
+  appendFeedback(record: FeedbackRecord): Promise<void>;
+}
+
+export interface FeedbackRecord {
+  id: string;
+  kind: "bug" | "idea" | "question";
+  message: string;
+  page?: string;
+  lang?: "en" | "sw";
+  at: string;
 }

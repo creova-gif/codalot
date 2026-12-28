@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { getStore } from "@netlify/blobs";
 import {
   ClassRecord,
+  FeedbackRecord,
   PeerRecord,
   ProjectRecord,
   ProjectSaveResult,
@@ -36,6 +37,7 @@ const keys = {
   plazaPeer: (roomSlug: string, peerId: string) => `plaza/${roomSlug}/${peerId}`,
   plazaPrefix: (roomSlug: string) => `plaza/${roomSlug}/`,
   plazaRev: (roomSlug: string) => `plaza-rev/${roomSlug}`,
+  feedback: (id: string) => `feedback/${id}`,
 };
 
 /**
@@ -226,5 +228,9 @@ export class BlobsStorageAdapter implements StorageAdapter {
     const next = (await this.getRoomRevision(roomSlug)) + 1;
     await this.store.setJSON(keys.plazaRev(roomSlug), next);
     return next;
+  }
+
+  async appendFeedback(record: FeedbackRecord): Promise<void> {
+    await this.store.setJSON(keys.feedback(record.id), record);
   }
 }

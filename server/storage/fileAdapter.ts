@@ -3,6 +3,7 @@ import path from "path";
 import crypto from "crypto";
 import {
   ClassRecord,
+  FeedbackRecord,
   PeerRecord,
   ProjectRecord,
   ProjectSaveResult,
@@ -18,7 +19,10 @@ interface StorageData {
   projects: Record<string, ProjectRecord>; // key: `${roomId}:${projectId}`
   shares: Record<string, ShareRecord>; // key: token
   classes: Record<string, ClassRecord>; // key: code
+  feedback: FeedbackRecord[]; // append-only inbox, oldest-first
 }
+
+const MAX_FEEDBACK_RECORDS = 1000;
 
 export class FileStorageAdapter implements StorageAdapter {
   private dataFilePath: string;
@@ -27,6 +31,7 @@ export class FileStorageAdapter implements StorageAdapter {
     projects: {},
     shares: {},
     classes: {},
+    feedback: [],
   };
   private isLoaded = false;
   private peers = new Map<string, Map<string, PeerRecord>>();
@@ -44,7 +49,7 @@ export class FileStorageAdapter implements StorageAdapter {
     try {
       if (fs.existsSync(this.dataFilePath)) {
         const raw = fs.readFileSync(this.dataFilePath, "utf8");
-        this.data = { rooms: {}, projects: {}, shares: {}, classes: {}, ...JSON.parse(raw) };
+        this.data = { rooms: {}, projects: {}, shares: {}, classes: {}, feedback: [], ...JSON.parse(raw) };
       }
     } catch {
       // In-memory fallback if file read is not permitted or fails
@@ -258,11 +263,20 @@ export class FileStorageAdapter implements StorageAdapter {
     return next;
   }
 
+  async appendFeedback(record: FeedbackRecord): Promise<void> {
+    this.load();
+    this.data.feedback.push({ ...record });
+    if (this.data.feedback.length > MAX_FEEDBACK_RECORDS) {
+      this.data.feedback.splice(0, this.data.feedback.length - MAX_FEEDBACK_RECORDS);
+    }
+    this.save();
+  }
+
   /**
    * Helper for tests to reset state
    */
   clear(): void {
-    this.data = { rooms: {}, projects: {}, shares: {}, classes: {} };
+    this.data = { rooms: {}, projects: {}, shares: {}, classes: {}, feedback: [] };
     this.peers.clear();
     this.revisions.clear();
     this.save();

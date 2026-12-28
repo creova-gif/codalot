@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import SiteFrame from "@/components/SiteFrame";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -15,6 +16,7 @@ import Index from "./pages/Index";
 import Mission from "./pages/Mission";
 import OpenSource from "./pages/OpenSource";
 import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 import Schools from "./pages/Schools";
 import Join from "./pages/Join";
 import Learn from "./pages/Learn";
@@ -35,6 +37,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <ErrorBoundary>
         <Routes>
           {/* Mobile Full-Screen Gamepad Remote */}
           <Route
@@ -70,11 +73,13 @@ const App = () => (
             <Route path="/open-source" element={<OpenSource />} />
             <Route path="/mission" element={<Mission />} />
             <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
             <Route path="/share/:token" element={<Share />} />
             <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </ErrorBoundary>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

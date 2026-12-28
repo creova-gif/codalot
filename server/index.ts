@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { handleDemo } from "./routes/demo";
+import { handleFeedback } from "./routes/feedback";
 import {
   handleAnnounceClass,
   handleCreateClass,
@@ -51,6 +52,7 @@ export function createServer() {
   });
 
   app.get("/api/demo", handleDemo);
+  app.post("/api/feedback", handleFeedback);
 
   // Codalot Room & Project APIs
   app.post("/api/room/auth", handleRoomAuth);

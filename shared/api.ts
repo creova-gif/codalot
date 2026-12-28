@@ -322,3 +322,16 @@ export interface RoomActionResponse {
   rev: number;
   activePeersCount: number;
 }
+
+export type FeedbackKind = "bug" | "idea" | "question";
+
+export interface FeedbackRequest {
+  kind: FeedbackKind;
+  message: string;
+  page?: string;
+  lang?: "en" | "sw";
+}
+
+export interface FeedbackResponse {
+  ok: boolean;
+}

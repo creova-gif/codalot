@@ -7,7 +7,7 @@ import { MarketingLangProvider, useLang } from "@/lib/marketingLang";
 import { PASSCODE_ICONS } from "@shared/lib/icons";
 import { OfflineBanner } from "@/components/OfflineBanner";
 
-const MARKETING_ROUTES = ["/", "/schools", "/for-parents", "/open-source", "/mission", "/about", "/privacy"];
+const MARKETING_ROUTES = ["/", "/schools", "/for-parents", "/open-source", "/mission", "/about", "/privacy", "/terms"];
 
 const navigation = [
   { label: "For kids", sw: "Kwa watoto", to: "/learn" },
@@ -49,6 +49,10 @@ const pageMetadata: Record<string, { title: string; description: string }> = {
   "/privacy": {
     title: "Privacy & Safety | Codalot",
     description: "Zero-PII by design — no names, no emails, no ads, no tracking. How Codalot keeps kids safe.",
+  },
+  "/terms": {
+    title: "Terms of Service | Codalot",
+    description: "Plain-language terms for a free, open-source learning playground — passcode responsibility, shared projects, MIT license.",
   },
   "/onboarding": {
     title: "Start Exploring | Codalot",
@@ -336,6 +340,97 @@ function SiteHeader() {
   );
 }
 
+function FeedbackForm() {
+  const { t, lang } = useLang();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<"idea" | "bug" | "question">("idea");
+  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
+  const submit = async () => {
+    if (!message.trim() || status === "sending") return;
+    setStatus("sending");
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, message: message.trim(), page: location.pathname, lang }),
+      });
+      setStatus(res.ok ? "sent" : "error");
+      if (res.ok) setMessage("");
+    } catch {
+      setStatus("error");
+    }
+  };
+
+  const kinds: { id: "idea" | "bug" | "question"; label: string }[] = [
+    { id: "idea", label: t("Idea", "Wazo") },
+    { id: "bug", label: t("Bug", "Hitilafu") },
+    { id: "question", label: t("Question", "Swali") },
+  ];
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="self-start rounded-full border border-cream/25 px-4 py-2 text-xs font-extrabold text-cream/85 transition-colors hover:border-butter hover:text-butter"
+      >
+        {t("Send us a thought ✎", "Tutumie wazo ✎")}
+      </button>
+    );
+  }
+
+  if (status === "sent") {
+    return (
+      <p className="text-xs font-extrabold text-mint">
+        {t("Asante — we read every one.", "Asante — tunasoma kila moja.")}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex w-full max-w-sm flex-col gap-2.5">
+      <div className="flex gap-1.5">
+        {kinds.map((k) => (
+          <button
+            key={k.id}
+            type="button"
+            onClick={() => setKind(k.id)}
+            aria-pressed={kind === k.id}
+            className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-colors ${kind === k.id ? "bg-butter text-forest" : "border border-cream/25 text-cream/70 hover:text-cream"}`}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+      <textarea
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        rows={2}
+        maxLength={2000}
+        placeholder={t("What should we know? (no names needed)", "Tujue nini? (hakuna majina yanayohitajika)")}
+        aria-label={t("Your feedback", "Maoni yako")}
+        className="w-full resize-none rounded-2xl border border-cream/20 bg-forest-deep px-3.5 py-2.5 text-xs font-semibold text-cream placeholder:text-cream/40 focus:border-butter focus:outline-none"
+      />
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={submit}
+          disabled={status === "sending" || !message.trim()}
+          className="rounded-full bg-butter px-4 py-2 text-xs font-black text-forest shadow-[0_3px_0_#c98a12] transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
+        >
+          {status === "sending" ? t("Sending…", "Inatuma…") : t("Send", "Tuma")}
+        </button>
+        {status === "error" && (
+          <span className="text-[11px] font-bold text-coral-light">{t("Didn't send — try again.", "Haijatumika — jaribu tena.")}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SiteFooter() {
   const { t } = useLang();
   return (
@@ -365,11 +460,13 @@ function SiteFooter() {
             <Link to="/open-source" className="transition-colors hover:text-butter">{t("Open source", "Chanzo wazi")}</Link>
             <Link to="/mission" className="transition-colors hover:text-butter">{t("Our mission", "Dhamira yetu")}</Link>
             <Link to="/privacy" className="transition-colors hover:text-butter">{t("Privacy & safety", "Faragha na usalama")}</Link>
+            <Link to="/terms" className="transition-colors hover:text-butter">{t("Terms", "Masharti")}</Link>
             <Link to="/msimbo" className="transition-colors hover:text-butter">{t("Start coding", "Anza kuandika")}</Link>
           </div>
         </div>
         <div className="flex flex-col gap-3 pt-7 text-xs font-bold text-cream/70 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Codalot · by RIFT Labs · MIT</p>
+          <FeedbackForm />
           <p className="flex items-center gap-1.5"><Sparkles className="size-3" /> {t("Imagine it. Make it. Solve it. Share it.", "Waza. Tengeneza. Tatua. Shiriki.")}</p>
         </div>
       </div>
