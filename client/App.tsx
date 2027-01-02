@@ -43,7 +43,7 @@ const App = () => (
           <Route
             path="/gamepad/:roomSlug"
             element={
-              <Suspense fallback={<div className="min-h-screen bg-[#07130f] p-6 text-cream">Loading Gamepad...</div>}>
+              <Suspense fallback={<div className="min-h-screen bg-[#0c241e] p-6 text-cream">Loading Gamepad...</div>}>
                 <Gamepad />
               </Suspense>
             }
@@ -51,7 +51,7 @@ const App = () => (
           <Route
             path="/gamepad"
             element={
-              <Suspense fallback={<div className="min-h-screen bg-[#07130f] p-6 text-cream">Loading Gamepad...</div>}>
+              <Suspense fallback={<div className="min-h-screen bg-[#0c241e] p-6 text-cream">Loading Gamepad...</div>}>
                 <Gamepad />
               </Suspense>
             }

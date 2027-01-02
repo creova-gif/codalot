@@ -9,8 +9,8 @@ export default function ForParents() {
       iconBg: "bg-mint",
       icon: (
         <svg width="17" height="17" viewBox="0 0 17 17" className="shrink-0">
-          <path d="M8.5 1.5 3 4v4c0 3.5 2.3 6.4 5.5 7.5 3.2-1.1 5.5-4 5.5-7.5V4Z" fill="none" stroke="#2E806B" strokeWidth="1.6" strokeLinejoin="round" />
-          <path d="M6 8.5l1.8 1.8L11 7" fill="none" stroke="#2E806B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M8.5 1.5 3 4v4c0 3.5 2.3 6.4 5.5 7.5 3.2-1.1 5.5-4 5.5-7.5V4Z" fill="none" stroke="#287359" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M6 8.5l1.8 1.8L11 7" fill="none" stroke="#287359" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       ),
       title: t("No strangers, ever", "Hakuna wageni, kamwe"),

@@ -57,7 +57,7 @@ export function MilestoneCertificateModal({
       margin: 1,
       width: 140,
       color: {
-        dark: "#19352D", // Forest green
+        dark: "#173E35", // Forest green
         light: "#FFFFFF",
       },
     })
@@ -76,7 +76,7 @@ export function MilestoneCertificateModal({
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t("Certificate of Achievement", "Cheti cha Mafanikio")} className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-4 backdrop-blur-sm print:p-0 print:bg-white">
-      <div className="relative w-full max-w-2xl rounded-3xl border-4 border-butter bg-[#FFFDF7] p-6 shadow-2xl sm:p-10 print:border-8 print:border-forest print:shadow-none print:w-full print:max-w-none">
+      <div className="relative w-full max-w-2xl rounded-3xl border-4 border-butter bg-[#FFFDF5] p-6 shadow-2xl sm:p-10 print:border-8 print:border-forest print:shadow-none print:w-full print:max-w-none">
         {/* Close Button (Hidden on Print) */}
         <button
           ref={closeRef}

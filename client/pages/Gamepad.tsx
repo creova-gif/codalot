@@ -66,7 +66,7 @@ export default function Gamepad() {
   };
 
   return (
-    <div className="min-h-screen bg-[#07130f] text-cream flex flex-col justify-between p-4 sm:p-6 select-none font-sans overflow-hidden">
+    <div className="min-h-screen bg-[#0c241e] text-cream flex flex-col justify-between p-4 sm:p-6 select-none font-sans overflow-hidden">
       {/* Top Remote Header */}
       <header className="flex items-center justify-between border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">

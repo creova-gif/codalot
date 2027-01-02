@@ -365,7 +365,7 @@ export function ExplorerCertificate({
               aria-label={`QR Code linking to ${fullShareUrl}`}
             >
               <rect width={qrData.size} height={qrData.size} fill="#ffffff" />
-              <path d={qrData.path} fill="#19352D" />
+              <path d={qrData.path} fill="#173E35" />
             </svg>
             <span className="mt-1 text-[9px] font-black uppercase tracking-wider text-forest/70">
               {t("Scan to Play Live", "Changanua Kucheza Moja kwa Moja")}
