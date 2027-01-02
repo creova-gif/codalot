@@ -564,11 +564,11 @@ export default function Msimbo() {
 
     const toolbox = Blockly.utils.xml.textToDom(`
       <xml>
-        <category name="Start" colour="#E86755"><block type="ms_when_run"></block></category>
+        <category name="Start" colour="#EF705E"><block type="ms_when_run"></block></category>
         <category name="Say" colour="#E3A72F"><block type="ms_say"><value name="TEXT"><shadow type="text"><field name="TEXT">Habari Arusha!</field></shadow></value></block></category>
-        <category name="Move" colour="#2E806B"><block type="ms_move"><field name="DIR">right</field><value name="N"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block></category>
+        <category name="Move" colour="#287359"><block type="ms_move"><field name="DIR">right</field><value name="N"><shadow type="math_number"><field name="NUM">1</field></shadow></value></block></category>
         <category name="Loops" colour="#173E35"><block type="controls_repeat_ext"><value name="TIMES"><shadow type="math_number"><field name="NUM">3</field></shadow></value></block></category>
-        <category name="Sound" colour="#E86755"><block type="ms_play_sound"></block><block type="ms_play_tone"></block></category>
+        <category name="Sound" colour="#EF705E"><block type="ms_play_sound"></block><block type="ms_play_tone"></block></category>
         <category name="Logic" colour="#0C241E"><block type="controls_if"></block><block type="logic_boolean"></block></category>
       </xml>
     `);
@@ -1493,7 +1493,7 @@ export default function Msimbo() {
           )}
 
           {/* Dev Console Tabs (Evil Martians Multi-Context) */}
-          <div className="rounded-2xl bg-[#07130f] border-2 border-white/10 overflow-hidden shadow-lg flex flex-col h-[220px]">
+          <div className="rounded-2xl bg-[#0c241e] border-2 border-white/10 overflow-hidden shadow-lg flex flex-col h-[220px]">
             {/* Tab Navigation */}
             <div className="flex items-center justify-between border-b border-white/10 bg-[#0a1b16] px-3 py-1.5">
               <div className="flex items-center gap-1">

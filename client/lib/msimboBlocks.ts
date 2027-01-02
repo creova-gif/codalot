@@ -10,7 +10,7 @@ export function registerMsimboBlocks() {
     init() {
       this.appendDummyInput().appendField("when run / anza");
       this.setNextStatement(true);
-      this.setColour("#E86755");
+      this.setColour("#EF705E");
     },
   };
   javascriptGenerator.forBlock.ms_when_run = () => "";
@@ -33,7 +33,7 @@ export function registerMsimboBlocks() {
       this.appendValueInput("N").setCheck("Number");
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#2E806B");
+      this.setColour("#287359");
     },
   };
   javascriptGenerator.forBlock.ms_move = (block) => `move(${JSON.stringify(block.getFieldValue("DIR"))}, ${javascriptGenerator.valueToCode(block, "N", 0) || "1"});\n`;
@@ -54,7 +54,7 @@ export function registerMsimboBlocks() {
         );
       this.setPreviousStatement(true);
       this.setNextStatement(true);
-      this.setColour("#E86755");
+      this.setColour("#EF705E");
     },
   };
   javascriptGenerator.forBlock.ms_play_sound = (block) =>

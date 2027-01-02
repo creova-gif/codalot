@@ -141,7 +141,7 @@ export function PasscodeModal({ isOpen, onClose, onSuccess }: PasscodeModalProps
         {screenReaderAnnouncement}
       </div>
 
-      <div className="relative w-full max-w-xl rounded-3xl border-4 border-forest bg-[#FFFDF7] p-6 shadow-2xl sm:p-8">
+      <div className="relative w-full max-w-xl rounded-3xl border-4 border-forest bg-[#FFFDF5] p-6 shadow-2xl sm:p-8">
         {/* Close Button */}
         <button
           ref={closeBtnRef}

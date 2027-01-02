@@ -285,7 +285,7 @@ export default function Teach() {
                 onChange={(e) => setAnnounceDraft(e.target.value)}
                 placeholder={t("e.g. everyone open mission 5", "mf. kila mmoja afungue misheni 5")}
                 maxLength={240}
-                className="min-w-0 flex-1 rounded-xl border border-forest/15 bg-[#FBFAF3] px-3 py-2 text-sm font-bold text-forest"
+                className="min-w-0 flex-1 rounded-xl border border-forest/15 bg-[#FFFDF5] px-3 py-2 text-sm font-bold text-forest"
                 data-testid="announce-input"
               />
               <button
@@ -334,7 +334,7 @@ export default function Teach() {
               <select
                 value={goalPick}
                 onChange={(e) => setGoalPick(e.target.value)}
-                className="min-w-0 flex-1 rounded-xl border border-forest/15 bg-[#FBFAF3] px-3 py-2 text-sm font-bold text-forest"
+                className="min-w-0 flex-1 rounded-xl border border-forest/15 bg-[#FFFDF5] px-3 py-2 text-sm font-bold text-forest"
                 data-testid="goal-select"
               >
                 {Object.entries(MISSION_INDEX).map(([n, m]) => (

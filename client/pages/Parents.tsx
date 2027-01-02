@@ -283,7 +283,7 @@ export default function Parents() {
     : t("Riley’s Creative Journey", "Safari ya Ubunifu ya Riley");
 
   return (
-    <div className="bg-[#F7F6EE] px-4 py-7 sm:px-6 lg:px-8 lg:py-10 min-h-screen">
+    <div className="bg-[#FFFDF5] px-4 py-7 sm:px-6 lg:px-8 lg:py-10 min-h-screen">
       <div className="mx-auto max-w-[1240px]">
         {/* Top Header */}
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -654,7 +654,7 @@ export default function Parents() {
                 </div>
 
                 {/* Family Game Night Spotlight Card on Overview */}
-                <div className="mt-6 rounded-3xl border-2 border-forest/15 bg-gradient-to-r from-[#FFFDF7] to-mint/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="mt-6 rounded-3xl border-2 border-forest/15 bg-gradient-to-r from-[#FFFDF5] to-mint/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <span className="grid size-11 place-items-center rounded-2xl bg-forest text-mint">
                       <Gamepad2 className="size-6" />
@@ -699,7 +699,7 @@ export default function Parents() {
                 </div>
 
                 {/* 1. Phone Gamepad Remote Card */}
-                <div className="rounded-3xl border-2 border-forest/15 bg-[#FFFDF7] p-5 sm:p-6 shadow-sm">
+                <div className="rounded-3xl border-2 border-forest/15 bg-[#FFFDF5] p-5 sm:p-6 shadow-sm">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-forest/10">
                     <div className="flex items-center gap-3">
                       <span className="grid size-12 place-items-center rounded-2xl bg-forest text-mint shadow-md">
@@ -736,19 +736,19 @@ export default function Parents() {
                   </div>
 
                   <div className="mt-4 grid gap-3 sm:grid-cols-3 text-xs">
-                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                    <div className="rounded-2xl bg-[#FFFDF5] p-3.5 border border-forest/8">
                       <p className="font-black text-forest">{t("🕹️ Virtual D-Pad", "🕹️ D-Pad ya Kielektroniki")}</p>
                       <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
                         {t("Steer Nova in four directions directly from your phone while your child builds loops.", "Ongoza Nova kwa maelekezo manne kutoka kwenye simu yako huku mtoto wako akiunda vitanzi.")}
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                    <div className="rounded-2xl bg-[#FFFDF5] p-3.5 border border-forest/8">
                       <p className="font-black text-berry">{t("🚀 Action Buttons", "🚀 Vitufe vya Vitendo")}</p>
                       <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
                         {t("Tap JUMP to leap over hurdles or TURBO to speed up mission playback up to 4x.", "Gusa RUKA kuruka vizuizi au TURBO kuongeza kasi ya uchezaji wa misheni hadi mara 4.")}
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-[#F7F6EE] p-3.5 border border-forest/8">
+                    <div className="rounded-2xl bg-[#FFFDF5] p-3.5 border border-forest/8">
                       <p className="font-black text-mint-dark">{t("⚡ Sub-10ms Polling", "⚡ Uchunguzi wa Chini ya 10ms")}</p>
                       <p className="mt-1 font-semibold text-forest/60 text-[11px] leading-relaxed">
                         {t("Real-time tactile sync connected to room:", "Usawazaji wa moja kwa moja uliounganishwa kwenye chumba:")} <span className="font-mono text-forest font-bold">{targetRoomSlug}</span>.
@@ -758,7 +758,7 @@ export default function Parents() {
                 </div>
 
                 {/* 2. Cheer Stamps Form */}
-                <div className="rounded-3xl border border-forest/10 bg-[#FFFDF7] p-5 sm:p-6 shadow-sm">
+                <div className="rounded-3xl border border-forest/10 bg-[#FFFDF5] p-5 sm:p-6 shadow-sm">
                   <div>
                     <h3 className="text-base font-black text-forest">{t("Send Real-time Encouragement Stamp", "Tuma Muhuri wa Moyo wa Moja kwa Moja")}</h3>
                     <p className="text-xs font-semibold text-forest/55 mt-0.5">
@@ -879,7 +879,7 @@ export default function Parents() {
 
                 <div className="mt-5 space-y-3">
                   {viewModel.recentCreations.length === 0 && (
-                    <p className="rounded-2xl border border-dashed border-forest/15 bg-[#FBFAF3] p-4 text-sm font-bold text-forest/45">
+                    <p className="rounded-2xl border border-dashed border-forest/15 bg-[#FFFDF5] p-4 text-sm font-bold text-forest/45">
                       {t("Nothing to share yet — saved projects will appear here with read-only family links.", "Bado hakuna cha kushiriki — miradi iliyohifadhiwa itaonekana hapa na viungo vya familia vya kusoma tu.")}
                     </p>
                   )}
@@ -888,7 +888,7 @@ export default function Parents() {
                     return (
                       <div
                         key={item.id}
-                        className="flex flex-col gap-3 rounded-2xl border border-forest/10 bg-[#FBFAF3] p-4 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-3 rounded-2xl border border-forest/10 bg-[#FFFDF5] p-4 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div>
                           <p className="text-sm font-black text-forest">{item.title}</p>
@@ -975,7 +975,7 @@ export default function Parents() {
                         if (next) playVictory();
                       }}
                       className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                        soundEnabled ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
+                        soundEnabled ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FFFDF5]"
                       }`}
                     >
                       <span className={`grid size-10 place-items-center rounded-xl ${soundEnabled ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
@@ -1000,7 +1000,7 @@ export default function Parents() {
                         setSwahiliAudio(!swahiliAudio);
                       }}
                       className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                        swahiliAudio ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
+                        swahiliAudio ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FFFDF5]"
                       }`}
                     >
                       <span className={`grid size-10 place-items-center rounded-xl ${swahiliAudio ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
@@ -1025,7 +1025,7 @@ export default function Parents() {
                         setDigestEmail(!digestEmail);
                       }}
                       className={`flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors ${
-                        digestEmail ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FBFAF3]"
+                        digestEmail ? "border-mint-dark/15 bg-mint/25" : "border-forest/8 bg-[#FFFDF5]"
                       }`}
                     >
                       <span className={`grid size-10 place-items-center rounded-xl ${digestEmail ? "bg-mint text-forest" : "bg-forest/7 text-forest/40"}`}>
@@ -1078,7 +1078,7 @@ export default function Parents() {
               </p>
             </div>
 
-            <div className="mt-7 rounded-2xl bg-[#FBFAF3] p-4">
+            <div className="mt-7 rounded-2xl bg-[#FFFDF5] p-4">
               <p className="text-xs font-black uppercase tracking-[0.1em] text-berry">{t("Grown-up Gate Note", "Doa la Mlango wa Watu Wazima")}</p>
               <p className="mt-1 text-xs font-bold leading-5 text-forest/50">
                 {t("The Grown-up Corner uses dynamic arithmetic challenges (like", "Kona ya Watu Wazima hutumia changamoto za hisabati (kama")} {challenge.question}{t(") rather than accounts, ensuring strict COPPA Zero-PII compliance.", ") badala ya akaunti, kuhakikisha utiifu kamili wa COPPA Sifuri-PII.")}
@@ -1094,7 +1094,7 @@ export default function Parents() {
           data-testid="parent-gate-modal"
           className="fixed inset-0 z-50 flex items-center justify-center bg-forest/80 p-4 backdrop-blur-sm"
         >
-          <div className="relative w-full max-w-md rounded-[32px] border-4 border-forest bg-[#FFFDF7] p-7 shadow-2xl sm:p-9">
+          <div className="relative w-full max-w-md rounded-[32px] border-4 border-forest bg-[#FFFDF5] p-7 shadow-2xl sm:p-9">
             <button
               type="button"
               onClick={() => {

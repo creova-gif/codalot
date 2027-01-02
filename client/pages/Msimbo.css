@@ -83,7 +83,7 @@
 }
 
 .msimbo-button.go {
-  background: #2e806b;
+  background: #287359;
   color: #06281e;
   box-shadow: 0 4px 0 #1d5947;
 }
@@ -278,8 +278,8 @@
   cursor: pointer;
 }
 .msimbo-guide-check.done {
-  background: #2e806b;
-  border-color: #2e806b;
+  background: #287359;
+  border-color: #287359;
   color: #fff;
 }
 

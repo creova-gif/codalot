@@ -485,7 +485,7 @@ export default function Learn() {
   }, [activeRoom?.roomSlug, activeRoom?.completedMissions, activeRoom?.stars, classRoster, currentLevel.level, languageLabel]);
 
   return (
-    <div className="min-h-screen bg-[#F7F6EE] px-4 py-6 sm:px-6 lg:px-8 pb-24">
+    <div className="min-h-screen bg-[#FFFDF5] px-4 py-6 sm:px-6 lg:px-8 pb-24">
       {displayMode === "dashboard" ? (
         <div>
           {/* View mode toggle banner */}

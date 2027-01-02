@@ -77,7 +77,7 @@ export default function Share() {
 
   if (error || !project) {
     return (
-      <div className="mx-auto my-16 max-w-md rounded-3xl border-4 border-forest bg-[#FFFDF7] p-8 text-center shadow-xl">
+      <div className="mx-auto my-16 max-w-md rounded-3xl border-4 border-forest bg-[#FFFDF5] p-8 text-center shadow-xl">
         <span className="text-5xl">🧭</span>
         <h2 className="mt-4 text-2xl font-black text-forest">{t("Project not found", "Mradi haujapatikana")}</h2>
         <p className="mt-2 text-sm font-semibold text-forest/70">
@@ -110,7 +110,7 @@ export default function Share() {
       </div>
 
       {/* Read-Only Blocks Card */}
-      <div className="mt-8 overflow-hidden rounded-3xl border-4 border-forest bg-[#FFFDF7] shadow-xl">
+      <div className="mt-8 overflow-hidden rounded-3xl border-4 border-forest bg-[#FFFDF5] shadow-xl">
         <div className="flex items-center justify-between border-b-2 border-forest/10 bg-cream/70 px-6 py-3">
           <div className="flex items-center gap-2 text-sm font-black text-forest">
             <Blocks className="size-4 text-mint-dark" />
@@ -119,7 +119,7 @@ export default function Share() {
         </div>
 
         {/* Real workspace render */}
-        <div ref={stageRef} className="h-96 w-full bg-[#FFFDF7]" aria-label={t("The project's code blocks", "Vitalu vya msimbo wa mradi")} />
+        <div ref={stageRef} className="h-96 w-full bg-[#FFFDF5]" aria-label={t("The project's code blocks", "Vitalu vya msimbo wa mradi")} />
 
         {/* Safe Badge Footer */}
         <div className="flex flex-col items-center justify-between gap-4 border-t-2 border-forest/10 bg-cream/40 px-6 py-4 sm:flex-row">

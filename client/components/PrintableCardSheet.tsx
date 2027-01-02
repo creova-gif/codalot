@@ -85,7 +85,7 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "motion",
     iconName: "arrow-right",
     iconEmoji: "➡️",
-    accentColor: "#2E806B", // Leaf deep
+    accentColor: "#287359", // Leaf deep
     badgeBg: "#CFE9DB",
     summaryEn: "Slide 1 step to the right",
     summarySw: "Pinda upande wa kulia",
@@ -130,7 +130,7 @@ export const PRINTABLE_CARDS: PrintableCardDefinition[] = [
     category: "speech",
     iconName: "message-circle",
     iconEmoji: "💬",
-    accentColor: "#E86755", // Clay
+    accentColor: "#EF705E", // Clay
     badgeBg: "#FFD9D0",
     summaryEn: "Greet friends: 'Jambo!'",
     summarySw: "Salimia kwa furaha: 'Jambo!'",
@@ -218,7 +218,7 @@ export function CardQrCode({ payload, className }: { payload: string; className?
       aria-label={`QR Code for ${payload}`}
     >
       <rect width={qrData.size} height={qrData.size} fill="#ffffff" />
-      <path d={qrData.path} fill="#19352D" />
+      <path d={qrData.path} fill="#173E35" />
     </svg>
   );
 }
@@ -350,7 +350,7 @@ export function PrintableCardSheet({
       `}</style>
 
       {/* Main Container Sheet */}
-      <div className="printable-sheet-surface relative mx-auto w-full max-w-4xl rounded-3xl border-4 border-forest/20 bg-[#FFFDF7] p-6 shadow-2xl print:border-none print:shadow-none print:p-0">
+      <div className="printable-sheet-surface relative mx-auto w-full max-w-4xl rounded-3xl border-4 border-forest/20 bg-[#FFFDF5] p-6 shadow-2xl print:border-none print:shadow-none print:p-0">
         {/* Screen-Only Control Toolbar */}
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-forest/10 pb-4">
           <div className="flex items-center gap-3">
